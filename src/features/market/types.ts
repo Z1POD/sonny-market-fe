@@ -23,7 +23,7 @@ export interface ProductListItem {
   mockup_url?: string | null;
   retail_price: string;
   currency: Currency;
-  store: { name: string; slug: string };
+  store: { name: string; slug: string; logo_url?: string; banner_url?: string };
   rating: number;
   review_count: number;
   sold_quantity: number;

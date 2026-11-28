@@ -24,6 +24,11 @@ export interface RawOwner {
   id: string | number;
   display_name: string;
   avatar_url?: string | null;
+  /** Optional store branding (sent when the creator set a store profile). */
+  store_name?: string | null;
+  logo_url?: string | null;
+  banner_url?: string | null;
+  store_banner_url?: string | null;
 }
 
 export interface RawPublishedListItem {
@@ -145,7 +150,12 @@ export function mapPublishedListItem(r: RawPublishedListItem): ProductListItem {
     mockup_url: r.mockup_url,
     retail_price: r.price?.amount ?? "0",
     currency: r.price ? currencyOfMoney(r.price) : { code: "", symbol: "", decimal_places: 2 },
-    store: { name: r.owner?.display_name || "Creator", slug: String(r.owner?.id ?? "") },
+    store: {
+      name: r.owner?.store_name || r.owner?.display_name || "Creator",
+      slug: String(r.owner?.id ?? ""),
+      ...(r.owner?.logo_url || r.owner?.avatar_url ? { logo_url: (r.owner.logo_url || r.owner.avatar_url)! } : {}),
+      ...(r.owner?.banner_url || r.owner?.store_banner_url ? { banner_url: (r.owner.banner_url || r.owner.store_banner_url)! } : {}),
+    },
     // The contract has no ratings; zero keeps that badge hidden. Limited edition shows only when the backend flags it.
     rating: 0,
     review_count: 0,
@@ -258,9 +268,10 @@ export function mapPublishedDetail(r: RawPublishedDetail): ProductDetail {
     description: r.description,
     store: {
       id: ownerId,
-      name: r.owner?.display_name || "Creator",
+      name: r.owner?.store_name || r.owner?.display_name || "Creator",
       slug: ownerId,
-      ...(r.owner?.avatar_url ? { logo_url: r.owner.avatar_url } : {}),
+      ...(r.owner?.logo_url || r.owner?.avatar_url ? { logo_url: (r.owner.logo_url || r.owner.avatar_url)! } : {}),
+      ...(r.owner?.banner_url || r.owner?.store_banner_url ? { banner_url: (r.owner.banner_url || r.owner.store_banner_url)! } : {}),
       rating: 0,
       review_count: 0,
       product_count: 0,

@@ -6,7 +6,7 @@ import { useMemo, useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { Box, Check, Eye, Image as ImageIcon, Loader2, Minus, MoreHorizontal, Palette, Plus, ShoppingBag, TrendingUp } from "lucide-react";
+import { Box, Check, ChevronRight, Eye, Image as ImageIcon, Loader2, Minus, MoreHorizontal, Palette, Plus, ShoppingBag, TrendingUp } from "lucide-react";
 import { appToast as toast } from "@/lib/toaster";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useCart } from "../store";
@@ -15,7 +15,7 @@ import { OUT_OF_STOCK_MESSAGE } from "../stock";
 import { findVariant, mockupsForColor } from "../contract";
 import type { ProductDetail, ProductDetailParams } from "../api";
 import { productQuery } from "../queries";
-import { ProductCard } from "./ProductCard";
+import { ProductCard, ADDED_TOAST_CLASSES, SOLD_OUT_TOAST_CLASSES } from "./ProductCard";
 import { LimitedBadge } from "./LimitedBadge";
 import { ProductViewer3D } from "./ProductViewer3D";
 import { BrandLoader } from "@/components/ui/loader";
@@ -142,11 +142,7 @@ function ProductDetailContent({
   const soldOutToast = () =>
     toast.error("Out of stock", {
       description: OUT_OF_STOCK_MESSAGE,
-      classNames: {
-        toast: "!border-red-500/20 !bg-surface/80 backdrop-blur-xl",
-        title: "!text-red-500",
-        description: "!text-muted-foreground",
-      },
+      classNames: SOLD_OUT_TOAST_CLASSES,
     });
 
   const onAdd = () => {
@@ -166,12 +162,7 @@ function ProductDetailContent({
       description: `${product.title} · ${color.name} · ${sizes.find((z) => z.id === sizeId)?.label ?? ""}`,
       action: { label: "View", onClick: openCart },
       duration: 4000,
-      classNames: {
-        toast: "!border-gold/20 !bg-surface/80 backdrop-blur-xl",
-        title: "!text-gold",
-        description: "!text-muted-foreground",
-        actionButton: "!bg-gold !text-gold-foreground",
-      },
+      classNames: ADDED_TOAST_CLASSES,
     });
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 2000);
@@ -223,7 +214,7 @@ function ProductDetailContent({
     <div className="relative pb-28 md:pb-0">
         <div className="mx-auto grid max-w-7xl gap-6 px-1 md:px-4 pb:4 md:grid-cols-[1.2fr_1fr] md:gap-12 md:px-8 pt-8 md:pt-4 md:mt-12">
             {/* Fullscreen thumbnail hero — up to 85vh per spec */}
-            <div className="relative h-[85dvh] md:h-[85dvh] max-h-[900px] w-full overflow-hidden bg-surface md:mx-auto md:max-w-5xl rounded-[2.8rem] md:rounded-[2.8rem] border-transparent md:border md:border-border">
+            <div className="relative h-[85dvh] max-h-[900px] w-full overflow-hidden bg-surface md:mx-auto md:max-w-5xl rounded-[2.8rem] md:rounded-[2.8rem] border-transparent md:border md:border-border">
                 {is3D && product.viewer3d ? (
                     <div className="relative h-full w-full">
                         <ProductViewer3D
@@ -345,9 +336,20 @@ function ProductDetailContent({
             </div>
 
             <div className="mx-auto max-w-3xl px-4 pt-6 md:px-8">
-                <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-                {product.store.name}
-                </p>
+                <Link
+                  to="/marketplace"
+                  search={{ store: product.store.slug } as never}
+                  onClick={() => haptics.impactOccurred("light")}
+                  className="group inline-flex items-center gap-2 rounded-full bg-muted/60 py-1 pl-1 pr-3 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-95"
+                >
+                  {product.store.logo_url ? (
+                    <img src={product.store.logo_url} alt="" className="h-6 w-6 rounded-full object-cover" />
+                  ) : (
+                    <span className="grid h-6 w-6 place-items-center rounded-full bg-primary/15 text-[10px] font-semibold text-primary-ink">{product.store.name.slice(0, 1).toUpperCase()}</span>
+                  )}
+                  {product.store.name}
+                  <ChevronRight className="h-3 w-3 opacity-60 transition group-hover:translate-x-0.5" />
+                </Link>
                 <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{product.title}</h1>
 
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -436,7 +438,7 @@ function ProductDetailContent({
                 </section>
                 )}
 
-                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 backdrop-blur md:static md:z-auto md:mt-8 md:rounded-2xl md:border md:px-6 md:py-5 md:pb-5 md:backdrop-blur-none">
+                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 backdrop-blur md:sticky md:inset-x-auto md:bottom-4 md:z-20 md:mt-8 md:rounded-2xl md:border md:bg-card md:px-6 md:py-5 md:pb-5 md:shadow-elevated">
                     <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
                         <div>
                             <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{variant ? "Price" : "From"}</p>

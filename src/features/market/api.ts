@@ -177,13 +177,17 @@ async function listPublished(params: ProductListParams) {
       search: params.q,
       category: params.category,
       brand: params.brand,
+      // Creator store filter (the owner's id).
+      owner: params.store,
       // Only `-published_at` is documented; other sorts fall back to newest first.
       ordering: "-published_at",
       page,
       page_size,
     },
   });
-  const items = res.results.filter((r) => r.is_active !== false).map(mapPublishedListItem);
+  let items = res.results.filter((r) => r.is_active !== false).map(mapPublishedListItem);
+  // Safety net when the backend ignores `owner`.
+  if (params.store) items = items.filter((p) => p.store.slug === params.store);
   return pageOf(items, res.count, res.next, page, page_size);
 }
 

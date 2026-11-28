@@ -24,6 +24,19 @@ interface Props {
   page?: CardPageOrigin;
 }
 
+/** Same look as the "Added to bag" toast on the product page. */
+export const ADDED_TOAST_CLASSES = {
+  toast: "!border-primary/20 !bg-surface/80 backdrop-blur-xl",
+  title: "!text-primary-ink",
+  description: "!text-muted-foreground",
+  actionButton: "!bg-primary !text-primary-foreground",
+};
+export const SOLD_OUT_TOAST_CLASSES = {
+  toast: "!border-red-500/20 !bg-surface/80 backdrop-blur-xl",
+  title: "!text-red-500",
+  description: "!text-muted-foreground",
+};
+
 export function ProductCard({ product, size = "default", page }: Props) {
   const image = product.mockup_url || product.thumbnail_url;
   const stockBadge = getStockBadge(product);
@@ -45,21 +58,23 @@ export function ProductCard({ product, size = "default", page }: Props) {
         detail.variants.find((v) => v.variant_id === detail.default_variant_id && v.available) ??
         detail.variants.find((v) => v.available);
       if (!variant) {
-        toast.error("Out of stock", { description: OUT_OF_STOCK_MESSAGE });
+        toast.error("Out of stock", { description: OUT_OF_STOCK_MESSAGE, classNames: SOLD_OUT_TOAST_CLASSES });
         return;
       }
       const res = addToCart(detail, variant.variant_id, 1);
       if (!res.ok) {
-        toast.error(res.reason === "max_reached" ? "That's all we have" : "Out of stock");
+        if (res.reason === "max_reached") toast.error("That's all we have", { description: "Your bag already holds the available quantity of this size." });
+        else toast.error("Out of stock", { description: OUT_OF_STOCK_MESSAGE, classNames: SOLD_OUT_TOAST_CLASSES });
         return;
       }
       haptics.notificationOccurred("success");
       const color = detail.colors.find((c) => c.id === variant.color_id);
       const size = color?.sizes.find((z) => z.id === variant.size_id);
-      toast.success("Added to bag", {
+      toast.success(res.capped ? "Added — limited to available stock" : "Added to bag", {
         description: [detail.title, color?.name, size?.label].filter(Boolean).join(" · "),
         action: { label: "View", onClick: openCart },
-        duration: 3500,
+        duration: 4000,
+        classNames: ADDED_TOAST_CLASSES,
       });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't add to bag");

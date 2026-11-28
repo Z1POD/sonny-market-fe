@@ -43,13 +43,14 @@ export function MarketplacePage() {
     () => ({
       q: search.q || undefined,
       category: search.category || undefined,
+      store: search.store || undefined,
       sort: search.sort || "popular",
       page_size: 12,
     }),
-    [search.q, search.category, search.sort],
+    [search.q, search.category, search.store, search.sort],
   );
 
-  const isFiltered = Boolean(search.q || search.category);
+  const isFiltered = Boolean(search.q || search.category || search.store);
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useInfiniteQuery(
     productsInfiniteQuery(filters),
@@ -66,6 +67,8 @@ export function MarketplacePage() {
   const total = data?.pages[0]?.total_results ?? 0;
 
   const heroCollection = homepage?.hero[0];
+  // Store page: branding comes from the creator's products (the listing carries the owner's logo / banner).
+  const storeInfo = search.store ? products[0]?.store : undefined;
 
   const carouselProducts: ProductListItem[] = useMemo(() => {
     const pools = [
@@ -469,13 +472,29 @@ export function MarketplacePage() {
         id="shop-all"
         className="mx-auto max-w-7xl border-t border-border px-4 py-14 md:px-8"
       >
+        {search.store && (
+          <div className="mb-8 overflow-hidden rounded-3xl border border-border/60 bg-card shadow-sm">
+            <div className="relative h-28 w-full bg-gradient-to-br from-primary/30 via-accent to-emerald/30 md:h-44">
+              {storeInfo?.banner_url && <img src={storeInfo.banner_url} alt="" className="h-full w-full object-cover" />}
+            </div>
+            <div className="flex items-end gap-4 px-5 pb-5">
+              <div className="-mt-9 grid h-[72px] w-[72px] shrink-0 place-items-center overflow-hidden rounded-full border-4 border-card bg-muted text-xl font-semibold text-primary-ink shadow-sm">
+                {storeInfo?.logo_url ? <img src={storeInfo.logo_url} alt="" className="h-full w-full object-cover" /> : (storeInfo?.name ?? "?").slice(0, 1).toUpperCase()}
+              </div>
+              <div className="min-w-0 pb-1">
+                <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Creator store</p>
+                <h2 className="truncate text-xl font-semibold tracking-tight md:text-2xl">{storeInfo?.name ?? "Store"}</h2>
+              </div>
+            </div>
+          </div>
+        )}
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
               {isFiltered ? "Results" : "Marketplace"}
             </p>
             <h2 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">
-              {search.q ? `"${search.q}"` : "Every piece"}
+              {search.q ? `"${search.q}"` : search.store ? "Their pieces" : "Every piece"}
             </h2>
             {total > 0 && <p className="mt-1 text-xs text-muted-foreground">{total} products</p>}
           </div>
