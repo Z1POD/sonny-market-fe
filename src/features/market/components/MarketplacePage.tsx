@@ -497,7 +497,7 @@ export function MarketplacePage() {
               {isFiltered ? "Results" : "Marketplace"}
             </p>
             <h2 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">
-              {search.q ? `"${search.q}"` : search.store ? "Their pieces" : "Every piece"}
+              {search.q ? `"${search.q}"` : ""}
             </h2>
             {total > 0 && <p className="mt-1 text-xs text-muted-foreground">{total} products</p>}
           </div>
