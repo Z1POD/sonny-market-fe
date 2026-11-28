@@ -118,7 +118,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
     >
       {/* The studio is full-screen and draws its own top bar (back / theme / save). */}
-      {!isStudio && <Header variant={isMinimal ? "minimal" : "full"} />}
+      {!isStudio && (
+        <div className={cn((isCheckoutPage || isOrderPage) && "hidden md:block")}>
+          <Header variant={isMinimal ? "minimal" : "full"} />
+        </div>
+      )}
 
       <main className="flex-1">{children}</main>
 

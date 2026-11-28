@@ -192,6 +192,25 @@ export function MarketplacePage() {
 
   return (
     <div>
+      {/* STORE HEADER — full-bleed banner from the very top of the page */}
+      {search.store && (
+        <section className="relative md:-mt-[5.5rem]">
+          <div className="relative h-48 w-full overflow-hidden bg-gradient-to-br from-emerald/30 via-emerald to-primary/60 md:h-80">
+            {storeInfo?.banner_url && <img src={storeInfo.banner_url} alt="" className="h-full w-full object-cover" />}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-background to-transparent" />
+          </div>
+          <div className="relative z-10 mx-auto -mt-12 flex max-w-7xl items-end gap-4 px-4 md:-mt-14 md:px-8">
+            <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-background bg-muted text-3xl font-semibold text-primary-ink shadow-elevated md:h-28 md:w-28">
+              {storeInfo?.logo_url ? <img src={storeInfo.logo_url} alt="" className="h-full w-full object-cover" /> : (storeInfo?.name ?? "?").slice(0, 1).toUpperCase()}
+            </div>
+            <div className="min-w-0 pb-2">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Creator store</p>
+              <h1 className="truncate text-2xl font-semibold tracking-tight md:text-4xl">{storeInfo?.name ?? "Store"}</h1>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* HERO */}
       {!isFiltered && homepage && (
         <section className="relative overflow-hidden">
@@ -470,24 +489,8 @@ export function MarketplacePage() {
       {/* SHOP ALL */}
       <section
         id="shop-all"
-        className="mx-auto max-w-7xl border-t border-border px-4 py-14 md:px-8"
+        className={`mx-auto max-w-7xl px-4 md:px-8 ${search.store ? "pb-14 pt-8" : "border-t border-border py-14"}`}
       >
-        {search.store && (
-          <div className="mb-8 overflow-hidden rounded-3xl border border-border/60 bg-card shadow-sm">
-            <div className="relative h-28 w-full bg-gradient-to-br from-primary/30 via-accent to-emerald/30 md:h-44">
-              {storeInfo?.banner_url && <img src={storeInfo.banner_url} alt="" className="h-full w-full object-cover" />}
-            </div>
-            <div className="flex items-end gap-4 px-5 pb-5">
-              <div className="-mt-9 grid h-[72px] w-[72px] shrink-0 place-items-center overflow-hidden rounded-full border-4 border-card bg-muted text-xl font-semibold text-primary-ink shadow-sm">
-                {storeInfo?.logo_url ? <img src={storeInfo.logo_url} alt="" className="h-full w-full object-cover" /> : (storeInfo?.name ?? "?").slice(0, 1).toUpperCase()}
-              </div>
-              <div className="min-w-0 pb-1">
-                <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Creator store</p>
-                <h2 className="truncate text-xl font-semibold tracking-tight md:text-2xl">{storeInfo?.name ?? "Store"}</h2>
-              </div>
-            </div>
-          </div>
-        )}
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">

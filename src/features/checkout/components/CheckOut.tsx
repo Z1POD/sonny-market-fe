@@ -103,7 +103,7 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="flex h-dvh flex-col bg-background "
+      className="fixed inset-0 z-40 flex flex-col bg-background pt-[var(--tg-safe-area-top,0px)] md:pt-20"
     >
       <header className={cn("px-4 pb-1 pt-2", inTelegram ? "text-center" : "flex items-center gap-2")}>
         {/* Inside Telegram the native Back button handles stepping back / leaving, so the arrow is dropped. */}
@@ -137,7 +137,7 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
       </div>
 
       {/* Step content */}
-      <div className="flex-1 overflow-hidden">
+      <div className="min-h-0 flex-1 overflow-hidden">
         <div className="mx-auto h-full max-w-[600px] px-2 sm:px-6">
           <AnimatePresence mode="wait" custom={direction}>
             {step === "variants" && !isCartOrigin && (
@@ -148,7 +148,7 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
                 animate={{ x: 0, opacity: 1 }}
                 exit={{ x: direction > 0 ? -60 : 60, opacity: 0 }}
                 transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                className="flex h-full flex-col py-4"
+                className="flex h-full flex-col pt-2"
               >
                 <StepVariantQuantity variants={variants} onContinue={goForward} />
               </motion.div>
@@ -162,7 +162,7 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
                 animate={{ x: 0, opacity: 1 }}
                 exit={{ x: direction > 0 ? -60 : 60, opacity: 0 }}
                 transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                className="flex h-full flex-col py-4"
+                className="flex h-full flex-col pt-2"
               >
                 <StepShipping onContinue={goForward} />
               </motion.div>
@@ -176,7 +176,7 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
                 animate={{ x: 0, opacity: 1 }}
                 exit={{ x: direction > 0 ? -60 : 60, opacity: 0 }}
                 transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                className="flex h-full flex-col py-4"
+                className="flex h-full flex-col pt-2"
               >
                 <StepReview
                   mockupUrl={mockupUrl}
@@ -194,7 +194,7 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
                 animate={{ x: 0, opacity: 1 }}
                 exit={{ x: direction > 0 ? -60 : 60, opacity: 0 }}
                 transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                className="flex h-full flex-col py-4"
+                className="flex h-full flex-col pt-2"
               >
                 <StepPayment />
               </motion.div>

@@ -1,5 +1,6 @@
 // src/features/orders/components/OrderDetailPage.tsx — a full page (route /order/$orderId), not a sheet
 
+import { createPortal } from "react-dom";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
@@ -108,6 +109,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
   const router = useRouter();
   const [confirm, ConfirmModal] = useConfirm();
   const [section, setSection] = useState<"items" | "shipping" | "timeline">("items");
+  const [footerEl, setFooterEl] = useState<HTMLElement | null>(null);
 
   // Poll for up to 30s after opening while a just-paid order settles (see orderDetailQuery).
   const openedAt = useMemo(() => Date.now(), [orderId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -148,15 +150,15 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
   };
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-[640px] pb-24">
+    <div className="fixed inset-0 z-40 flex flex-col bg-background pt-[var(--tg-safe-area-top,0px)] md:pt-20">
       {inTelegram ? (
         // Telegram provides the Back button: just a centred title at the top of the page.
-        <header className="px-4 pb-1 pt-2 text-center">
+        <header className="shrink-0 px-4 pb-1 pt-2 text-center">
           <p className="text-[11px] text-muted-foreground">Order</p>
           <h1 className="truncate text-base font-semibold leading-tight">{order?.order_number ?? "—"}</h1>
         </header>
       ) : (
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-background/85 px-4 py-3 backdrop-blur-xl">
+        <header className="mx-auto flex w-full max-w-[640px] shrink-0 items-center gap-3 border-b border-border/60 bg-background px-4 py-3">
           <button onClick={goBack} aria-label="Back" className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-muted">
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -167,7 +169,8 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         </header>
       )}
 
-      <div className="px-4 pt-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="mx-auto w-full max-w-[640px] px-4 pb-8 pt-4">
         {isLoading ? (
           <div className="flex items-center justify-center py-24">
             <BrandLoader size="md"/>
@@ -185,12 +188,19 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
             onCancel={() => { void handleCancel(); }}
             cancelOrder={handleCancel}
             cancelPending={cancelMutation.isPending}
+            footerEl={footerEl}
             onPaymentVerified={() => {
               queryClient.invalidateQueries({ queryKey: orderKeys.all });
             }}
           />
         )}
       </div>
+      </div>
+      {/* Pinned actions (pay / re-order / cancel) render here and never scroll away. */}
+      <footer
+        ref={setFooterEl}
+        className="shrink-0 border-t border-border/60 bg-background/95 px-4 pb-[calc(max(env(safe-area-inset-bottom),var(--tg-safe-area-bottom,0px))+0.75rem)] pt-3 empty:hidden"
+      />
       {ConfirmModal}
     </div>
   );
@@ -205,6 +215,7 @@ function OrderDetailContent({
   onCancel,
   cancelOrder,
   cancelPending,
+  footerEl,
   onPaymentVerified,
 }: {
   order: OrderDetail;
@@ -214,6 +225,7 @@ function OrderDetailContent({
   /** Confirm + cancel; resolves true when the order was cancelled. */
   cancelOrder: () => Promise<boolean>;
   cancelPending: boolean;
+  footerEl: HTMLElement | null;
   onPaymentVerified: () => void;
 }) {
   const sym = order.pricing.currency.symbol + " ";
@@ -279,9 +291,6 @@ function OrderDetailContent({
               {order.status === "payment_failed" ? "Payment failed — try again" : "Payment required"}
             </p>
           </div>
-          <Button className="h-12 w-full rounded-2xl bg-gold text-sm font-semibold text-gold-foreground" onClick={() => setPayOpen(true)}>
-            Pay {sym}{order.pricing.total}
-          </Button>
         </div>
       )}
 
@@ -307,11 +316,6 @@ function OrderDetailContent({
         </div>
       )}
 
-      {reorderable && (
-        <Button className="h-12 w-full rounded-2xl bg-gold text-sm font-semibold text-gold-foreground" onClick={onReorder}>
-          <RotateCw className="mr-2 h-4 w-4" /> Re-order
-        </Button>
-      )}
 
       {showEscrow && <EscrowPanel orderId={order.id} money={(v) => `${sym}${v}`} />}
 
@@ -456,19 +460,30 @@ function OrderDetailContent({
         </div>
       )}
 
-      {/* Action buttons */}
-      <div className="flex gap-2">
-        {order.can_cancel && (
-          <Button
-            variant="destructive"
-            className="flex-1 text-sm"
-            disabled={cancelPending}
-            onClick={onCancel}
-          >
-            {cancelPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Cancel Order"}
-          </Button>
-        )}
-      </div>
+      {footerEl && createPortal(
+        <div className="mx-auto flex w-full max-w-[640px] flex-col gap-2">
+          {needsPayment && (
+            <Button className="h-14 w-full rounded-full bg-primary text-base font-semibold text-primary-foreground shadow-glow transition active:scale-[0.98]" onClick={() => setPayOpen(true)}>
+              Pay {sym}{order.pricing.total}
+            </Button>
+          )}
+          {reorderable && (
+            <Button className="h-14 w-full rounded-full bg-primary text-base font-semibold text-primary-foreground shadow-glow transition active:scale-[0.98]" onClick={onReorder}>
+              <RotateCw className="mr-2 h-4 w-4" /> Re-order
+            </Button>
+          )}
+          {order.can_cancel && (
+            <button
+              className="h-10 w-full text-sm font-medium text-muted-foreground transition hover:text-destructive disabled:opacity-50"
+              disabled={cancelPending}
+              onClick={onCancel}
+            >
+              {cancelPending ? "Cancelling…" : "Cancel order"}
+            </button>
+          )}
+        </div>,
+        footerEl,
+      )}
     </div>
   );
 }
