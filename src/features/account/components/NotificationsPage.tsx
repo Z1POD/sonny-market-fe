@@ -122,7 +122,7 @@ export function NotificationsPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-20"><BrandLoader  size="md"/></div>
+        <div className="flex justify-center py-20"><BrandLoader size="md"/></div>
       ) : error ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <AlertCircle className="h-8 w-8 text-destructive/60" />

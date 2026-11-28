@@ -249,7 +249,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                     role="radio"
                     aria-checked={false}
                     onClick={() => { setMethodId(m.id); setFailure(null); }}
-                    className="flex min-h-[84px] w-full flex-col items-center justify-between gap-2 p-3 text-left"
+                    className="flex min-h-[84px] w-full flex-col items-start justify-between gap-2 p-3 text-left"
                   >
                     {m.logoUrl ? (
                       <img src={m.logoUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg object-contain" loading="lazy" />

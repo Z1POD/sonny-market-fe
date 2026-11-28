@@ -148,7 +148,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
   };
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-[640px] pb-24 pt-[calc(var(--tg-safe-area-top,0px)+4rem)]">
+    <div className="mx-auto min-h-dvh w-full max-w-[640px] pb-24">
       {inTelegram ? (
         // Telegram provides the Back button: just a centred title at the top of the page.
         <header className="px-4 pb-1 pt-2 text-center">
@@ -156,7 +156,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
           <h1 className="truncate text-base font-semibold leading-tight">{order?.order_number ?? "—"}</h1>
         </header>
       ) : (
-        <header className="sticky top-[calc(var(--tg-safe-area-top,0px)+4rem)] z-20 flex items-center gap-3 border-b border-border bg-background/85 px-4 py-3 backdrop-blur-xl">
+        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-background/85 px-4 py-3 backdrop-blur-xl">
           <button onClick={goBack} aria-label="Back" className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-muted">
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -170,7 +170,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       <div className="px-4 pt-4">
         {isLoading ? (
           <div className="flex items-center justify-center py-24">
-            <BrandLoader  size="md"/>
+            <BrandLoader size="md"/>
           </div>
         ) : !order ? (
           <div className="space-y-3 py-20 text-center">

@@ -27,8 +27,7 @@ const STATUS_TABS: { label: string; value: string }[] = [
   { label: "All", value: "" },
   { label: "Pending payment", value: "pending_payment" },
   { label: "Paid", value: "paid_verifying" },
-  { label: "With printer", value: "sent_to_printer" },
-  { label: "In transit", value: "in_transit" },
+  { label: "In production", value: "sent_to_printer" },
   { label: "Delivered", value: "delivered" },
   { label: "Cancelled", value: "cancelled" },
 ];
@@ -179,7 +178,7 @@ export function OrdersPage() {
       <div className="flex-1 overflow-y-auto px-4 pb-28 pt-3 no-scrollbar">
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
-            <BrandLoader  size="md"/>
+            <BrandLoader size="md"/>
           </div>
         ) : error ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">

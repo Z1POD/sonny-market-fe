@@ -38,7 +38,7 @@ export function ProductDetailPage({
   if (isLoading) {
     return (
       <div className="flex h-[60dvh] items-center justify-center">
-        <BrandLoader  size="md"/>
+        <BrandLoader size="md"/>
       </div>
     );
   }
@@ -340,13 +340,8 @@ function ProductDetailContent({
                   to="/marketplace"
                   search={{ store: product.store.slug } as never}
                   onClick={() => haptics.impactOccurred("light")}
-                  className="group inline-flex items-center gap-2 rounded-full bg-muted/60 py-1 pl-1 pr-3 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-95"
+                  className="group inline-flex items-center gap-2 rounded-full bg-muted/60 py-1.5 pl-3 pr-2.5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-95"
                 >
-                  {product.store.logo_url ? (
-                    <img src={product.store.logo_url} alt="" className="h-6 w-6 rounded-full object-cover" />
-                  ) : (
-                    <span className="grid h-6 w-6 place-items-center rounded-full bg-primary/15 text-[10px] font-semibold text-primary-ink">{product.store.name.slice(0, 1).toUpperCase()}</span>
-                  )}
                   {product.store.name}
                   <ChevronRight className="h-3 w-3 opacity-60 transition group-hover:translate-x-0.5" />
                 </Link>

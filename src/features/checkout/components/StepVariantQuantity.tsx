@@ -101,9 +101,9 @@ export function StepVariantQuantity({ variants, onContinue }: Props) {
                   disabled={!hasStock}
                   className={`group relative flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium transition-all ${
                     isSelected
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? "border-foreground bg-foreground text-background"
                       : hasStock
-                        ? "border-border bg-surface text-foreground hover:border-primary/50"
+                        ? "border-border bg-surface text-foreground hover:border-foreground/40"
                         : "border-border/30 bg-surface/50 text-muted-foreground/40 cursor-not-allowed"
                   }`}
                 >
@@ -147,9 +147,9 @@ export function StepVariantQuantity({ variants, onContinue }: Props) {
                   disabled={!available}
                   className={`relative flex h-11 min-w-[3rem] items-center justify-center rounded-xl border text-sm font-medium transition-all ${
                     isSelected
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? "border-foreground bg-foreground text-background"
                       : available
-                        ? "border-border bg-surface text-foreground hover:border-primary/50"
+                        ? "border-border bg-surface text-foreground hover:border-foreground/40"
                         : "border-border/30 bg-surface/50 text-muted-foreground/40 cursor-not-allowed"
                   }`}
                 >
@@ -157,11 +157,11 @@ export function StepVariantQuantity({ variants, onContinue }: Props) {
                   {isSelected && (
                     <motion.div
                       layoutId={`size-check-${size}`}
-                      className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary flex items-center justify-center"
+                      className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-foreground text-background flex items-center justify-center"
                       transition={{ type: "spring", stiffness: 500, damping: 30 }}
                     >
                       <svg width="8" height="8" viewBox="0 0 12 12" fill="none">
-                        <path d="M2.5 6L5 8.5L9.5 4" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M2.5 6L5 8.5L9.5 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                       </svg>
                     </motion.div>
                   )}

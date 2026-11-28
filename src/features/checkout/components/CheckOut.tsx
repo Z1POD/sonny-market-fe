@@ -103,7 +103,7 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="flex h-dvh flex-col bg-background pt-[calc(var(--tg-safe-area-top,0px)+3.75rem)] md:pt-4"
+      className="flex h-dvh flex-col bg-background "
     >
       <header className={cn("px-4 pb-1 pt-2", inTelegram ? "text-center" : "flex items-center gap-2")}>
         {/* Inside Telegram the native Back button handles stepping back / leaving, so the arrow is dropped. */}
@@ -131,7 +131,7 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
       <div className="flex items-center gap-1.5 px-4 pb-3 pt-2" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={currentStepIdx + 1}>
         {STEPS.map((s, i) => (
           <div key={s.id} className="flex-1">
-            <div className={cn("h-1.5 rounded-full transition-all duration-500", i < currentStepIdx ? "bg-emerald" : i === currentStepIdx ? "bg-primary" : "bg-border")} />
+            <div className={cn("h-1.5 rounded-full transition-all duration-500", i <= currentStepIdx ? "bg-primary" : "bg-border")} />
           </div>
         ))}
       </div>

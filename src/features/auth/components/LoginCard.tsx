@@ -5,7 +5,7 @@
 //  · In a browser: registered users sign in with a one-time code sent to their Telegram.
 
 "use client";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { getMiniAppUrl } from "../lib/miniapp";
@@ -21,6 +21,14 @@ export function LoginCard({ redirectTo = "/marketplace" }: { redirectTo?: string
   const otp = useOtpLogin(redirectTo);
   const miniAppUrl = getMiniAppUrl();
   const otpInputRef = useRef<HTMLInputElement>(null);
+
+  // Auto-submit as soon as the last digit is entered (verify clears the code on failure, so it can't loop).
+  const codeFull = otp.step === "code" && otp.code.length === (otp.codeLength || 6);
+  const { busy, expired, verify } = otp;
+  useEffect(() => {
+    if (codeFull && !busy && !expired) void verify();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [codeFull, otp.code]);
 
   if (tgLoading) {
     return (
