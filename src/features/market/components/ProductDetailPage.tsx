@@ -38,7 +38,7 @@ export function ProductDetailPage({
   if (isLoading) {
     return (
       <div className="flex h-[60dvh] items-center justify-center">
-        <BrandLoader dotColor="bg-primary" size="md"/>
+        <BrandLoader  size="md"/>
       </div>
     );
   }
