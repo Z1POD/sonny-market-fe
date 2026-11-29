@@ -20,6 +20,8 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedOrdersRouteImport } from './routes/_authenticated/orders'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedCheckoutRouteImport } from './routes/_authenticated/checkout'
+import { Route as PublicStoreStoreIdRouteImport } from './routes/_public/store.$storeId'
+import { Route as PublicSStoreIdRouteImport } from './routes/_public/s.$storeId'
 import { Route as PublicProductSlugRouteImport } from './routes/_public/product.$slug'
 import { Route as PublicPSlugRouteImport } from './routes/_public/p.$slug'
 import { Route as AuthenticatedOrderOrderIdRouteImport } from './routes/_authenticated/order.$orderId'
@@ -78,6 +80,16 @@ const AuthenticatedCheckoutRoute = AuthenticatedCheckoutRouteImport.update({
   path: '/checkout',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const PublicStoreStoreIdRoute = PublicStoreStoreIdRouteImport.update({
+  id: '/store/$storeId',
+  path: '/store/$storeId',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicSStoreIdRoute = PublicSStoreIdRouteImport.update({
+  id: '/s/$storeId',
+  path: '/s/$storeId',
+  getParentRoute: () => PublicRoute,
+} as any)
 const PublicProductSlugRoute = PublicProductSlugRouteImport.update({
   id: '/product/$slug',
   path: '/product/$slug',
@@ -108,6 +120,8 @@ export interface FileRoutesByFullPath {
   '/order/$orderId': typeof AuthenticatedOrderOrderIdRoute
   '/p/$slug': typeof PublicPSlugRoute
   '/product/$slug': typeof PublicProductSlugRoute
+  '/s/$storeId': typeof PublicSStoreIdRoute
+  '/store/$storeId': typeof PublicStoreStoreIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -122,6 +136,8 @@ export interface FileRoutesByTo {
   '/order/$orderId': typeof AuthenticatedOrderOrderIdRoute
   '/p/$slug': typeof PublicPSlugRoute
   '/product/$slug': typeof PublicProductSlugRoute
+  '/s/$storeId': typeof PublicSStoreIdRoute
+  '/store/$storeId': typeof PublicStoreStoreIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -139,6 +155,8 @@ export interface FileRoutesById {
   '/_authenticated/order/$orderId': typeof AuthenticatedOrderOrderIdRoute
   '/_public/p/$slug': typeof PublicPSlugRoute
   '/_public/product/$slug': typeof PublicProductSlugRoute
+  '/_public/s/$storeId': typeof PublicSStoreIdRoute
+  '/_public/store/$storeId': typeof PublicStoreStoreIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -155,6 +173,8 @@ export interface FileRouteTypes {
     | '/order/$orderId'
     | '/p/$slug'
     | '/product/$slug'
+    | '/s/$storeId'
+    | '/store/$storeId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -169,6 +189,8 @@ export interface FileRouteTypes {
     | '/order/$orderId'
     | '/p/$slug'
     | '/product/$slug'
+    | '/s/$storeId'
+    | '/store/$storeId'
   id:
     | '__root__'
     | '/'
@@ -185,6 +207,8 @@ export interface FileRouteTypes {
     | '/_authenticated/order/$orderId'
     | '/_public/p/$slug'
     | '/_public/product/$slug'
+    | '/_public/s/$storeId'
+    | '/_public/store/$storeId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -274,6 +298,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCheckoutRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_public/store/$storeId': {
+      id: '/_public/store/$storeId'
+      path: '/store/$storeId'
+      fullPath: '/store/$storeId'
+      preLoaderRoute: typeof PublicStoreStoreIdRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/s/$storeId': {
+      id: '/_public/s/$storeId'
+      path: '/s/$storeId'
+      fullPath: '/s/$storeId'
+      preLoaderRoute: typeof PublicSStoreIdRouteImport
+      parentRoute: typeof PublicRoute
+    }
     '/_public/product/$slug': {
       id: '/_public/product/$slug'
       path: '/product/$slug'
@@ -324,12 +362,16 @@ interface PublicRouteChildren {
   PublicMarketplaceRoute: typeof PublicMarketplaceRoute
   PublicPSlugRoute: typeof PublicPSlugRoute
   PublicProductSlugRoute: typeof PublicProductSlugRoute
+  PublicSStoreIdRoute: typeof PublicSStoreIdRoute
+  PublicStoreStoreIdRoute: typeof PublicStoreStoreIdRoute
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
   PublicMarketplaceRoute: PublicMarketplaceRoute,
   PublicPSlugRoute: PublicPSlugRoute,
   PublicProductSlugRoute: PublicProductSlugRoute,
+  PublicSStoreIdRoute: PublicSStoreIdRoute,
+  PublicStoreStoreIdRoute: PublicStoreStoreIdRoute,
 }
 
 const PublicRouteWithChildren =

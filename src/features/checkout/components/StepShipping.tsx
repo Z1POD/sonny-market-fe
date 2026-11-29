@@ -304,8 +304,8 @@ export function StepShipping({ onContinue }: Props) {
                   }}
                   className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-all ${
                     shippingAddress.cityId === city.id
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border bg-surface text-foreground hover:border-foreground/40"
+                      ? "border-primary/60 bg-primary/20 text-foreground"
+                      : "border-border bg-surface text-foreground hover:border-primary/40"
                   }`}
                 >
                   {city.name}
@@ -344,7 +344,7 @@ export function StepShipping({ onContinue }: Props) {
                   }}
                   className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition-all ${
                     fulfillmentType === type
-                      ? "bg-foreground text-background"
+                      ? "bg-primary/20 text-foreground ring-1 ring-primary/50"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -372,8 +372,8 @@ export function StepShipping({ onContinue }: Props) {
                       }}
                       className={`flex w-full items-center justify-between rounded-2xl border p-4 text-left transition-all ${
                         selectedVendorCode === opt.vendorCode
-                          ? "border-foreground bg-muted/60 ring-1 ring-foreground"
-                          : "border-border/60 bg-card hover:border-foreground/40"
+                          ? "border-primary/60 bg-primary/15 ring-1 ring-primary/40"
+                          : "border-border/60 bg-card hover:border-primary/40"
                       }`}
                     >
                       <div>
@@ -492,8 +492,8 @@ export function StepShipping({ onContinue }: Props) {
                       }}
                       className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition-all ${
                         selectedPickupId === loc.locationId
-                          ? "border-foreground bg-muted/60 ring-1 ring-foreground"
-                          : "border-border/60 bg-card hover:border-foreground/40"
+                          ? "border-primary/60 bg-primary/15 ring-1 ring-primary/40"
+                          : "border-border/60 bg-card hover:border-primary/40"
                       }`}
                     >
                       <MapPin className="mt-0.5 h-4 w-4 flex-shrink-0 text-muted-foreground" />

@@ -8,9 +8,12 @@
  */
 export type StartParamTarget =
   | { type: "product"; id: string }
+  | { type: "store"; id: string }
   | { type: "route"; path: string };
 
 const PRODUCT_PREFIX = "p_";
+/** "s_<owner id>" opens that creator's storefront. */
+const STORE_PREFIX = "s_";
 
 /**
  * Plain-word start_params that map to guarded, param-less pages (no detail
@@ -29,6 +32,11 @@ export function parseStartParam(raw: string | null | undefined): StartParamTarge
   if (value.startsWith(PRODUCT_PREFIX)) {
     const id = value.slice(PRODUCT_PREFIX.length);
     return id ? { type: "product", id } : null;
+  }
+
+  if (value.startsWith(STORE_PREFIX)) {
+    const id = value.slice(STORE_PREFIX.length);
+    return id ? { type: "store", id } : null;
   }
 
   const routePath = ROUTE_PARAMS[value.toLowerCase()];

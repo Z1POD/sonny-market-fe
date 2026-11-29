@@ -23,8 +23,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isProductDetail = location.pathname.startsWith("/product/") || location.pathname.startsWith("/p/");
   const isCheckoutPage = location.pathname.startsWith("/checkout");
   const isOrderPage = location.pathname.startsWith("/order/");
+  const isNotificationsPage = location.pathname.startsWith("/notifications");
+  const isStorePage = location.pathname.startsWith("/store/") || location.pathname.startsWith("/s/");
   // Studio, product, checkout and order pages draw their own top bar and have no bottom nav.
-  const isMinimal = isStudio || isProductDetail || isCheckoutPage || isOrderPage;
+  const isMinimal = isStudio || isProductDetail || isCheckoutPage || isOrderPage || isNotificationsPage;
   const navigate = useNavigate();
 
   // Checkout is a page: starting it from anywhere (studio, cart) navigates there, and leaving the page clears it.
@@ -69,8 +71,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     // The studio asks before discarding unsaved work.
     if (isStudio) window.dispatchEvent(new Event("studio:request-back"));
     else if (isCheckoutPage) window.dispatchEvent(new Event("checkout:request-back"));
-    else safeBack(router, isOrderPage ? "/orders" : "/marketplace"); // fallback: opened from a notification / deep link
-  }, [router, isStudio, isCheckoutPage, isOrderPage]);
+    else safeBack(router, isOrderPage ? "/orders" : isNotificationsPage ? "/profile" : "/marketplace"); // fallback: opened from a notification / deep link
+  }, [router, isStudio, isCheckoutPage, isOrderPage, isNotificationsPage]);
 
   useSwipeNavigation({
     enabled: !isStudio,
@@ -85,7 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     const canGoBack = router.history.canGoBack();
     // These pages drop their own back arrow inside Telegram, so Telegram's Back button must always be there.
-    const ownsBack = isStudio || isCheckoutPage || isOrderPage;
+    const ownsBack = isStudio || isCheckoutPage || isOrderPage || isNotificationsPage;
 
     if (isTelegram && (canGoBack || ownsBack)) {
       tg.BackButton.show();
@@ -95,7 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
 
     return () => tg.BackButton.offClick(handleBack);
-  }, [tg, isTelegram, isStudio, isCheckoutPage, isOrderPage, handleBack, router, location.pathname]);
+  }, [tg, isTelegram, isStudio, isCheckoutPage, isOrderPage, isNotificationsPage, handleBack, router, location.pathname]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -108,7 +110,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     root.style.setProperty("--tg-safe-area-bottom", `${bottom}px`);
   }, [isFullscreen, safeAreaInset, contentSafeAreaInset]);
 
-  const applySafeAreaTop = isTelegram && isFullscreen && !isStudio && !isProductDetail;
+  // Product and storefront pages start at the very top (their hero / banner sits under the Telegram header).
+  const applySafeAreaTop = isTelegram && isFullscreen && !isStudio && !isProductDetail && !isStorePage;
 
   return (
     <div
@@ -119,7 +122,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     >
       {/* The studio is full-screen and draws its own top bar (back / theme / save). */}
       {!isStudio && (
-        <div className={cn((isCheckoutPage || isOrderPage) && "hidden md:block")}>
+        <div className={cn((isCheckoutPage || isOrderPage || isNotificationsPage) && "hidden md:block")}>
           <Header variant={isMinimal ? "minimal" : "full"} />
         </div>
       )}

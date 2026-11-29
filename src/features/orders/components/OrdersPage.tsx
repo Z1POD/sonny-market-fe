@@ -165,7 +165,7 @@ export function OrdersPage() {
               key={tab.value}
               onClick={() => setActiveTab(tab.value)}
               className={`shrink-0 rounded-full px-4 py-2 text-[13px] font-medium transition active:scale-95 ${
-                activeTab === tab.value ? "bg-primary text-primary-foreground shadow-sm" : "bg-card text-muted-foreground ring-1 ring-border/60"
+                activeTab === tab.value ? "bg-primary/20 text-foreground ring-1 ring-primary/50" : "bg-card text-muted-foreground ring-1 ring-border/60"
               }`}
             >
               {tab.label}

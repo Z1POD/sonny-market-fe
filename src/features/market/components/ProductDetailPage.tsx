@@ -337,8 +337,8 @@ function ProductDetailContent({
 
             <div className="mx-auto max-w-3xl px-4 pt-6 md:px-8">
                 <Link
-                  to="/marketplace"
-                  search={{ store: product.store.slug } as never}
+                  to="/store/$storeId"
+                  params={{ storeId: product.store.slug }}
                   onClick={() => haptics.impactOccurred("light")}
                   className="group inline-flex items-center gap-2 rounded-full bg-muted/60 py-1.5 pl-3 pr-2.5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-95"
                 >

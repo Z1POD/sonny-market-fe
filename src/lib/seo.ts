@@ -57,3 +57,31 @@ export function productHead(loaderData: unknown) {
 
   return { meta };
 }
+
+/** <head> for a creator storefront (/store/$storeId). */
+export function storeHead(
+  loaderData: { store: { name: string; logo_url?: string; banner_url?: string } | null; count: number } | undefined,
+  storeId: string,
+) {
+  const store = loaderData?.store;
+  const title = store ? `${store.name} — Creator store · M I M O` : "Creator store — M I M O";
+  const description = store
+    ? `Shop ${loaderData?.count ? loaderData.count + " " : ""}original pieces from ${store.name} on M I M O.`
+    : "Shop original pieces from this creator on M I M O.";
+  const image = store?.banner_url || store?.logo_url;
+  const meta: Array<{ title: string } | { name: string; content: string } | { property: string; content: string }> = [
+    { title },
+    { name: "description", content: description },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { property: "og:type", content: "profile" },
+    { property: "og:url", content: `/store/${storeId}` },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:title", content: title },
+    { name: "twitter:description", content: description },
+  ];
+  if (image) {
+    meta.push({ property: "og:image", content: image }, { name: "twitter:image", content: image });
+  }
+  return { meta, links: [{ rel: "canonical", href: `/store/${storeId}` }] };
+}

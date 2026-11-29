@@ -4,9 +4,10 @@
 
 "use client";
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
+import { isTelegramMiniApp } from "@/shared/hooks/use-telegram";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, Bell, ChevronDown, Loader2, Settings2 } from "lucide-react";
+import { AlertCircle, Bell, ChevronDown, ChevronLeft, Loader2, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandLoader } from "@/components/ui/loader";
 import { formatDateTime } from "@/lib/format";
@@ -76,15 +77,24 @@ export function NotificationsPage() {
   );
   const items = data?.pages.flatMap((p) => p.results) ?? [];
   const qc = useQueryClient();
+  const router = useRouter();
   const unreadCount = useUnreadNotifications();
   const refresh = () => qc.invalidateQueries({ queryKey: ["account", "notifications"] });
   const readOne = useMutation({ mutationFn: (id: string) => accountApi.markRead(id), onSuccess: refresh });
   const readAll = useMutation({ mutationFn: () => accountApi.markAllRead(), onSuccess: refresh });
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-28 pt-4">
+    <div className="fixed inset-0 z-40 flex flex-col bg-background pt-[var(--tg-safe-area-top,0px)] md:pt-20">
+    <div className="mx-auto flex w-full max-w-2xl shrink-0 flex-col gap-3 px-4 pb-2 pt-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold tracking-tight">Notifications</h1>
+        <div className="flex items-center gap-1">
+          {!isTelegramMiniApp() && (
+            <button onClick={() => { if (router.history.canGoBack()) router.history.back(); else void router.navigate({ to: "/profile" }); }} aria-label="Back" className="-ml-2 grid h-9 w-9 place-items-center rounded-full hover:bg-muted">
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+          )}
+          <h1 className="text-xl font-semibold tracking-tight">Notifications</h1>
+        </div>
         <div className="flex items-center gap-1">
         {unreadCount > 0 && (
           <Button variant="ghost" size="sm" className="rounded-full text-xs" disabled={readAll.isPending} onClick={() => readAll.mutate()}>
@@ -99,7 +109,7 @@ export function NotificationsPage() {
       </div>
 
       {showPrefs && (
-        <div className="rounded-3xl border border-border/60 bg-card shadow-sm px-4 py-1">
+        <div className="max-h-[45dvh] overflow-y-auto rounded-3xl border border-border/60 bg-card px-4 py-1 shadow-sm">
           <NotificationPrefsCard />
         </div>
       )}
@@ -113,14 +123,16 @@ export function NotificationsPage() {
             onClick={() => setChannel(t.value)}
             className={cn(
               "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition",
-              channel === t.value ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:bg-muted/80",
+              channel === t.value ? "bg-primary/20 text-foreground ring-1 ring-primary/50" : "bg-muted text-muted-foreground hover:bg-muted/80",
             )}
           >
             {t.label}
           </button>
         ))}
       </div>
-
+    </div>
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-8 pt-2">
       {isLoading ? (
         <div className="flex justify-center py-20"><BrandLoader size="md"/></div>
       ) : error ? (
@@ -145,6 +157,8 @@ export function NotificationsPage() {
           )}
         </div>
       )}
+    </div>
+    </div>
     </div>
   );
 }

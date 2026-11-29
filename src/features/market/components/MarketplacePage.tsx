@@ -9,7 +9,7 @@ import {
   useState,
   useCallback,
 } from "react";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, Navigate, useNavigate, useSearch } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence, type PanInfo } from "framer-motion";
 import { Loader2, Search, Sparkles, Fingerprint } from "lucide-react";
@@ -67,8 +67,6 @@ export function MarketplacePage() {
   const total = data?.pages[0]?.total_results ?? 0;
 
   const heroCollection = homepage?.hero[0];
-  // Store page: branding comes from the creator's products (the listing carries the owner's logo / banner).
-  const storeInfo = search.store ? products[0]?.store : undefined;
 
   const carouselProducts: ProductListItem[] = useMemo(() => {
     const pools = [
@@ -190,27 +188,11 @@ export function MarketplacePage() {
   };
   const slideDirection = slideDirectionRef.current === "prev" ? -1 : 1;
 
+  // Legacy /marketplace?store=<id> links land on the storefront page.
+  if (search.store) return <Navigate to="/store/$storeId" params={{ storeId: search.store }} replace />;
+
   return (
     <div>
-      {/* STORE HEADER — full-bleed banner from the very top of the page */}
-      {search.store && (
-        <section className="relative md:-mt-[5.5rem]">
-          <div className="relative h-48 w-full overflow-hidden bg-gradient-to-br from-emerald/30 via-emerald to-primary/60 md:h-80">
-            {storeInfo?.banner_url && <img src={storeInfo.banner_url} alt="" className="h-full w-full object-cover" />}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-background to-transparent" />
-          </div>
-          <div className="relative z-10 mx-auto -mt-12 flex max-w-7xl items-end gap-4 px-4 md:-mt-14 md:px-8">
-            <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-background bg-muted text-3xl font-semibold text-primary-ink shadow-elevated md:h-28 md:w-28">
-              {storeInfo?.logo_url ? <img src={storeInfo.logo_url} alt="" className="h-full w-full object-cover" /> : (storeInfo?.name ?? "?").slice(0, 1).toUpperCase()}
-            </div>
-            <div className="min-w-0 pb-2">
-              <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Creator store</p>
-              <h1 className="truncate text-2xl font-semibold tracking-tight md:text-4xl">{storeInfo?.name ?? "Store"}</h1>
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* HERO */}
       {!isFiltered && homepage && (
         <section className="relative overflow-hidden">
@@ -461,7 +443,7 @@ export function MarketplacePage() {
                 key={s.slug}
                 onClick={() => {
                   haptics.impactOccurred("light");
-                  navigate({ to: "/marketplace", search: { store: s.slug } });
+                  navigate({ to: "/store/$storeId", params: { storeId: s.slug } });
                 }}
                 className="group relative overflow-hidden rounded-3xl border border-border/60 bg-card shadow-sm p-5 text-left transition-all hover:border-gold"
               >
@@ -489,7 +471,7 @@ export function MarketplacePage() {
       {/* SHOP ALL */}
       <section
         id="shop-all"
-        className={`mx-auto max-w-7xl px-4 md:px-8 ${search.store ? "pb-14 pt-8" : "border-t border-border py-14"}`}
+        className="mx-auto max-w-7xl border-t border-border px-4 py-14 md:px-8"
       >
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
