@@ -41,6 +41,8 @@ export function BottomNav() {
       className="sticky bottom-2 z-30 mx-auto w-[78%] rounded-2xl border border-border glass-strong shadow-2xl backdrop-blur-xl safe-bottom md:hidden"
     >
       <div className="mx-auto grid max-w-md grid-cols-4">
+        <NavLink to="/marketplace" label="Market" icon={StoreIcon} pathname={pathname} />
+
         <button
           onClick={() => openSearch(true)}
           aria-label="Search"
@@ -48,8 +50,6 @@ export function BottomNav() {
         >
           <Search className="h-6 w-6" />
         </button>
-
-        <NavLink to="/marketplace" label="Market" icon={StoreIcon} pathname={pathname} />
 
         <button
           onClick={openCart}
