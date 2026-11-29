@@ -17,6 +17,7 @@ import { formatPrice } from "@/lib/format";
 import { haptics } from "@/shared/lib/haptics";
 import { blanksInfiniteQuery, categoriesQuery, homepageQuery, productsInfiniteQuery } from "../queries";
 import { LimitedBadge } from "./LimitedBadge";
+import { SearchSuggestions } from "./SearchSuggestions";
 import { ProductCard } from "./ProductCard";
 import { getStockBadge } from "../stock";
 import type { ProductListItem, ProductListParams } from "../types";
@@ -501,13 +502,18 @@ export function MarketplacePage() {
             ))}
           </div>
         ) : products.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-border bg-muted/20 p-12 text-center">
-            <Search className="mx-auto mb-3 h-5 w-5 text-muted-foreground" />
-            <h3 className="text-base font-semibold">No pieces found</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Try a different search or clear your filters to see more pieces.
-            </p>
-          </div>
+          search.q ? (
+            <SearchSuggestions
+              query={search.q}
+              onSearch={(t) => navigate({ to: "/marketplace", search: { ...search, q: t }, hash: "shop-all" })}
+            />
+          ) : (
+            <div className="rounded-3xl border border-dashed border-border bg-muted/20 p-12 text-center">
+              <Search className="mx-auto mb-3 h-5 w-5 text-muted-foreground" />
+              <h3 className="text-base font-semibold">No pieces found</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Try a different category or clear your filters.</p>
+            </div>
+          )
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 md:gap-4">

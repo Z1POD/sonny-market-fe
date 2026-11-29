@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { formatPrice } from "@/lib/format";
 import { marketApi } from "../api";
 import { useSearchSheet } from "../searchStore";
+import { SearchSuggestions } from "./SearchSuggestions";
 import type { ProductListItem } from "../types";
 
 const MIN_CHARS = 2;
@@ -51,6 +52,13 @@ export function SearchSheet() {
   const blk = blanks.data?.products ?? [];
   const loading = enabled && (published.isFetching || blanks.isFetching) && pub.length + blk.length === 0;
   const empty = enabled && !loading && pub.length + blk.length === 0;
+
+  // Creators whose name matches: one chip each, straight to their storefront.
+  const creators = (() => {
+    const seen = new Map<string, ProductListItem["store"]>();
+    for (const p of pub) if (p.store.slug && p.store.name.toLowerCase().includes(q.toLowerCase())) seen.set(p.store.slug, p.store);
+    return [...seen.values()].slice(0, 3);
+  })();
 
   const go = (item: ProductListItem) => {
     setOpen(false);
@@ -107,9 +115,30 @@ export function SearchSheet() {
           ) : loading ? (
             <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
           ) : empty ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">No matches for “{q}”.</p>
+            <SearchSuggestions query={q} onSearch={(t) => setText(t)} onNavigate={() => setOpen(false)} />
           ) : (
             <>
+              {creators.length > 0 && (
+                <>
+                  <h3 className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Creators</h3>
+                  <ul className="space-y-1">
+                    {creators.map((c) => (
+                      <li key={c.slug}>
+                        <button onClick={() => { setOpen(false); void navigate({ to: "/store/$storeId", params: { storeId: c.slug } }); }} className="flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-muted">
+                          <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-base font-semibold text-primary-ink">
+                            {c.logo_url ? <img src={c.logo_url} alt="" className="h-full w-full object-cover" /> : c.name.slice(0, 1).toUpperCase()}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium text-foreground">{c.name}</span>
+                            <span className="block text-xs text-muted-foreground">Creator store</span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <h3 className="px-2 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Pieces</h3>
+                </>
+              )}
               {pub.length > 0 && <ul className="space-y-1">{pub.map((p) => row(p))}</ul>}
               {blk.length > 0 && (
                 <>

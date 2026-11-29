@@ -168,6 +168,21 @@ export interface ProductDetailParams {
 
 const PUBLIC = { auth: false } as const;
 
+/** The newest published pieces, kept briefly: used to match creator-store names and to suggest search terms. */
+let poolCache: { at: number; items: ProductListItem[] } | null = null;
+async function searchPool(): Promise<ProductListItem[]> {
+  if (poolCache && Date.now() - poolCache.at < 120_000) return poolCache.items;
+  const res = await api.get<Page<RawPublishedListItem>>("/products/published/", {
+    ...PUBLIC,
+    params: { ordering: "-published_at", page: 1, page_size: 100 },
+  });
+  const items = res.results.filter((r) => r.is_active !== false).map(mapPublishedListItem);
+  poolCache = { at: Date.now(), items };
+  return items;
+}
+
+const norm = (v: string) => v.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").trim();
+
 async function listPublished(params: ProductListParams) {
   const page = params.page ?? 1;
   const page_size = params.page_size ?? 12;
@@ -188,10 +203,37 @@ async function listPublished(params: ProductListParams) {
   let items = res.results.filter((r) => r.is_active !== false).map(mapPublishedListItem);
   // Safety net when the backend ignores `owner`.
   if (params.store) items = items.filter((p) => p.store.slug === params.store);
-  return pageOf(items, res.count, res.next, page, page_size);
+
+  // Searching also matches the creator's store name: the creator's pieces join the first page of results.
+  let count = res.count;
+  if (params.q && page === 1 && !params.store) {
+    const q = norm(params.q);
+    try {
+      const have = new Set(items.map((p) => p.id));
+      const byStore = (await searchPool()).filter((p) => !have.has(p.id) && norm(p.store.name).includes(q));
+      if (byStore.length) {
+        items = [...items, ...byStore];
+        count += byStore.length;
+      }
+    } catch {
+      /* the plain search result stands */
+    }
+  }
+  return pageOf(items, count, res.next, page, page_size);
+}
+
+/** Terms a "did you mean" can offer: product titles and creator names of the newest pieces. */
+async function suggestionTerms(): Promise<string[]> {
+  try {
+    const pool = await searchPool();
+    return [...new Set(pool.flatMap((p) => [p.title, p.store.name]).filter(Boolean))];
+  } catch {
+    return [];
+  }
 }
 
 export const marketApi = {
+  suggestionTerms,
   /** Synthesised from the newest published products + the category tree. */
   getHomepage: async (): Promise<Homepage> => {
     const [list, tree] = await Promise.all([

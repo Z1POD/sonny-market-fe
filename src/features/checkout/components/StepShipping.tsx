@@ -1,6 +1,9 @@
 // src/features/checkout/components/StepShipping.tsx
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { addressesQuery } from "@/features/account/queries";
+import type { Address } from "@/features/account/api";
 import { motion } from "framer-motion";
 import { useAuthStore } from "@/features/auth/store";
 import {
@@ -151,6 +154,41 @@ export function StepShipping({ onContinue }: Props) {
     setShippingAddress,
   ]);
 
+  // Saved addresses: the default (else the first) fills the form once, so the buyer can use it as is or change it.
+  const savedQ = useQuery({ ...addressesQuery(), enabled: !!user });
+  const saved = useMemo(() => {
+    const list = savedQ.data ?? [];
+    return [...list].sort((a, b) => Number(b.is_default) - Number(a.is_default));
+  }, [savedQ.data]);
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const autoFilled = useRef(false);
+
+  const applySaved = (a: Address) => {
+    const city = cities.find((c) => c.name.trim().toLowerCase() === a.city.trim().toLowerCase());
+    setShippingAddress({
+      fullName: a.full_name || shippingAddress.fullName,
+      phone: a.phone || "",
+      street: [a.line1, a.line2].filter(Boolean).join(", "),
+      cityId: city?.id ?? "",
+      cityName: city?.name ?? a.city,
+      state: city?.state ?? a.state,
+      postalCode: a.postal_code || "",
+    });
+    setSavedId(a.id);
+  };
+
+  useEffect(() => {
+    if (autoFilled.current || saved.length === 0 || cities.length === 0) return;
+    // Never overwrite something the buyer already typed (e.g. when coming back to this step).
+    if (shippingAddress.street.trim() || shippingAddress.phone.trim() || shippingAddress.cityId) {
+      autoFilled.current = true;
+      return;
+    }
+    autoFilled.current = true;
+    applySaved(saved[0]!);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved, cities.length]);
+
   // Fetch cities on mount
   useEffect(() => {
     if (cities.length > 0) return;
@@ -246,6 +284,33 @@ export function StepShipping({ onContinue }: Props) {
     >
       {/* Scrollable content */}
       <div className="flex-1 space-y-4">
+        {/* Saved addresses */}
+        {saved.length > 0 && fulfillmentType === "delivery" && (
+          <div className="space-y-2">
+            <Label className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Deliver to</Label>
+            <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" data-no-swipe>
+              {saved.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => { haptics.impactOccurred("light"); applySaved(a); }}
+                  className={`w-52 shrink-0 rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
+                    savedId === a.id ? "border-primary/60 bg-primary/15 ring-1 ring-primary/40" : "border-border/60 bg-card"
+                  }`}
+                >
+                  <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
+                    {a.label || "Address"}
+                    {a.is_default && <span className="rounded-full bg-primary/25 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide">Default</span>}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{a.full_name}</p>
+                  <p className="truncate text-xs text-muted-foreground">{[a.line1, a.city].filter(Boolean).join(", ")}</p>
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] text-muted-foreground">Edit any detail below to change it for this order.</p>
+          </div>
+        )}
+
         {/* Full Name */}
         <div className="space-y-1.5">
           <Label className="flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-muted-foreground">

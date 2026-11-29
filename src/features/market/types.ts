@@ -24,6 +24,9 @@ export interface ProductListItem {
   retail_price: string;
   currency: Currency;
   store: { name: string; slug: string; logo_url?: string; banner_url?: string };
+  /** Blank products only: available colours and sizes (when the API provides them). */
+  blank_colors?: { name: string; hex: string }[];
+  blank_sizes?: string[];
   rating: number;
   review_count: number;
   sold_quantity: number;

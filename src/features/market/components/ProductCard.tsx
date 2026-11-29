@@ -7,6 +7,7 @@ import { Loader2, Palette, Plus } from "lucide-react";
 import { appToast as toast } from "@/lib/toaster";
 import { haptics } from "@/shared/lib/haptics";
 import { useCart } from "../store";
+import { useBlankOptions } from "@/shared/lib/blank-options";
 import { LimitedBadge } from "./LimitedBadge";
 import { productQuery } from "../queries";
 import { OUT_OF_STOCK_MESSAGE } from "../stock";
@@ -36,6 +37,25 @@ export const SOLD_OUT_TOAST_CLASSES = {
   title: "!text-red-500",
   description: "!text-muted-foreground",
 };
+
+/** Available colours (dots) and sizes of a blank. */
+function BlankAttributes({ product }: { product: ProductListItem }) {
+  const { colors, sizes } = useBlankOptions(product.slug, { colors: product.blank_colors ?? [], sizes: product.blank_sizes ?? [] });
+  if (colors.length === 0 && sizes.length === 0) return null;
+  return (
+    <div className="space-y-1 text-[11px] text-muted-foreground">
+      {colors.length > 0 && (
+        <div className="flex items-center gap-1" aria-label={`${colors.length} colors`}>
+          {colors.slice(0, 5).map((c) => (
+            <span key={c.name + c.hex} title={c.name} className="h-3.5 w-3.5 rounded-full border border-border-strong" style={{ backgroundColor: c.hex }} />
+          ))}
+          {colors.length > 5 && <span className="ml-0.5 text-[10px] font-medium">+{colors.length - 5}</span>}
+        </div>
+      )}
+      {sizes.length > 0 && <p className="truncate">{sizes.join(" · ")}</p>}
+    </div>
+  );
+}
 
 export function ProductCard({ product, size = "default", page }: Props) {
   const image = product.mockup_url || product.thumbnail_url;
@@ -124,6 +144,7 @@ export function ProductCard({ product, size = "default", page }: Props) {
             <p className="truncate text-[11px] uppercase tracking-[0.18em] text-muted-foreground">{product.store.name}</p>
             <h3 className="mt-0.5 truncate text-sm font-semibold tracking-tight md:text-base">{product.title}</h3>
           </div>
+          <BlankAttributes product={product} />
           <Link
             to="/studio"
             search={{ blank: product.slug }}

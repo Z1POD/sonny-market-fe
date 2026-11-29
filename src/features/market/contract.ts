@@ -3,6 +3,7 @@
 // Raw shapes of the marketplace endpoints in the Buyer Frontend API contract and
 // the pure mappers that turn them into the view models the market UI renders.
 
+import { pickBlankOptions } from "@/shared/lib/blank-options";
 import type {
   CategoryCard,
   Currency,
@@ -172,6 +173,7 @@ export function mapPublishedListItem(r: RawPublishedListItem): ProductListItem {
 }
 
 export function mapBlankListItem(r: RawBlankListItem): ProductListItem {
+  const opts = pickBlankOptions(r);
   return {
     id: r.id,
     title: r.name,
@@ -188,6 +190,8 @@ export function mapBlankListItem(r: RawBlankListItem): ProductListItem {
     created_at: r.created_at,
     kind: "blank",
     blank_product_id: r.id,
+    ...(opts.colors.length ? { blank_colors: opts.colors } : {}),
+    ...(opts.sizes.length ? { blank_sizes: opts.sizes } : {}),
   };
 }
 
