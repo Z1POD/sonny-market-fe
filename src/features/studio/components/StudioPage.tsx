@@ -166,15 +166,30 @@ function ContinueButton({ onSave }: { onSave: () => void }) {
   );
 }
 
+/** Live estimate: base + print-method surcharge + extra printed zones (the server re-prices on save). */
+function useLiveEstimate() {
+  const product = useStudio((s) => s.product!);
+  const layers = useStudio((s) => s.layers);
+  const printMethod = useStudio((s) => s.printMethod);
+  const printed = new Set(layers.filter((l) => l.visible).map((l) => l.zoneId)).size;
+  const delta = product.printMethods.find((m) => m.id === printMethod)?.priceDelta ?? 0;
+  const amount = estimatePrice(product, delta, printed);
+  return `${product.currencySymbol} ${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 /** Top of the studio: [back + edit/preview] centred; the product title, theme and Continue flank it on larger screens. */
 function TopBar({ onSave, onBack }: { onSave: () => void; onBack: () => void }) {
   const product = useStudio((s) => s.product!);
+  const estimate = useLiveEstimate();
   // Inside the Telegram mini app the native back button is shown, so ours is hidden.
   const inTelegram = isTelegramMiniApp();
   return (
     <header className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-start gap-3 px-3 pt-[calc(var(--tg-safe-area-top,0px)+env(safe-area-inset-top)+2.25rem)] sm:px-5 sm:pt-[calc(var(--tg-safe-area-top,0px)+2rem)]">
       <div className="glass pointer-events-auto hidden h-12 items-center justify-self-start rounded-full border border-border px-5 shadow-glass md:flex">
-        <p className="text-[14px] font-semibold tracking-tight text-foreground">{product.name}</p>
+        <div className="leading-tight">
+          <p className="text-[14px] font-semibold tracking-tight text-foreground">{product.name}</p>
+          <p className="text-[11px] tabular-nums text-muted-foreground">{estimate}</p>
+        </div>
       </div>
       <div className="glass pointer-events-auto col-start-2 flex h-12 items-center gap-1 rounded-full border border-border pl-1.5 pr-1.5 shadow-glass">
         {!inTelegram && (
@@ -195,9 +210,13 @@ function TopBar({ onSave, onBack }: { onSave: () => void; onBack: () => void }) 
 /** Phones only: title in one corner, theme + Continue in the other, sitting on top of the tool tabs. */
 function DockHeader({ onSave }: { onSave: () => void }) {
   const product = useStudio((s) => s.product!);
+  const estimate = useLiveEstimate();
   return (
     <div className="flex items-center justify-between gap-3 px-1.5 pb-1.5 pt-0.5">
-      <p className="min-w-0 truncate pl-1 text-[13px] font-semibold tracking-tight text-foreground">{product.name}</p>
+      <div className="min-w-0 pl-1 leading-tight">
+        <p className="truncate text-[13px] font-semibold tracking-tight text-foreground">{product.name}</p>
+        <p className="truncate text-[11px] tabular-nums text-muted-foreground">{estimate}</p>
+      </div>
       <div className="flex shrink-0 items-center gap-1">
         <ThemeToggle />
         <ContinueButton onSave={onSave} />

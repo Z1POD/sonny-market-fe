@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useConfirm } from "@/shared/components/ConfirmModal";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -117,22 +117,35 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
   const slug = product.slug;
   const libraryOn = allow.library && tab !== "mine";
   const library = useInfiniteQuery(studioArtworkQuery(tab === "mine" ? "artwork" : tab, slug, libraryOn));
-  // The user's own uploads feed the "recent" strip on the Artwork tab and the Mine tab (newest first).
+  // The user's own uploads feed the "Recent" strip and the Mine tab (newest first).
   const mineQuery = useInfiniteQuery(studioArtworkQuery("mine", slug, allow.uploads));
   const mine = newestFirst(mineQuery.data?.pages.flatMap((p) => p.items) ?? []);
   // The server lists the tied rows first; they are already shown in their own section, so drop the repeats.
   const tiedIds = new Set(tied.map((t) => t.id));
   const libraryItems = (library.data?.pages.flatMap((p) => p.items) ?? []).filter((i) => !tiedIds.has(i.id));
   const items = tab === "mine" ? mine : libraryItems;
-  // Recently used first, then the rest of the user's uploads, newest → oldest.
-  const recentIds = new Set(recent.map((r) => r.id));
-  const yours = allow.uploads ? [...recent, ...mine.filter((m) => !recentIds.has(m.id))].slice(0, 12) : [];
+
+  // An upload deleted elsewhere (e.g. from the Telegram mini-app) must not linger in "Recent": once the whole
+  // server list is loaded, recent uploads the server no longer has are dropped (and forgotten on this device).
+  const serverComplete = mineQuery.isSuccess && !mineQuery.hasNextPage && !mineQuery.isFetching;
+  const mineAssetIds = new Set(mine.map((m) => m.assetId).filter(Boolean));
+  const isGone = (r: ArtworkItem) => !!r.assetId && serverComplete && !mineAssetIds.has(r.assetId);
+  const staleIds = recent.filter(isGone).map((r) => r.id).join("|");
+  useEffect(() => {
+    if (!staleIds) return;
+    for (const id of staleIds.split("|")) dropRecent(id);
+    setRecent(loadRecent());
+  }, [staleIds]);
+  const recentLive = recent.filter((r) => !isGone(r)).slice(0, 12);
 
   function place(item: ArtworkItem) {
     if (item.assetId) addImage({ name: item.name, src: item.src, category: "upload", assetId: item.assetId });
     else addImage({ name: item.name, src: item.src, category: item.category as "artwork" | "sticker" | "shape", artworkId: item.id });
     setRecent(pushRecent(item));
   }
+
+  /** Only the user's own uploads can be deleted — never platform artwork (library, stickers, shapes, tied art). */
+  const deletable = (item: ArtworkItem) => !!item.assetId && item.category === "mine" && !tiedIds.has(item.id);
 
   async function remove(item: ArtworkItem) {
     const ok = await confirm({
@@ -148,51 +161,77 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
       void qc.invalidateQueries({ queryKey: ["studio", "artwork", "mine"] });
       toast.success("Upload deleted");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't delete that upload");
+      const status = (err as { status?: number } | null)?.status;
+      const message = err instanceof Error ? err.message : "";
+      if (status === 404 || status === 410 || /not found|no longer|does not exist/i.test(message)) {
+        // The file is already gone from the server (deleted on another device): just forget it here.
+        setRecent(dropRecent(item.id));
+        void qc.invalidateQueries({ queryKey: ["studio", "artwork", "mine"] });
+        toast.success("Already removed");
+      } else {
+        toast.error(message || "Couldn't delete that upload");
+      }
     }
   }
 
   const { upload } = useArtworkUpload();
 
-  const tile = (item: ArtworkItem) => {
+  const tile = (item: ArtworkItem, canDelete = false) => {
     const locked = item.premium && !premiumOk;
     return (
       <button
         key={item.id}
         disabled={locked}
         onClick={() => place(item)}
-        className="group relative aspect-square overflow-hidden rounded-[14px] border border-border bg-surface p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-elevated disabled:opacity-40"
+        aria-label={`Add ${item.name}`}
+        className="group relative aspect-square overflow-hidden rounded-2xl border border-border/60 bg-card p-2.5 transition active:scale-95 disabled:opacity-40"
       >
-        <img src={item.src} alt={item.name} crossOrigin="anonymous" loading="lazy" className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105" />
+        <img
+          src={item.src}
+          alt={item.name}
+          crossOrigin="anonymous"
+          loading="lazy"
+          onError={() => { if (item.assetId && recent.some((r) => r.id === item.id)) setRecent(dropRecent(item.id)); }}
+          className="h-full w-full object-contain"
+        />
         {item.premium && (
-          <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gold text-gold-foreground shadow-gold">
+          <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-gold text-gold-foreground shadow-sm">
             {locked ? <Lock className="h-2.5 w-2.5" /> : <Crown className="h-2.5 w-2.5" />}
           </span>
         )}
-        {item.assetId && (
+        {canDelete && deletable(item) && (
           <span
             role="button"
             aria-label={`Delete ${item.name}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              void remove(item);
-            }}
-            className="absolute left-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-background/85 text-muted-foreground opacity-100 shadow-sm transition-opacity hover:text-destructive md:opacity-0 md:group-hover:opacity-100"
+            onClick={(e) => { e.stopPropagation(); void remove(item); }}
+            className="absolute left-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-muted-foreground shadow-sm transition hover:text-destructive"
           >
             <Trash2 className="h-3 w-3" />
           </span>
         )}
-        <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-background/90 to-transparent px-2 pb-1 pt-3 text-[10px] font-medium text-foreground opacity-0 transition-opacity group-hover:opacity-100">
-          {item.name}
-        </span>
       </button>
     );
   };
 
+  const uploadTile = allow.uploads && (
+    <button
+      key="upload"
+      onClick={() => fileRef.current?.click()}
+      aria-label="Upload artwork"
+      title={`${accepted.map((m) => m.split("/")[1]!.replace("svg+xml", "svg").replace("jpeg", "jpg").toUpperCase()).join(", ")} · up to ${Math.round(maxBytes / 1024 / 1024)} MB`}
+      className="flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-border-strong text-muted-foreground transition hover:bg-muted active:scale-95"
+    >
+      <Upload className="h-5 w-5" />
+      <span className="text-[11px] font-medium">Upload</span>
+    </button>
+  );
+
+  const active = tab === "mine" ? mineQuery : library;
+  const loading = tab === "mine" ? mineQuery.isLoading : library.isLoading;
+
   return (
-    <div className="space-y-5">
-      {/* Stays pinned to the top of the panel while the grid scrolls. */}
-      <div className="sticky top-0 z-10 -mx-5 -mt-2 bg-background/95 px-5 pb-3 pt-2 backdrop-blur">
+    <div className="space-y-4">
+      <div className="sticky top-0 z-10 -mx-5 -mt-2 bg-background/95 px-5 pb-2 pt-2 backdrop-blur">
         {header}
         {tabs.length > 1 && <Segmented
           value={tab}
@@ -205,45 +244,63 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
           ].filter((o) => tabs.includes(o.value as ArtworkItem["category"]))}
         />}
       </div>
-      {tied.length > 0 && tab !== "mine" && (
-        <section className="space-y-2">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">For this product</h3>
-          <div className="grid grid-cols-3 gap-2.5">{tied.map(tile)}</div>
-          {allow.library && <h3 className="pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Library</h3>}
-        </section>
-      )}
+
       {tabs.length === 0 && tied.length === 0 && (
         <p className="py-8 text-center text-sm text-muted-foreground">This product only supports text — no artwork can be added.</p>
       )}
-      {tab === "artwork" && tied.length === 0 && yours.length > 0 && (
+
+      {tied.length > 0 && tab !== "mine" && (
         <section className="space-y-2">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Your uploads &amp; recent</h3>
-          <div className="grid grid-cols-3 gap-2.5">{yours.map(tile)}</div>
-          <h3 className="pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Library</h3>
+          <h3 className="px-0.5 text-xs font-medium text-muted-foreground">For this product</h3>
+          <div className="grid grid-cols-3 gap-2">{tied.map((t) => tile(t))}</div>
         </section>
       )}
-      {tabs.length === 0 ? null : (tab === "mine" ? mineQuery.isLoading : library.isLoading) ? (
-        <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
-      ) : library.isError ? (
-        <div className="space-y-2 py-4 text-center">
-          <p className="text-sm text-muted-foreground">Couldn't load the library.</p>
-          <button onClick={() => void library.refetch()} className="rounded-full bg-muted px-4 py-1.5 text-[13px] font-medium text-foreground">Try again</button>
-        </div>
-      ) : items.length === 0 ? (
-        tab !== "mine" && tied.length > 0 ? null : <p className="py-6 text-center text-sm text-muted-foreground">Nothing here yet.</p>
-      ) : (
-        <div className="grid grid-cols-3 gap-2.5">{items.map(tile)}</div>
+
+      {tab === "artwork" && tied.length === 0 && recentLive.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="px-0.5 text-xs font-medium text-muted-foreground">Recent</h3>
+          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" data-no-swipe>
+            {recentLive.map((r) => <div key={r.id} className="w-[88px] shrink-0">{tile(r, true)}</div>)}
+          </div>
+        </section>
       )}
-      {tabs.length > 0 && (tab === "mine" ? mineQuery : library).hasNextPage && (
+
+      {tabs.length > 0 && (
+        <section className="space-y-2">
+          {(tied.length > 0 || recentLive.length > 0) && tab !== "mine" && <h3 className="px-0.5 text-xs font-medium text-muted-foreground">Library</h3>}
+          {loading ? (
+            <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+          ) : library.isError && tab !== "mine" ? (
+            <div className="space-y-2 py-4 text-center">
+              <p className="text-sm text-muted-foreground">Couldn't load the library.</p>
+              <button onClick={() => void library.refetch()} className="rounded-full bg-muted px-4 py-1.5 text-[13px] font-medium text-foreground">Try again</button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              {tab === "mine" && uploadTile}
+              {items.map((i) => tile(i, tab === "mine"))}
+            </div>
+          )}
+          {!loading && items.length === 0 && tab === "mine" && (
+            <p className="pt-1 text-center text-xs text-muted-foreground">Your uploads will appear here.</p>
+          )}
+          {!loading && items.length === 0 && tab !== "mine" && tied.length === 0 && !library.isError && (
+            <p className="py-6 text-center text-sm text-muted-foreground">Nothing here yet.</p>
+          )}
+        </section>
+      )}
+
+      {tabs.length > 0 && active.hasNextPage && (
         <button
-          onClick={() => void (tab === "mine" ? mineQuery : library).fetchNextPage()}
-          disabled={(tab === "mine" ? mineQuery : library).isFetchingNextPage}
-          className="flex h-9 w-full items-center justify-center gap-2 rounded-full bg-muted text-[13px] font-medium text-foreground disabled:opacity-60"
+          onClick={() => void active.fetchNextPage()}
+          disabled={active.isFetchingNextPage}
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-muted text-[13px] font-medium text-foreground disabled:opacity-60"
         >
-          {(tab === "mine" ? mineQuery : library).isFetchingNextPage && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          {active.isFetchingNextPage && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           Load more
         </button>
       )}
+
       <input
         ref={fileRef}
         type="file"
@@ -256,21 +313,6 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
           e.target.value = "";
         }}
       />
-      {/* Pinned to the bottom of the panel so it stays reachable however long the list gets. */}
-      {allow.uploads && <div className="sticky bottom-0 z-10 -mx-5 -mb-6 bg-background/95 px-5 pb-6 pt-3 backdrop-blur">
-        <button
-          onClick={() => fileRef.current?.click()}
-          className="flex w-full items-center gap-3 rounded-[14px] border border-dashed border-border-strong px-4 py-3 text-left transition-colors hover:bg-muted"
-        >
-          <Upload className="h-5 w-5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0">
-            <span className="block text-[13px] font-medium text-foreground">Upload your artwork</span>
-            <span className="block truncate text-[11px] text-muted-foreground">
-              Click or drop images here · {accepted.map((m) => m.split("/")[1]!.replace("svg+xml", "svg").replace("jpeg", "jpg").toUpperCase()).join(", ")} · up to {Math.round(maxBytes / 1024 / 1024)} MB
-            </span>
-          </span>
-        </button>
-      </div>}
       {confirmModal}
     </div>
   );
@@ -285,6 +327,7 @@ export function TextPanel() {
   const updateLayer = useStudio((s) => s.updateLayer);
   const layer = selected?.kind === "text" ? selected : null;
   const editor = useStudio((s) => s.product!.editor);
+  const [showAllFonts, setShowAllFonts] = useState(false);
 
   // Policy: no new text on this product. An existing (grandfathered) text layer can still be edited.
   if (!layer && !textAllowed) return <p className="py-8 text-center text-sm text-muted-foreground">Text isn't available on this product.</p>;
@@ -315,7 +358,7 @@ export function TextPanel() {
       />
       <Section title="Font">
         <div className="grid grid-cols-1 gap-1.5">
-          {editor.fonts.map((f) => (
+          {editor.fonts.slice(0, showAllFonts ? undefined : 10).map((f) => (
             <button
               key={f.id}
               onClick={() => set({ fontFamily: f.family })}
@@ -329,6 +372,11 @@ export function TextPanel() {
               <span className="text-xs opacity-60">Aa</span>
             </button>
           ))}
+          {editor.fonts.length > 10 && (
+            <button onClick={() => setShowAllFonts((v) => !v)} className="h-9 rounded-[10px] text-[13px] font-medium text-muted-foreground hover:bg-muted">
+              {showAllFonts ? "Show fewer fonts" : `Show ${editor.fonts.length - 10} more fonts`}
+            </button>
+          )}
         </div>
       </Section>
       <Section title="Style">
