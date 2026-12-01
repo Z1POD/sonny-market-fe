@@ -25,13 +25,14 @@ export function SplashPage({ redirect }: { redirect?: string }) {
 
   return (
     <SplashLayout
-      title="Change your perspective in style"
-      subtitle="Discover creator apparel, customize it in 3D and order without leaving Telegram."
+      brand
+      title="M I M O"
+      subtitle="Personalized, Your Way"
       ariaLabel="Loading M I M O"
       progress={{ stage: boot.stage, running: !failed && !ready }}
     >
       {failed && (
-        <p role="alert" className="mx-auto mb-5 max-w-[20rem] text-sm text-red-600">
+        <p role="alert" className="mx-auto mb-5 max-w-[20rem] text-sm text-destructive">
           {boot.error}
         </p>
       )}

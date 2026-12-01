@@ -1,6 +1,6 @@
 // src/features/market/components/LimitedBadge.tsx
 //
-// Gold "limited edition" mark: a gem icon, plus the edition size when it is small (< 10) to signal scarcity.
+// Quiet champagne "limited edition" mark: a gem icon, plus the edition size when it is small (< 10) to signal scarcity.
 // The long wording lives in the tooltip / accessible label instead of on the tag.
 
 import { Gem } from "lucide-react";
@@ -20,11 +20,11 @@ export function LimitedBadge({ editionSize, className }: Props) {
       aria-label={text}
       role="img"
       className={cn(
-        "inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-full bg-gold px-2 text-[11px] font-bold tabular-nums text-gold-foreground shadow-gold",
+        "inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-full bg-foreground/90 px-2.5 text-[11px] font-medium tabular-nums text-background backdrop-blur",
         className,
       )}
     >
-      <Gem className="h-3.5 w-3.5" />
+      <Gem className="h-3.5 w-3.5" strokeWidth={1.5} />
       {showCount && <span>{editionSize}</span>}
     </span>
   );

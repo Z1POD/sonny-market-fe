@@ -32,14 +32,14 @@ export function SheetRoot() {
           <DrawerContent className="mx-auto max-h-[92dvh] sm:max-w-lg">
             <DrawerTitle
               className={cn(
-                "px-6 pt-2 text-base font-semibold tracking-tight text-foreground",
+                "px-6 pt-3 text-lg font-medium tracking-tight text-foreground",
                 !s.title && "sr-only",
               )}
             >
               {s.title ?? "Sheet"}
             </DrawerTitle>
             {s.description && (
-              <DrawerDescription className="mt-1 px-6 text-sm text-muted-foreground">
+              <DrawerDescription className="mt-1 px-6 text-sm font-normal text-muted-foreground">
                 {s.description}
               </DrawerDescription>
             )}

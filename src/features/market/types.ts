@@ -40,6 +40,8 @@ export interface ProductListItem {
   /** Published products: whether the creator allows customizing on top of the design. */
   allows_customization_on_top?: boolean;
   blank_product_id?: string;
+  /** Scene background colour (hex) the creator app captured the transparent mockup against. */
+  background_color?: string | null;
 }
 
 export interface HomepageCollection {

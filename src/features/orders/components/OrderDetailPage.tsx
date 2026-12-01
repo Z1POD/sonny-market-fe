@@ -5,18 +5,19 @@ import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import {
-  ChevronLeft, Truck, MapPin, CheckCircle2,
+  Truck, MapPin, CheckCircle2,
   Loader2, AlertCircle, ExternalLink,
   Package, RotateCw,
 } from "lucide-react";
 import { appToast as toast } from "@/lib/toaster";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/shared/components/layout/PageHeader";
+import { StageBand } from "@/shared/components/StageBand";
+import { InkCta } from "@/shared/components/InkCta";
 import { orderDetailQuery, orderKeys } from "../queries";
 import { ordersApi } from "../api";
 import type { OrderDetail } from "../api";
-import { isTelegramMiniApp } from "@/shared/hooks/use-telegram";
 import { useConfirm } from "@/shared/components/ConfirmModal";
-import { BrandLoader } from "@/components/ui/loader";
 
 import { useCheckoutStore } from "@/features/checkout/store";
 import { PaymentSheet } from "@/features/payment/components/PaymentSheet";
@@ -27,22 +28,22 @@ import { ORDER_STATUS_LABEL } from "../api";
 
 const STATUS_LABELS: Record<string, string> = ORDER_STATUS_LABEL;
 
-function statusColor(status: string) {
+function statusDot(status: string) {
   switch (status) {
-    case "paid_verifying":
-    case "sent_to_printer":
-    case "in_production":
-    case "in_transit":
-    case "handed_over": return "text-emerald";
     case "completed":
-    case "delivered": return "text-blue-300";
+    case "delivered": return "bg-emerald";
     case "cancelled":
     case "expired":
     case "payment_failed":
     case "refunded":
-    case "disputed": return "text-destructive";
-    case "pending_payment": return "text-muted-foreground";
-    default: return "text-primary-ink";
+    case "disputed": return "bg-destructive";
+    case "pending_payment": return "bg-primary";
+    case "paid_verifying":
+    case "sent_to_printer":
+    case "in_production":
+    case "in_transit":
+    case "handed_over": return "bg-primary animate-pulse";
+    default: return "bg-muted-foreground/50";
   }
 }
 
@@ -62,32 +63,21 @@ function TimelineStep({
   last?: boolean;
 }) {
   return (
-    <div className="flex items-start gap-3">
-      <div className="flex flex-col items-center">
+    <div className="flex items-start gap-4">
+      <div className="flex flex-col items-center self-stretch">
         <div
-          className={`flex h-6 w-6 items-center justify-center rounded-full border-2 transition ${
-            done
-              ? "border-emerald bg-emerald"
-              : active
-              ? "border-primary bg-primary/10"
-              : "border-border bg-transparent"
+          className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+            done ? "bg-emerald" : active ? "bg-primary animate-pulse" : "bg-border"
           }`}
-        >
-          {done && <CheckCircle2 className="h-3 w-3 text-white" />}
-          {active && !done && <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />}
-        </div>
-        {!last && (
-          <div
-            className={`mt-1 w-0.5 flex-1 min-h-6 ${done ? "bg-emerald/40" : "bg-border"}`}
-          />
-        )}
+        />
+        {!last && <div className={`mt-1 min-h-8 w-px flex-1 ${done ? "bg-emerald/40" : "bg-border"}`} />}
       </div>
-      <div className="pb-5">
-        <p className={`text-sm font-medium ${done || active ? "" : "text-muted-foreground"}`}>
+      <div className="pb-6">
+        <p className={`text-sm ${done || active ? "font-medium text-foreground" : "font-normal text-muted-foreground"}`}>
           {label}
         </p>
         {date && (
-          <p className="text-xs text-muted-foreground">
+          <p className="mt-0.5 text-xs font-normal text-muted-foreground tabular">
             {new Date(date).toLocaleString("en-US", {
               month: "short",
               day: "numeric",
@@ -143,41 +133,48 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
     }
   };
 
-  const inTelegram = isTelegramMiniApp();
   const goBack = () => {
     if (router.history.canGoBack()) router.history.back();
     else navigate({ to: "/orders" });
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-background pt-[var(--tg-safe-area-top,0px)] md:pt-20">
-      {inTelegram ? (
-        // Telegram provides the Back button: just a centred title at the top of the page.
-        <header className="shrink-0 px-4 pb-1 pt-2 text-center">
-          <p className="text-[11px] text-muted-foreground">Order</p>
-          <h1 className="truncate text-base font-semibold leading-tight">{order?.order_number ?? "—"}</h1>
-        </header>
-      ) : (
-        <header className="mx-auto flex w-full max-w-[640px] shrink-0 items-center gap-3 border-b border-border/60 bg-background px-4 py-3">
-          <button onClick={goBack} aria-label="Back" className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-muted">
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <div className="min-w-0">
-            <p className="text-[11px] text-muted-foreground">Order</p>
-            <h1 className="truncate text-base font-semibold leading-tight">{order?.order_number ?? "—"}</h1>
+    <div className="fixed inset-0 z-40 flex flex-col bg-background md:pt-20">
+      <PageHeader title="Order" backFallback="/orders" onBack={goBack} />
+      <StageBand
+        inner="max-w-[640px]"
+        eyebrow="Order"
+        title={<span className="tabular">{order?.order_number ?? "—"}</span>}
+      >
+        {order && (
+          <div className="mt-5 flex items-end justify-between animate-silk-rise">
+            <div>
+              <p className="silk-eyebrow">Status</p>
+              <p className="mt-1.5 flex items-center gap-2 text-[15px] font-medium tracking-tight">
+                <span className={`h-2 w-2 rounded-full ${statusDot(order.status)}`} aria-hidden />
+                {STATUS_LABELS[order.status] ?? order.status}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="silk-eyebrow">Total</p>
+              <p className="mt-1.5 text-[15px] font-medium tabular tracking-tight">{order.pricing.currency.symbol} {order.pricing.total}</p>
+            </div>
           </div>
-        </header>
-      )}
+        )}
+      </StageBand>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <div className="mx-auto w-full max-w-[640px] px-4 pb-8 pt-4">
+      <div className="mx-auto w-full max-w-[640px] px-5 pb-12 pt-6 md:px-10">
         {isLoading ? (
-          <div className="flex items-center justify-center py-24">
-            <BrandLoader size="md"/>
+          <div className="space-y-6 pt-2">
+            <div className="h-12 animate-pulse rounded-2xl bg-muted" />
+            <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+            <div className="h-40 animate-pulse rounded-2xl bg-muted" />
           </div>
         ) : !order ? (
-          <div className="space-y-3 py-20 text-center">
-            <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : "We couldn't find this order."}</p>
+          <div className="space-y-4 py-24 text-center">
+            <p className="silk-display text-[26px]">Order not found</p>
+            <p className="text-sm font-normal text-muted-foreground">{error instanceof Error ? error.message : "We couldn't find this order."}</p>
             <Button variant="outline" className="rounded-full" onClick={() => navigate({ to: "/orders" })}>Back to my orders</Button>
           </div>
         ) : (
@@ -199,7 +196,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       {/* Pinned actions (pay / re-order / cancel) render here and never scroll away. */}
       <footer
         ref={setFooterEl}
-        className="shrink-0 border-t border-border/60 bg-background/95 px-4 pb-[calc(max(env(safe-area-inset-bottom),var(--tg-safe-area-bottom,0px))+0.75rem)] pt-3 empty:hidden"
+        className="silk-bar shrink-0 border-t border-border px-5 pb-[calc(max(env(safe-area-inset-bottom),var(--tg-safe-area-bottom,0px))+0.75rem)] pt-3 empty:hidden"
       />
       {ConfirmModal}
     </div>
@@ -265,28 +262,12 @@ function OrderDetailContent({
   const activeStepIdx = orderSteps.length - 1;
 
   return (
-    <div className="space-y-5">
-      {/* Status banner */}
-      <div className="flex items-center justify-between rounded-3xl border border-border/60 bg-card shadow-sm px-4 py-3">
-        <div>
-          <p className="text-xs text-muted-foreground">Status</p>
-          <p className={`text-sm font-semibold ${statusColor(order.status)}`}>
-            {STATUS_LABELS[order.status] ?? order.status}
-          </p>
-        </div>
-        <div className="text-right">
-          <p className="text-xs text-muted-foreground">Total</p>
-          <p className="text-sm font-semibold">
-            {sym}{order.pricing.total}
-          </p>
-        </div>
-      </div>
-
+    <div className="space-y-10">
       {/* Payment — same panel as checkout's payment step */}
       {needsPayment && (
         <div className="space-y-3">
-          <div className="flex items-start gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" />
+          <div className="flex items-start gap-2 rounded-2xl bg-primary/10 px-4 py-3">
+            <AlertCircle strokeWidth={1.5} className="mt-0.5 h-[18px] w-[18px] shrink-0 text-primary-ink" />
             <p className="text-sm font-medium text-primary-ink">
               {order.status === "payment_failed" ? "Payment failed — try again" : "Payment required"}
             </p>
@@ -310,7 +291,7 @@ function OrderDetailContent({
       />
 
       {settling && (
-        <div className="flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3">
+        <div className="flex items-center gap-3 rounded-2xl bg-primary/5 px-4 py-3">
           <Loader2 className="h-4 w-4 animate-spin text-primary-ink" />
           <p className="text-sm">Confirming your payment — this updates automatically.</p>
         </div>
@@ -320,15 +301,17 @@ function OrderDetailContent({
       {showEscrow && <EscrowPanel orderId={order.id} money={(v) => `${sym}${v}`} />}
 
       {/* Section tabs */}
-      <div className="flex gap-1">
+      <div className="flex gap-2" role="tablist" aria-label="Order sections">
         {(["items", "shipping", "timeline"] as const).map((s) => (
           <button
             key={s}
+            role="tab"
+            aria-selected={section === s}
             onClick={() => setSection(s)}
-            className={`flex-1 rounded-full py-1.5 text-xs font-medium capitalize transition ${
+            className={`min-h-[44px] rounded-full px-5 text-[13px] capitalize transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
               section === s
-                ? "bg-foreground text-background"
-                : "bg-muted text-muted-foreground hover:bg-muted/70"
+                ? "bg-primary/20 font-medium text-foreground ring-1 ring-primary/50"
+                : "bg-card font-normal text-muted-foreground ring-1 ring-border hover:text-foreground"
             }`}
           >
             {s}
@@ -338,35 +321,32 @@ function OrderDetailContent({
 
       {/* Items */}
       {section === "items" && (
-        <div className="space-y-3">
+        <div className="space-y-10 animate-silk-rise">
+          <div>
           {order.items.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center gap-3 rounded-3xl border border-border/60 bg-card shadow-sm p-3"
-            >
-              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted">
+            <div key={item.id} className="flex items-center gap-4 border-b border-border py-4">
+              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-muted">
                 {item.mockup_url ? (
                   <img src={item.mockup_url} alt={item.product_name} className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
-                    <Package className="h-5 w-5 text-muted-foreground/30" />
+                    <Package strokeWidth={1.5} className="h-5 w-5 text-muted-foreground/40" />
                   </div>
                 )}
               </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium">{item.product_name}</p>
-                <p className="text-xs text-muted-foreground">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium tracking-tight">{item.product_name}</p>
+                <p className="mt-0.5 text-xs font-normal text-muted-foreground">
                   {item.size} · {item.color_name} · ×{item.quantity}
                 </p>
-                <p className="mt-1 text-sm font-semibold">
-                  {sym}{item.subtotal}
-                </p>
               </div>
+              <p className="text-sm font-medium tabular">{sym}{item.subtotal}</p>
             </div>
           ))}
+          </div>
 
           {/* Pricing summary */}
-          <div className="rounded-3xl border border-border/60 bg-card shadow-sm p-4 space-y-2">
+          <div className="space-y-3">
             {[
               { label: "Subtotal", value: `${sym}${order.pricing.subtotal}` },
               {
@@ -377,17 +357,17 @@ function OrderDetailContent({
                 ? [{ label: "Discount", value: `-${sym}${order.pricing.discount}` }]
                 : []),
             ].map(({ label, value }) => (
-              <div key={label} className="flex justify-between text-sm">
+              <div key={label} className="flex justify-between text-sm font-normal">
                 <span className="text-muted-foreground">{label}</span>
-                <span>{value}</span>
+                <span className="tabular">{value}</span>
               </div>
             ))}
-            <div className="border-t border-border pt-2 flex justify-between text-sm font-semibold">
+            <div className="flex items-baseline justify-between border-t border-border pt-4 text-base font-medium">
               <span>Total</span>
-              <span>{sym}{order.pricing.total}</span>
+              <span className="tabular">{sym}{order.pricing.total}</span>
             </div>
             {order.pricing.delivery_fee_mode === "cod" && parseFloat(order.pricing.delivery_fee_due) > 0 && (
-              <p className="rounded-xl bg-primary/15 px-3 py-2 text-xs text-primary-ink">
+              <p className="rounded-2xl bg-primary/10 px-4 py-3 text-xs font-normal text-primary-ink">
                 Pay the courier {sym}{order.pricing.delivery_fee_due} in cash on delivery (not included in the total above).
               </p>
             )}
@@ -397,18 +377,18 @@ function OrderDetailContent({
 
       {/* Shipping */}
       {section === "shipping" && (
-        <div className="space-y-3">
-          <div className="rounded-3xl border border-border/60 bg-card shadow-sm p-4 space-y-3">
+        <div className="space-y-10 animate-silk-rise">
+          <div className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-medium">
               {order.shipping.delivery_type === "pickup" ? (
-                <><MapPin className="h-4 w-4 text-primary-ink" />Pickup</>
+                <><MapPin strokeWidth={1.5} className="h-[18px] w-[18px] text-primary-ink" />Pickup</>
               ) : (
-                <><Truck className="h-4 w-4 text-primary-ink" />Delivery</>
+                <><Truck strokeWidth={1.5} className="h-[18px] w-[18px] text-primary-ink" />Delivery</>
               )}
             </div>
 
             {order.shipping.address && (
-              <div className="text-sm text-muted-foreground space-y-0.5">
+              <div className="text-sm font-normal text-muted-foreground space-y-1">
                 <p className="font-medium text-foreground">{order.shipping.address.full_name}</p>
                 <p>{order.shipping.address.street}</p>
                 <p>{order.shipping.address.city_name}, {order.shipping.address.country_name}</p>
@@ -417,7 +397,7 @@ function OrderDetailContent({
             )}
 
             {order.shipping.pickup_location && (
-              <div className="text-sm text-muted-foreground space-y-0.5">
+              <div className="text-sm font-normal text-muted-foreground space-y-1">
                 <p className="font-medium text-foreground">{order.shipping.pickup_location.name}</p>
                 <p>{order.shipping.pickup_location.address}</p>
                 {order.shipping.pickup_location.landmark && (
@@ -436,8 +416,8 @@ function OrderDetailContent({
           </div>
 
           {order.customer_note && (
-            <div className="rounded-3xl border border-border/60 bg-card shadow-sm p-4">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Your note</p>
+            <div>
+              <p className="silk-eyebrow mb-2">Your note</p>
               <p className="text-sm">{order.customer_note}</p>
             </div>
           )}
@@ -446,7 +426,7 @@ function OrderDetailContent({
 
       {/* Timeline */}
       {section === "timeline" && (
-        <div className="rounded-3xl border border-border/60 bg-card shadow-sm p-4">
+        <div className="animate-silk-rise pt-2">
           {orderSteps.map((step, i) => (
             <TimelineStep
               key={step.key}
@@ -461,20 +441,16 @@ function OrderDetailContent({
       )}
 
       {footerEl && createPortal(
-        <div className="mx-auto flex w-full max-w-[640px] flex-col gap-2">
+        <div className="mx-auto flex w-full max-w-[640px] flex-col gap-1">
           {needsPayment && (
-            <Button className="h-14 w-full rounded-full bg-primary text-base font-semibold text-primary-foreground shadow-glow transition active:scale-[0.98]" onClick={() => setPayOpen(true)}>
-              Pay {sym}{order.pricing.total}
-            </Button>
+            <InkCta onClick={() => setPayOpen(true)}>Pay {sym}{order.pricing.total}</InkCta>
           )}
           {reorderable && (
-            <Button className="h-14 w-full rounded-full bg-primary text-base font-semibold text-primary-foreground shadow-glow transition active:scale-[0.98]" onClick={onReorder}>
-              <RotateCw className="mr-2 h-4 w-4" /> Re-order
-            </Button>
+            <InkCta onClick={onReorder} icon={<RotateCw className="h-[18px] w-[18px]" strokeWidth={1.5} />}>Re-order</InkCta>
           )}
           {order.can_cancel && (
             <button
-              className="h-10 w-full text-sm font-medium text-muted-foreground transition hover:text-destructive disabled:opacity-50"
+              className="min-h-[44px] w-full text-sm font-normal text-muted-foreground transition hover:text-destructive disabled:opacity-50"
               disabled={cancelPending}
               onClick={onCancel}
             >

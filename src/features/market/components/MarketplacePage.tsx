@@ -11,21 +11,17 @@ import {
 } from "react";
 import { Link, Navigate, useNavigate, useSearch } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { motion, AnimatePresence, type PanInfo } from "framer-motion";
-import { Loader2, Search, Sparkles, Fingerprint } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowRight, ChevronLeft, ChevronRight, Heart, Loader2, Palette, Sparkles } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { haptics } from "@/shared/lib/haptics";
-import { blanksInfiniteQuery, categoriesQuery, homepageQuery, productsInfiniteQuery } from "../queries";
+import { blanksInfiniteQuery, categoriesQuery, homepageQuery, productQuery, productsInfiniteQuery } from "../queries";
 import { LimitedBadge } from "./LimitedBadge";
 import { SearchSuggestions } from "./SearchSuggestions";
 import { ProductCard } from "./ProductCard";
 import { getStockBadge } from "../stock";
+import { ambientOf, stageGradient } from "../lib/ambient";
 import type { ProductListItem, ProductListParams } from "../types";
-
-const SWIPE_THRESHOLD = 60;
-const SWIPE_VELOCITY_THRESHOLD = 0.4;
-
-const SWIPE_HINT_SHOWN_KEY = "marketplace_swipe_hint_shown";
 
 type MarketSearch = {
   q?: string;
@@ -73,9 +69,10 @@ export function MarketplacePage() {
     const pools = [
       heroCollection?.products ?? [],
       homepage?.trending.products ?? [],
-      homepage?.new_arrivals.products ?? [],
-      products.slice(0, 20),
     ];
+    if ((heroCollection?.products.length ?? 0) + (homepage?.trending.products.length ?? 0) < 3) {
+      pools.push(homepage?.new_arrivals.products ?? [], products.slice(0, 8));
+    }
     const seen = new Set<string>();
     const combined: ProductListItem[] = [];
     for (const pool of pools) {
@@ -86,476 +83,601 @@ export function MarketplacePage() {
         }
       }
     }
-    return combined;
+    return combined.slice(0, 8);
   }, [heroCollection, homepage?.trending.products, homepage?.new_arrivals.products, products]);
 
+  // Stage switcher: pills swap the pool the featured piece is drawn from (collections, else individual pieces).
+  const groups = useMemo(() => {
+    const g: { key: string; label: string; products: ProductListItem[] }[] = [];
+    if (carouselProducts.length) g.push({ key: "all", label: "Featured", products: carouselProducts });
+    for (const c of homepage?.hero ?? []) if (c.products.length) g.push({ key: c.id, label: c.name, products: c.products.slice(0, 8) });
+    return g.slice(0, 6);
+  }, [carouselProducts, homepage?.hero]);
+  const [groupKey, setGroupKey] = useState("all");
+  const group = groups.find((x) => x.key === groupKey) ?? groups[0];
+  const pool = group?.products ?? [];
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
-    if (carouselProducts.length === 0) return;
-    setActiveIndex((i) => ((i % carouselProducts.length) + carouselProducts.length) % carouselProducts.length);
-  }, [carouselProducts.length]);
+    if (pool.length === 0) return;
+    setActiveIndex((i) => ((i % pool.length) + pool.length) % pool.length);
+  }, [pool.length]);
 
-  const featured = carouselProducts.length > 0 ? carouselProducts[activeIndex] : undefined;
-  const hasMultipleSlides = carouselProducts.length > 1;
+  const featured = pool.length > 0 ? pool[activeIndex] : undefined;
+  const hasMultipleSlides = pool.length > 1;
   const featuredStockBadge = featured ? getStockBadge(featured) : null;
 
-  const slideDirectionRef = useRef<"next" | "prev">("next");
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const [showSwipeHint, setShowSwipeHint] = useState(() => {
-    if (typeof window === "undefined") return true;
-    return sessionStorage.getItem(SWIPE_HINT_SHOWN_KEY) !== "1";
-  });
-
-  // Trigger large haptic when swipe hint first appears
-  const hintHapticFiredRef = useRef(false);
-  useEffect(() => {
-    if (showSwipeHint && hasMultipleSlides && !hintHapticFiredRef.current) {
-      hintHapticFiredRef.current = true;
-      haptics.impactOccurred("light");
-    }
-  }, [showSwipeHint, hasMultipleSlides]);
-
-  const [heroImageLoaded, setHeroImageLoaded] = useState(false);
-  const heroImgRef = useRef<HTMLImageElement>(null);
-
-  useEffect(() => {
-
-    const img = heroImgRef.current;
-    setHeroImageLoaded(!!img?.complete && img.naturalWidth > 0);
-  }, [featured?.id]);
-
-  const goToNextSlide = useCallback(() => {
-    slideDirectionRef.current = "next";
-    setActiveIndex((i) =>
-      carouselProducts.length ? (i + 1) % carouselProducts.length : 0,
-    );
-  }, [carouselProducts.length]);
-
-  const goToPrevSlide = useCallback(() => {
-    slideDirectionRef.current = "prev";
-    setActiveIndex((i) =>
-      carouselProducts.length ? (i - 1 + carouselProducts.length) % carouselProducts.length : 0,
-    );
-  }, [carouselProducts.length]);
-
-  const dismissSwipeHint = useCallback(() => {
-    setShowSwipeHint(false);
-    try {
-      sessionStorage.setItem(SWIPE_HINT_SHOWN_KEY, "1");
-    } catch {
-      /* ignore */
-    }
+  const scrollToIndex = useCallback((i: number, smooth = true) => {
+    const el = slideRefs.current[i];
+    const sc = scrollerRef.current;
+    if (!el || !sc) return;
+    sc.scrollTo({ left: el.offsetLeft - (sc.clientWidth - el.clientWidth) / 2, behavior: smooth ? "smooth" : "auto" });
   }, []);
 
-  const justDraggedRef = useRef(false);
-
-  const handleDragStart = useCallback(() => {
-    justDraggedRef.current = true;
-    dismissSwipeHint();
-  }, [dismissSwipeHint]);
-
-  const handleDragEnd = useCallback(
-    (_: unknown, info: PanInfo) => {
-      const isSwipe =
-        Math.abs(info.offset.x) > SWIPE_THRESHOLD ||
-        Math.abs(info.velocity.x) > SWIPE_VELOCITY_THRESHOLD * 1000;
-
-      if (isSwipe) {
-        if (info.offset.x < 0) goToNextSlide();
-        else goToPrevSlide();
+  const onScrollerScroll = useCallback(() => {
+    const sc = scrollerRef.current;
+    if (!sc) return;
+    const mid = sc.scrollLeft + sc.clientWidth / 2;
+    let best = 0;
+    let bestD = Infinity;
+    slideRefs.current.forEach((el, i) => {
+      if (!el) return;
+      const d = Math.abs(el.offsetLeft + el.clientWidth / 2 - mid);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
       }
+    });
+    setActiveIndex((cur) => {
+      if (cur !== best) haptics.selectionChanged?.();
+      return best;
+    });
+  }, []);
 
-      // Let the click event that follows pointerup see the flag, then clear it.
-      requestAnimationFrame(() => {
-        justDraggedRef.current = false;
-      });
-    },
-    [goToNextSlide, goToPrevSlide],
-  );
+  // Switching collection restarts the carousel at its first piece.
+  useEffect(() => {
+    setActiveIndex(0);
+    scrollToIndex(0, false);
+  }, [groupKey, scrollToIndex]);
 
-  const handleCardTap = useCallback(() => {
-    if (justDraggedRef.current) return;
-    if (featured) {
-      haptics.impactOccurred("light");
-      navigate({ to: "/product/$slug", params: { slug: featured.slug } });
-    }
-  }, [featured, navigate]);
+  const goToNextSlide = useCallback(() => scrollToIndex(Math.min(activeIndex + 1, pool.length - 1)), [activeIndex, pool.length, scrollToIndex]);
+  const goToPrevSlide = useCallback(() => scrollToIndex(Math.max(activeIndex - 1, 0)), [activeIndex, scrollToIndex]);
 
-  const slideVariants = {
-    enter: (dir: 1 | -1) => ({ x: dir > 0 ? "100%" : "-100%" }),
-    center: { x: 0 },
-    exit: (dir: 1 | -1) => ({ x: dir > 0 ? "-100%" : "100%" }),
-  };
-  const slideDirection = slideDirectionRef.current === "prev" ? -1 : 1;
+  const [selectedBlankId, setSelectedBlankId] = useState<string | null>(null);
 
   // Legacy /marketplace?store=<id> links land on the storefront page.
   if (search.store) return <Navigate to="/store/$storeId" params={{ storeId: search.store }} replace />;
 
-  return (
-    <div>
-      {/* HERO */}
-      {!isFiltered && homepage && (
-        <section className="relative overflow-hidden">
-          <div className="pointer-events-none absolute inset-0 -z-10">
-            <div className="absolute left-1/2 top-1/3 h-[600px] w-[600px] -translate-x-1/2 rounded-full bg-gold/10 blur-3xl" />
-          </div>
+  const gutter = "mx-auto max-w-[1200px] px-5 md:px-10";
+  const grid = "grid grid-cols-2 gap-x-4 gap-y-9 md:grid-cols-4 md:gap-x-6 md:gap-y-12";
+  const railScroll = "no-scrollbar -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 md:mx-0 md:gap-6 md:px-0";
+  const railItem = "w-[44vw] min-w-[160px] max-w-[240px] shrink-0 snap-start md:w-[240px]";
+  const catRail = [{ slug: "", name: "All" }, ...(categories ?? [])];
+  const sorts: { value: NonNullable<ProductListParams["sort"]>; label: string }[] = [
+    { value: "popular", label: "Popular" },
+    { value: "newest", label: "Newest" },
+    { value: "price_low", label: "Price ↑" },
+    { value: "price_high", label: "Price ↓" },
+    { value: "rating", label: "Top rated" },
+  ];
+  const stageAmbient = featured ? ambientOf(featured) : null;
+  const stageBg = { background: stageGradient(null) };
+  const pillOn = "bg-primary/20 text-foreground ring-1 ring-primary/50";
+  const pillOff = "bg-card text-muted-foreground ring-1 ring-border hover:text-foreground";
+  const pillBase =
+    "inline-flex h-11 shrink-0 items-center rounded-full px-5 text-sm transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15";
 
-          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 pb-16 pt-10 md:grid-cols-2 md:gap-16 md:px-8 md:pb-24 md:pt-16">
-            <div className="min-w-0">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/5 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.18em] text-gold">
-                    <Sparkles className="h-3 w-3" />
-                    {heroCollection?.name ?? "M I M O | Marketplace"}
-                </span>
+  const selectedBlank = blanks.find((b) => b.id === selectedBlankId) ?? blanks[0];
 
-                <h1 className="mt-5 text-3xl font-semibold leading-[1.02] tracking-[-0.04em] md:text-6xl">
-                    Made
-                    <br />
-                    <span className="text-gold text-2xl md:text-4xl">Just for You</span>
-                </h1>
-                <p className="mt-5 hidden max-w-md text-base text-muted-foreground md:block">
-                    {heroCollection?.description ??
-                    "Customize tees, hoodies, bags, mugs, bottles and more in our design studio. Keep your creation or publish it to the marketplace, we handle production, fulfillment, and delivery."}
+  const sectionHead = (eyebrow: string, title: string, href?: string) => (
+    <div className="mb-6 flex items-end justify-between gap-4">
+      <div className="min-w-0">
+        <p className="silk-eyebrow">{eyebrow}</p>
+        <h2 className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">{title}</h2>
+      </div>
+      {href && (
+        <a href={href} className="inline-flex h-11 shrink-0 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
+          See all <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+        </a>
+      )}
+    </div>
+  );
+
+  const makeYourOwn =
+    blanks.length > 0 ? (
+      <>
+        <section id="make-your-own" className={`${gutter} scroll-mt-24`}>
+          <div className="relative overflow-hidden rounded-[36px] bg-foreground px-6 py-9 text-background md:px-12 md:py-14">
+            <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-primary/25 blur-3xl" aria-hidden />
+            <div className="relative grid gap-6 md:grid-cols-2 md:items-center md:gap-10">
+              <div className="min-w-0 max-w-md">
+                <p className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-background/60">
+                  <Palette className="h-4 w-4" strokeWidth={1.5} /> Blank products
                 </p>
-
-                {(categories?.length ?? 0) > 0 && (
-                  <div className="no-scrollbar -mx-4 mt-6 flex min-w-0 gap-2 overflow-x-auto px-4 md:mx-0 md:mt-7 md:px-0" role="tablist" aria-label="Categories">
-                    {[{ slug: "", name: "All" }, ...(categories ?? [])].map((c) => {
-                      const active = (search.category ?? "") === c.slug;
-                      return (
-                        <button
-                          key={c.slug || "all"}
-                          role="tab"
-                          aria-selected={active}
-                          onClick={() => {
-                            haptics.impactOccurred("light");
-                            navigate({ to: "/marketplace", search: { ...search, category: c.slug || undefined }, hash: "shop-all" });
-                          }}
-                          className={`shrink-0 rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
-                            active ? "border-foreground bg-foreground text-background" : "border-border bg-surface text-muted-foreground hover:border-gold"
-                          }`}
-                        >
-                          {c.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-            </div>
-
-            {featured && (
-              <div className="relative select-none max-h-[80dvh] overflow-hidden rounded-[2.8rem] md:aspect-[4/5]">
-                <AnimatePresence mode="popLayout" custom={slideDirection} initial={false}>
-                  <motion.div
-                    key={featured.id}
-                    custom={slideDirection}
-                    variants={slideVariants}
-                    initial="enter"
-                    animate="center"
-                    exit="exit"
-                    transition={{ type: "spring", stiffness: 300, damping: 32 }}
-                    drag="x"
-                    dragConstraints={{ left: 0, right: 0 }}
-                    dragElastic={0.6}
-                    onDragStart={handleDragStart}
-                    onDragEnd={handleDragEnd}
-                    onClick={handleCardTap}
-                    className="relative block aspect-square w-full cursor-grab overflow-hidden rounded-[2.8rem] border border-border bg-surface apple-shadow active:cursor-grabbing md:aspect-[4/5]"
-                    style={{ touchAction: "pan-y" }}
+                <h2 className="mt-3 text-3xl font-medium tracking-tight md:text-5xl">Make your own</h2>
+                <p className="mt-3 text-sm font-normal text-background/65">Pick a blank, open the studio and design something only you will wear.</p>
+              </div>
+              {selectedBlank && (
+                <div className="min-w-0">
+                  <div
+                    className="relative overflow-hidden rounded-[28px] p-4"
+                    style={{ background: stageGradient(ambientOf(selectedBlank)) }}
                   >
-                    {!heroImageLoaded && (
-                      <div className="absolute inset-0 z-10 animate-pulse bg-muted/40" />
-                    )}
-
-                    <img
-                      ref={heroImgRef}
-                      src={featured.thumbnail_url || featured.mockup_url || ""}
-                      alt={featured.title}
-                      className="h-full w-full object-cover pointer-events-none"
-                      draggable={false}
-                      onLoad={() => setHeroImageLoaded(true)}
-                      onError={() => setHeroImageLoaded(true)}
-                    />
-
-                    <div className="absolute left-4 top-4 flex flex-col gap-2">
-                      {featured.is_limited_edition && (
-                        <LimitedBadge editionSize={featured.edition_size} />
-                      )}
-                    </div>
-                    <div className="absolute right-4 top-4 flex flex-col gap-2">
-                      {featuredStockBadge && (
-                        <span
-                          className={
-                            "w-fit rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] backdrop-blur-2 " +
-                            (featuredStockBadge.kind === "out"
-                              ? "bg-red-600 text-white"
-                              : featuredStockBadge.kind === "limited"
-                                ? "border border-gold bg-background/20 text-gold"
-                                : "bg-foreground text-background")
-                          }
-                        >
-                          {featuredStockBadge.label}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="absolute bottom-2 left-4 right-4 flex items-end justify-between rounded-2xl border border-border bg-background/70 px-4 py-3 backdrop-blur">
-                      <div>
-                        <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                          {featured.store.name}
-                        </p>
-                        <p className="text-sm font-semibold line-clamp-2">{featured.title}</p>
-                      </div>
-                      <p className="text-sm font-semibold tabular-nums">
-                        {formatPrice(featured.retail_price, featured.currency)}
-                      </p>
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
-
-                {/* SWIPE HINT OVERLAY */}
-                {hasMultipleSlides && showSwipeHint && (
-                  <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-                    <style>{`
-                      @keyframes swipeHintFade {
-                        0%, 100% { opacity: 0; }
-                        12%, 88% { opacity: 1; }
-                      }
-                      @keyframes fingerSwipe {
-                        0% { transform: translateX(-18px) rotate(-6deg) scale(.96); }
-                        18% { transform: translateX(-18px) rotate(-6deg) scale(1); }
-                        50% { transform: translateX(18px) rotate(6deg) scale(1); }
-                        68% { transform: translateX(18px) rotate(6deg) scale(1); }
-                        100% { transform: translateX(-18px) rotate(-6deg) scale(.96); }
-                      }
-                      @keyframes fingerGlow {
-                        0% { transform: translateX(-18px) scale(.8); opacity: .18; }
-                        50% { transform: translateX(18px) scale(1.3); opacity: .45; }
-                        100% { transform: translateX(-18px) scale(.8); opacity: .18; }
-                      }
-                      @keyframes fingerRipple {
-                        0%,100% { transform: translateX(-18px) scale(.65); opacity: 0; }
-                        12% { opacity: .35; }
-                        25% { transform: translateX(-18px) scale(1.7); opacity: 0; }
-                        50% { transform: translateX(18px) scale(.65); opacity: 0; }
-                        62% { opacity: .35; }
-                        75% { transform: translateX(18px) scale(1.7); opacity: 0; }
-                      }
-                      @keyframes breathe {
-                        0%,100% { transform: scale(.98); }
-                        50% { transform: scale(1.02); }
-                      }
-                    `}</style>
-
-                    <div
-                      className="flex h-[94%] w-[94%] flex-col items-center justify-center gap-4 rounded-2xl px-8 py-4 backdrop-blur-md"
-                      style={{
-                        backgroundColor: "rgba(8, 59, 50, 0.65)",
-                        animation: "swipeHintFade 6.5s ease-in-out both",
-                      }}
-                    >
-                      <div
-                        className="relative flex h-20 w-32 items-center justify-center"
-                        style={{ animation: "breathe 2.8s ease-in-out infinite" }}
-                      >
-                        <div
-                          className="absolute h-10 w-10 rounded-full bg-white/20 blur-xl"
-                          style={{ animation: "fingerGlow 2.2s ease-in-out infinite" }}
-                        />
-                        <div
-                          className="absolute h-12 w-12 rounded-full border border-white/25"
-                          style={{ animation: "fingerRipple 2.2s ease-in-out infinite" }}
-                        />
-                        <div
-                          className="relative z-10"
-                          style={{ animation: "fingerSwipe 2.2s cubic-bezier(.4,0,.2,1) infinite" }}
-                        >
-                          <Fingerprint className="h-9 w-9 text-white/90 drop-shadow-[0_2px_10px_rgba(255,255,255,0.35)]" />
-                        </div>
-                      </div>
-
-                      <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-gold/80">
-                        Swipe
-                      </span>
+                    <div key={selectedBlank.id} className="animate-silk-rise relative mx-auto aspect-[4/3] w-full max-w-[360px]">
+                      <div className="absolute inset-x-[20%] bottom-[4%] h-5 rounded-[50%] bg-foreground/20 blur-xl" aria-hidden />
+                      <img
+                        src={selectedBlank.mockup_url || selectedBlank.thumbnail_url}
+                        alt={selectedBlank.title}
+                        className="relative h-full w-full object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.18)]"
+                        draggable={false}
+                      />
                     </div>
                   </div>
-                )}
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
-      {!isFiltered && isHomepageLoading && (
-        <div className="mx-auto max-w-7xl px-4 pb-16 pt-10 md:px-8">
-          <div className="h-64 animate-pulse rounded-[2rem] bg-muted/40" />
-        </div>
-      )}
-
-      {/* TRENDING */}
-      {!isFiltered && homepage && homepage.trending.products.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 pb-16 md:px-8">
-          <div className="mb-6">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-              {homepage.trending.title}
-            </p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">
-              In rotation now
-            </h2>
-          </div>
-          <div className="grid auto-rows-[260px] grid-cols-2 gap-2 md:grid-cols-4 sm:gap-3 md:gap-4">
-            {homepage.trending.products.slice(0, 4).map((p, i) => (
-              <ProductCard
-                key={p.id}
-                product={p}
-                size={i === 0 ? "tall" : i === 3 ? "wide" : "default"}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* NEW ARRIVALS */}
-      {!isFiltered && homepage && homepage.new_arrivals.products.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 pb-24 md:px-8">
-          <div className="mb-6">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-              {homepage.new_arrivals.title}
-            </p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">
-              Fresh from the studio
-            </h2>
-          </div>
-          <div className="grid auto-rows-[260px] grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
-            {homepage.new_arrivals.products.slice(0, 6).map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* FEATURED CREATORS */}
-      {!isFiltered && homepage && homepage.top_stores.length > 0 && (
-        <section className="mx-auto max-w-7xl border-t border-border px-4 py-14 md:px-8">
-          <h2 className="text-xl font-semibold tracking-tight md:text-2xl">Featured creators</h2>
-          <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3">
-            {homepage.top_stores.map((s) => (
-              <button
-                key={s.slug}
-                onClick={() => {
-                  haptics.impactOccurred("light");
-                  navigate({ to: "/store/$storeId", params: { storeId: s.slug } });
-                }}
-                className="group relative overflow-hidden rounded-3xl border border-border/60 bg-card shadow-sm p-5 text-left transition-all hover:border-gold"
-              >
-                {s.banner_url && (
-                  <img
-                    src={s.banner_url}
-                    alt=""
-                    className="absolute inset-0 h-full w-full object-cover opacity-20 transition-transform duration-500 group-hover:scale-105"
-                  />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-surface/90 via-surface/40 to-transparent" />
-                <div className="relative z-10">
-                  <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                    Storefront
-                  </p>
-                  <p className="mt-2 text-lg font-semibold tracking-tight">{s.name}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{s.product_count} pieces</p>
+                  <div className="mt-4 flex items-end justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="truncate text-lg font-medium tracking-tight">{selectedBlank.title}</p>
+                      <p className="tabular mt-0.5 text-sm text-background/65">from {formatPrice(selectedBlank.retail_price, selectedBlank.currency)}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        {selectedBlank.blank_colors?.slice(0, 6).map((c) => (
+                          <span key={c.name + c.hex} title={c.name} className="h-4 w-4 rounded-full ring-1 ring-background/40" style={{ backgroundColor: c.hex }} />
+                        ))}
+                        {selectedBlank.blank_sizes && selectedBlank.blank_sizes.length > 0 && (
+                          <span className="text-[11px] text-background/55">{selectedBlank.blank_sizes.join(" · ")}</span>
+                        )}
+                      </div>
+                    </div>
+                    <Link
+                      to="/studio"
+                      search={{ blank: selectedBlank.slug }}
+                      aria-label={`Open the studio with ${selectedBlank.title}`}
+                      onClick={() => haptics.impactOccurred("light")}
+                      className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-background text-foreground transition-all duration-300 ease-[var(--ease-silk)] hover:scale-105 active:scale-95 md:h-20 md:w-20"
+                    >
+                      <ArrowRight className="h-6 w-6" strokeWidth={1.5} />
+                    </Link>
+                  </div>
+                  {blanks.length > 1 && (
+                    <div className="no-scrollbar -mx-1 mt-4 flex gap-2 overflow-x-auto px-1 py-1" role="listbox" aria-label="Choose a blank">
+                      {blanks.map((b) => {
+                        const on = b.id === selectedBlank.id;
+                        return (
+                          <button
+                            key={b.id}
+                            type="button"
+                            role="option"
+                            aria-selected={on}
+                            aria-label={b.title}
+                            onClick={() => {
+                              haptics.impactOccurred("light");
+                              setSelectedBlankId(b.id);
+                            }}
+                            className={`grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full p-1 transition-all duration-300 ease-[var(--ease-silk)] active:scale-95 ${on ? "ring-2 ring-primary" : "opacity-70 ring-1 ring-background/25"}`}
+                            style={{ background: stageGradient(ambientOf(b)) }}
+                          >
+                            <img src={b.thumbnail_url || b.mockup_url || ""} alt="" className="h-full w-full object-contain" draggable={false} />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              </button>
-            ))}
+              )}
+            </div>
           </div>
         </section>
-      )}
-
-      {/* SHOP ALL */}
-      <section
-        id="shop-all"
-        className="mx-auto max-w-7xl border-t border-border px-4 py-14 md:px-8"
-      >
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-              {isFiltered ? "Results" : "Marketplace"}
-            </p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">
-              {search.q ? `"${search.q}"` : ""}
-            </h2>
-            {total > 0 && <p className="mt-1 text-xs text-muted-foreground">{total} products</p>}
-          </div>
-          {isFiltered && (
-            <Link
-              to="/marketplace"
-              onClick={() => haptics.impactOccurred("light")}
-              className="text-xs font-medium text-muted-foreground hover:text-foreground"
-            >
-              Clear filters
-            </Link>
-          )}
-        </div>
-
-        {isLoading ? (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="aspect-square animate-pulse rounded-2xl bg-muted/40" />
-            ))}
-          </div>
-        ) : products.length === 0 ? (
-          search.q ? (
-            <SearchSuggestions
-              query={search.q}
-              onSearch={(t) => navigate({ to: "/marketplace", search: { ...search, q: t }, hash: "shop-all" })}
-            />
-          ) : (
-            <div className="rounded-3xl border border-dashed border-border bg-muted/20 p-12 text-center">
-              <Search className="mx-auto mb-3 h-5 w-5 text-muted-foreground" />
-              <h3 className="text-base font-semibold">No pieces found</h3>
-              <p className="mt-1 text-sm text-muted-foreground">Try a different category or clear your filters.</p>
-            </div>
-          )
-        ) : (
-          <>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 md:gap-4">
-              {products.map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-            </div>
-
-            {hasNextPage && (
-              <div className="mt-8 flex justify-center">
-                <button
-                  onClick={() => {
-                    haptics.impactOccurred("light");
-                    fetchNextPage();
-                  }}
-                  disabled={isFetchingNextPage}
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-surface px-6 text-sm font-medium transition hover:border-gold disabled:opacity-50"
-                >
-                  {isFetchingNextPage && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {isFetchingNextPage ? "Loading…" : "Load more pieces"}
-                </button>
-              </div>
-            )}
-          </>
-        )}
-      </section>
-      {/* MAKE YOUR OWN — blank products, straight into the studio (one swipeable row) */}
-      {blanks.length > 0 && (
-        <section id="make-your-own" className="mx-auto max-w-7xl border-t border-border px-4 py-14 md:px-8">
-          <div className="mb-6">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Blank products</p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">Make your own</h2>
-          </div>
-          <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 md:mx-0 md:gap-4 md:px-0">
+        <section className={gutter} aria-label="Blank products">
+          <div className={railScroll}>
             {blanks.map((p) => (
-              <div key={p.id} className="h-[300px] w-[44vw] min-w-[170px] max-w-[260px] shrink-0 snap-start md:w-[240px] [&>*]:h-full">
+              <div key={p.id} className={railItem}>
                 <ProductCard product={p} />
               </div>
             ))}
           </div>
         </section>
+      </>
+    ) : null;
+
+  const productRail = (eyebrow: string, title: string, items: ProductListItem[]) =>
+    items.length > 0 ? (
+      <section className={gutter}>
+        {sectionHead(eyebrow, title, "#shop-all")}
+        <div className={railScroll}>
+          {items.slice(0, 10).map((p, i) => (
+            <div key={p.id} className={`${railItem} animate-silk-rise`} style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}>
+              <ProductCard product={p} />
+            </div>
+          ))}
+        </div>
+      </section>
+    ) : null;
+
+  return (
+    <div className="pb-10 md:pb-28">
+      {/* STAGE: swipe carousel of featured pieces, header floats over it */}
+      {!isFiltered && homepage && featured && (
+        <section className="relative -mt-[var(--tg-safe-area-top,0px)] overflow-hidden md:mt-0" style={stageBg} data-no-swipe>
+          <AnimatePresence initial={false}>
+            <motion.div
+              key={stageAmbient ?? "champagne"}
+              className="pointer-events-none absolute inset-0 z-0"
+              style={{ background: stageGradient(stageAmbient) }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.5 }}
+              aria-hidden
+            />
+          </AnimatePresence>
+          <div className={`${gutter} relative z-10 pb-6 pt-[calc(var(--tg-safe-area-top,0px)+4.25rem)] md:pb-16 md:pt-28`}>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-center md:gap-14">
+              <div className="relative select-none" data-no-swipe>
+                <div className="relative z-10">
+                  <div
+                    ref={scrollerRef}
+                    onScroll={onScrollerScroll}
+                    data-no-swipe
+                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[11%] md:mx-0 md:px-[11%]"
+                    style={{ touchAction: "pan-x pan-y" }}
+                  >
+                    {pool.map((p, i) => {
+                      const on = i === activeIndex;
+                      const stock = getStockBadge(p);
+                      return (
+                        <div
+                          key={p.id}
+                          ref={(el) => {
+                            slideRefs.current[i] = el;
+                          }}
+                          className="w-[86%] max-w-[460px] shrink-0 snap-center md:w-[86%]"
+                        >
+                          <button
+                            type="button"
+                            aria-label={`Open ${p.title}`}
+                            onClick={() => {
+                              if (!on) return scrollToIndex(i);
+                              haptics.impactOccurred("light");
+                              navigate({ to: "/product/$slug", params: { slug: p.slug } });
+                            }}
+                            className={`relative block h-[44dvh] max-h-[560px] min-h-[300px] w-full transition-all duration-500 ease-[var(--ease-silk)] ${on ? "scale-100 opacity-100" : "scale-90 opacity-60"}`}
+                          >
+                            <div className="absolute inset-x-[18%] bottom-[6%] h-6 rounded-[50%] bg-foreground/20 blur-xl" aria-hidden />
+                            <img
+                              src={p.mockup_url || p.thumbnail_url || ""}
+                              alt={p.title}
+                              className="relative h-full w-full object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,0.16)]"
+                              draggable={false}
+                              loading={i === 0 ? "eager" : "lazy"}
+                            />
+                            {on && (
+                              <span className="absolute left-0 top-0 z-20 flex flex-col items-start gap-1.5">
+                                {p.is_limited_edition && <LimitedBadge editionSize={p.edition_size} />}
+                                {stock && (
+                                  <span className="w-fit rounded-full bg-background/70 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-foreground backdrop-blur-md">
+                                    {stock.label}
+                                  </span>
+                                )}
+                              </span>
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {hasMultipleSlides && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Previous piece"
+                        onClick={goToPrevSlide}
+                        disabled={activeIndex === 0}
+                        className="absolute left-0 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-background/80 ring-1 ring-border backdrop-blur-md transition-all active:scale-95 disabled:opacity-30 md:grid"
+                      >
+                        <ChevronLeft className="h-5 w-5" strokeWidth={1.5} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next piece"
+                        onClick={goToNextSlide}
+                        disabled={activeIndex >= pool.length - 1}
+                        className="absolute right-0 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-background/80 ring-1 ring-border backdrop-blur-md transition-all active:scale-95 disabled:opacity-30 md:grid"
+                      >
+                        <ChevronRight className="h-5 w-5" strokeWidth={1.5} />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div key={featured.id} className="min-w-0 animate-silk-rise">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <h1 className="text-[28px] font-medium leading-tight tracking-tight md:text-4xl">{featured.title}</h1>
+                    <p className="mt-1.5 truncate text-sm font-normal text-muted-foreground">
+                      {featured.store.name}
+                      {featured.rating > 0 && <span className="tabular"> · ★ {featured.rating.toFixed(1)}</span>}
+                    </p>
+                  </div>
+                  <p className="tabular shrink-0 text-xl font-semibold tracking-tight md:text-2xl">
+                    {formatPrice(featured.retail_price, featured.currency)}
+                  </p>
+                </div>
+
+                {groups.length > 0 && (
+                  <div className="no-scrollbar -mx-5 mt-6 flex gap-2 overflow-x-auto px-5 md:mx-0 md:px-0" role="tablist" aria-label="Featured collections">
+                    {groups.map((g) => {
+                      const on = g.key === group?.key;
+                      return (
+                        <button
+                          key={g.key}
+                          role="tab"
+                          aria-selected={on}
+                          aria-label={g.label}
+                          title={g.label}
+                          onClick={() => {
+                            haptics.impactOccurred("light");
+                            setGroupKey(g.key);
+                            setActiveIndex(0);
+                          }}
+                          className={`${pillBase} ${on ? pillOn : pillOff}`}
+                        >
+                          {g.key === "all" ? (
+                            <>
+                              <Sparkles className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                              <span className="sr-only">{g.label}</span>
+                            </>
+                          ) : (
+                            g.label
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <FeaturedVariants product={featured} />
+
+                <Link
+                  to="/product/$slug"
+                  params={{ slug: featured.slug }}
+                  onClick={() => haptics.impactOccurred("light")}
+                  className="mt-6 flex h-14 w-full items-center justify-between rounded-full bg-foreground pl-7 pr-2 text-sm font-medium text-background transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
+                >
+                  View piece
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-background/15">
+                    <ArrowRight className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                  </span>
+                </Link>
+
+                <div className="mt-4 flex items-center justify-between gap-3">
+                  {hasMultipleSlides ? (
+                    <div className="flex gap-1.5">
+                      {pool.map((p, i) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          aria-label={`Show piece ${i + 1}`}
+                          onClick={() => scrollToIndex(i)}
+                          className="grid h-6 place-items-center"
+                        >
+                          <span className={`block h-1 rounded-full transition-all duration-300 ease-[var(--ease-silk)] ${i === activeIndex ? "w-5 bg-primary" : "w-1.5 bg-border"}`} />
+                        </button>
+                      ))}
+                    </div>
+                  ) : <span />}
+                  <div className="flex gap-1 text-sm">
+                    <a href="#shop-all" className="inline-flex h-11 items-center rounded-full px-3 text-muted-foreground transition-colors hover:text-foreground">Shop all</a>
+                    <a href="#make-your-own" className="inline-flex h-11 items-center rounded-full px-3 text-muted-foreground transition-colors hover:text-foreground">Make your own</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       )}
+
+      {!isFiltered && isHomepageLoading && (
+        <section className="-mt-[var(--tg-safe-area-top,0px)] md:mt-0" style={stageBg}>
+          <div className={`${gutter} pb-10 pt-[calc(var(--tg-safe-area-top,0px)+4.75rem)] md:pt-28`}>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-center md:gap-14">
+              <div className="mx-auto aspect-[4/5] w-[78%] max-w-[420px] animate-pulse rounded-[36px] bg-muted md:w-full" />
+              <div className="space-y-4">
+                <div className="h-8 w-2/3 animate-pulse rounded-full bg-muted" />
+                <div className="h-4 w-1/3 animate-pulse rounded-full bg-muted" />
+                <div className="h-11 w-full animate-pulse rounded-full bg-muted" />
+                <div className="h-14 w-full animate-pulse rounded-full bg-muted" />
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <div className={`space-y-14 md:space-y-20 ${isFiltered ? "pt-[calc(var(--tg-safe-area-top,0px)+5.25rem)] md:pt-28" : "pt-10 md:pt-16"}`}>
+        {!isFiltered && makeYourOwn}
+
+        {!isFiltered && homepage && productRail(homepage.trending.title || "Trending", "In rotation now", homepage.trending.products)}
+        {!isFiltered && homepage && productRail(homepage.new_arrivals.title || "New arrivals", "Fresh from the studio", homepage.new_arrivals.products)}
+
+        {/* TOP CREATORS */}
+        {!isFiltered && homepage && homepage.top_stores.length > 0 && (
+          <section className={gutter}>
+            {sectionHead("Storefronts", "Top creators")}
+            <div className={`${railScroll} gap-5 md:gap-8`}>
+              {homepage.top_stores.map((s) => (
+                <button
+                  key={s.slug}
+                  onClick={() => {
+                    haptics.impactOccurred("light");
+                    navigate({ to: "/store/$storeId", params: { storeId: s.slug } });
+                  }}
+                  className="group flex w-20 shrink-0 snap-start flex-col items-center gap-2 text-center active:scale-[0.98] md:w-24"
+                >
+                  <span className="silk-display grid h-20 w-20 place-items-center overflow-hidden rounded-full bg-card text-2xl text-primary-ink ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] group-hover:ring-primary/50 md:h-24 md:w-24">
+                    {s.logo_url ? <img src={s.logo_url} alt="" className="h-full w-full object-cover" loading="lazy" /> : s.name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="w-full truncate text-xs font-medium tracking-tight">{s.name}</span>
+                  <span className="tabular -mt-1.5 text-[11px] text-muted-foreground">{s.product_count} pieces</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* SHOP ALL */}
+        <section id="shop-all" className={`${gutter} scroll-mt-24`}>
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="silk-eyebrow">{isFiltered ? "Results" : "Marketplace"}</p>
+              <h2 className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">{search.q ? `“${search.q}”` : isFiltered ? "Results" : "Shop all"}</h2>
+              {total > 0 && <p className="tabular mt-1.5 text-xs text-muted-foreground">{total} products</p>}
+            </div>
+            {isFiltered && (
+              <Link
+                to="/marketplace"
+                onClick={() => haptics.impactOccurred("light")}
+                className="inline-flex h-11 items-center rounded-full bg-card px-5 text-sm font-medium text-muted-foreground ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] hover:text-foreground active:scale-[0.98]"
+              >
+                Clear filters
+              </Link>
+            )}
+          </div>
+
+          <div className="mb-8 space-y-3">
+            {catRail.length > 1 && (
+              <nav aria-label="Categories">
+                <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:px-0" role="tablist">
+                  {catRail.map((c) => {
+                    const active = (search.category ?? "") === c.slug;
+                    return (
+                      <button
+                        key={c.slug || "all"}
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => {
+                          haptics.impactOccurred("light");
+                          navigate({ to: "/marketplace", search: { ...search, category: c.slug || undefined }, hash: "shop-all" });
+                        }}
+                        className={`${pillBase} ${active ? pillOn : pillOff}`}
+                      >
+                        {c.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </nav>
+            )}
+            <div className="no-scrollbar -mx-5 flex items-center gap-2 overflow-x-auto px-5 md:mx-0 md:px-0" role="group" aria-label="Sort">
+              <span className="silk-eyebrow mr-1 shrink-0">Sort</span>
+              {sorts.map((o) => {
+                const active = (search.sort || "popular") === o.value;
+                return (
+                  <button
+                    key={o.value}
+                    aria-pressed={active}
+                    onClick={() => {
+                      haptics.impactOccurred("light");
+                      navigate({ to: "/marketplace", search: { ...search, sort: o.value === "popular" ? undefined : o.value }, hash: "shop-all" });
+                    }}
+                    className={`${pillBase} h-9 px-4 text-xs ${active ? pillOn : pillOff}`}
+                  >
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {isLoading ? (
+            <div className={grid}>
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i}>
+                  <div className="aspect-[4/5] animate-pulse rounded-3xl bg-muted" />
+                  <div className="mt-3 h-3 w-2/3 animate-pulse rounded-full bg-muted" />
+                  <div className="mt-2 h-3 w-1/3 animate-pulse rounded-full bg-muted" />
+                </div>
+              ))}
+            </div>
+          ) : products.length === 0 ? (
+            search.q ? (
+              <SearchSuggestions
+                query={search.q}
+                onSearch={(t) => navigate({ to: "/marketplace", search: { ...search, q: t }, hash: "shop-all" })}
+              />
+            ) : (
+              <div className="flex flex-col items-center py-20 text-center">
+                <h3 className="silk-display text-3xl">No pieces found</h3>
+                <p className="mt-2 text-sm text-muted-foreground">Try a different category or clear your filters.</p>
+                <Link to="/marketplace" className="mt-6 inline-flex h-11 items-center rounded-full bg-card px-6 text-sm font-medium ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] hover:bg-primary/15 active:scale-[0.98]">
+                  Clear filters
+                </Link>
+              </div>
+            )
+          ) : (
+            <>
+              <div className={grid}>
+                {products.map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+
+              {hasNextPage && (
+                <div className="mt-14 flex justify-center">
+                  <button
+                    onClick={() => {
+                      haptics.impactOccurred("light");
+                      fetchNextPage();
+                    }}
+                    disabled={isFetchingNextPage}
+                    className="inline-flex h-12 items-center gap-2 rounded-full bg-card px-7 text-sm font-medium ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] hover:bg-primary/15 active:scale-[0.98] disabled:opacity-50"
+                  >
+                    {isFetchingNextPage && <Loader2 className="h-[18px] w-[18px] animate-spin" strokeWidth={1.5} />}
+                    {isFetchingNextPage ? "Loading…" : "Load more pieces"}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+
+        {isFiltered && makeYourOwn}
+      </div>
+    </div>
+  );
+}
+
+
+/** Variants of the featured piece: stacked colour dots, sizes and social proof. Colours/sizes come from the product detail (cached); likes are a frontend-assumed field. */
+function FeaturedVariants({ product }: { product: ProductListItem }) {
+  const { data } = useQuery({ ...productQuery(product.slug), staleTime: 5 * 60_000, retry: false });
+  const colors = (data?.colors ?? product.blank_colors?.map((c) => ({ id: c.name, name: c.name, hex: c.hex })) ?? []).filter((c) => !!c.hex);
+  const sizeSet: string[] = [];
+  for (const c of data?.colors ?? []) for (const z of c.sizes) if (!sizeSet.includes(z.label)) sizeSet.push(z.label);
+  const sizes = sizeSet.length ? sizeSet : product.blank_sizes ?? [];
+  // BACKEND ASSUMPTION: `like_count` on list rows (see BACKEND_NOTES).
+  const likes = (product as ProductListItem & { like_count?: number }).like_count;
+  const sold = data?.stats?.sold_quantity ?? product.sold_quantity;
+  if (!colors.length && !sizes.length && !likes && !sold) return null;
+  const shown = colors.slice(0, 5);
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-muted-foreground" aria-label="Available options">
+      {shown.length > 0 && (
+        <div className="flex items-center" aria-label={`${colors.length} colors`}>
+          <div className="flex -space-x-1.5">
+            {shown.map((c) => (
+              <span key={c.id} title={c.name} className="h-5 w-5 rounded-full ring-2 ring-background" style={{ backgroundColor: c.hex }} />
+            ))}
+          </div>
+          {colors.length > shown.length && <span className="tabular ml-2 text-[11px]">+{colors.length - shown.length}</span>}
+        </div>
+      )}
+      {sizes.length > 0 && <span className="tracking-wide">{sizes.slice(0, 6).join(" · ")}{sizes.length > 6 ? " …" : ""}</span>}
+      {likes ? (
+        <span className="tabular inline-flex items-center gap-1"><Heart className="h-3.5 w-3.5" strokeWidth={1.5} /> {likes}</span>
+      ) : sold > 0 ? (
+        <span className="tabular">{sold} sold</span>
+      ) : null}
     </div>
   );
 }

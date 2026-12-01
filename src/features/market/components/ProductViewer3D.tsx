@@ -41,7 +41,9 @@ export function ProductViewer3D({ viewer, colorHex, onLoadingChange, onError }: 
         gl={{ antialias: true, alpha: true }}
         onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", () => onError?.())}
         className="touch-none"
-        style={viewer.background ? { background: viewer.background } : undefined}
+        data-no-swipe
+        // Transparent canvas: the page's low-chroma stage tint shows through (garment colours stay uncast).
+        style={{ background: "transparent" }}
       >
         <ambientLight intensity={light.ambientIntensity} />
         <directionalLight position={light.key.position} intensity={light.key.intensity} castShadow />

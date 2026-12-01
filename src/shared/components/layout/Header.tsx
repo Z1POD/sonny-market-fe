@@ -2,179 +2,115 @@
 "use client";
 
 import { UserAvatar } from "@/shared/components/UserAvatar";
-import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  ChevronDown,
-  ChevronUp,
-  Moon,
   Search,
   Receipt,
   ShoppingBag,
   Store as StoreIcon,
-  Sun,
   User as UserIcon,
 } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store";
 import { useCart } from "@/features/market/store";
 import { useSearchSheet } from "@/features/market/searchStore";
-import { useTheme } from "@/shared/stores/theme-store";
-import { cn } from "@/lib/utils";
 import { UserMenu } from "./UserMenu";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 const NAV = [
   { to: "/marketplace", label: "Market", icon: StoreIcon },
   { to: "/orders", label: "Orders", icon: Receipt },
 ] as const;
 
+const iconBtn =
+  "relative grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-all duration-300 ease-[var(--ease-silk)] hover:bg-muted hover:text-foreground active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15";
 
-
-interface HeaderProps {
-  variant?: "full" | "minimal";
-}
-
-export function Header({ variant = "full" }: HeaderProps) {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+export function Header() {
   const cartCount = useCart((s) => s.items.reduce((a, b) => a + b.quantity, 0));
   const openCart = useCart((s) => s.openDrawer);
   const user = useAuthStore((s) => s.user);
   const openSearch = useSearchSheet((s) => s.setOpen);
 
-  const [isExpanded, setIsExpanded] = useState(false);
-  const isMinimal = variant === "minimal";
+  const isHome = useRouterState({ select: (s) => s.location.pathname.replace(/\/+$/, "") === "/marketplace" });
 
-  useEffect(() => setIsExpanded(false), [pathname]);
+  const cartBadge =
+    cartCount > 0 ? (
+      <span className="tabular absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+        {cartCount}
+      </span>
+    ) : null;
 
-  const isHome = pathname === "/" || pathname === "/marketplace";
-
-  return (
-    <header
-        className={cn(
-          "z-50 h-14 transition-colors duration-300 md:h-20",
-          isMinimal
-            ? "fixed inset-x-0 top-[var(--tg-safe-area-top,0px)] md:top-0"
-            : "sticky top-[var(--tg-safe-area-top,0px)] hidden md:top-2 md:block md:mx-auto md:w-[800px]",
-          isHome && !isExpanded && !isMinimal ? "border-none bg-transparent" : "rounded-2xl",
-        )}
-      >
-      <div
-        className={cn(
-          "absolute left-1/2 top-0 mt-2 flex w-full -translate-x-1/2 items-center gap-1.5 rounded-2xl border border-border bg-background/60 px-4 shadow-2xl backdrop-blur transition-all duration-300 md:bg-glass md:px-8 md:backdrop-blur",
-          isExpanded
-            ? "h-auto max-w-[calc(100%-2rem)] md:max-w-[600px] flex-col gap-4 py-4"
-            : isMinimal
-              ? "h-10 max-w-[170px] justify-center md:h-12"
-              : "h-10 max-w-[190px] justify-between md:h-16 md:max-w-7xl",
-        )}
-      >
-        {!isMinimal && (
+  /* Marketplace: transparent, floats over the stage. Round soft icon buttons + centred wordmark (mobile and desktop). */
+  if (isHome) {
+    const round =
+      "relative grid h-11 w-11 place-items-center rounded-full bg-card/70 text-foreground ring-1 ring-border backdrop-blur-xl transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20";
+    return (
+      <header className="pointer-events-none absolute inset-x-0 top-[var(--tg-safe-area-top,0px)] z-50 md:top-0">
+        <div className="relative mx-auto flex h-[4.5rem] w-full max-w-[1200px] items-center justify-between px-5 md:h-24 md:px-10">
+          <div className="pointer-events-auto flex items-center gap-2">
+            <UserMenu anchor="header" className={round}>
+              {user ? <UserAvatar user={user} className="h-8 w-8 text-xs" /> : <UserIcon className="h-[18px] w-[18px]" strokeWidth={1.5} />}
+            </UserMenu>
+            <button aria-label="Search" onClick={() => openSearch(true)} className={round}>
+              <Search className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            </button>
+          </div>
           <Link
             to="/marketplace"
-            className={cn("items-center gap-2", isExpanded ? "flex" : "hidden md:flex")}
+            aria-label="M I M O — Market"
+            className="pointer-events-auto absolute left-1/2 -translate-x-1/2 text-[13px] font-medium uppercase tracking-[0.42em] text-foreground"
           >
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-foreground text-background">
-              <span className="text-[11px] font-bold">M</span>
-            </span>
-            <span className="text-base font-semibold tracking-tight">M I M O</span>
+            M I M O
           </Link>
-        )}
-
-        {/* Desktop nav links */}
-        {!isMinimal && (
-          <nav className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
-            {NAV.map(({ to, label }) => (
-              <Link
-                key={to}
-                to={to}
-                activeProps={{ className: "text-foreground" }}
-                className="transition-colors hover:text-foreground"
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-        )}
-
-        {/* Right side controls */}
-        <div
-          className={cn(
-            "flex items-center gap-1.5",
-            isExpanded ? "w-full justify-between" : "justify-center",
-          )}
-        >
-
-          <button
-            aria-label={isExpanded ? "Close navigation menu" : "Open navigation menu"}
-            aria-expanded={isExpanded}
-            onClick={() => setIsExpanded((v) => !v)}
-            className={cn(
-              "grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-              !isMinimal && "md:hidden",
-            )}
-          >
-            {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-          </button>
-
-          <div className="flex items-center gap-1.5">
-            {isMinimal ? <ThemeToggle /> : ""}
-
-            <button
-              aria-label="Search"
-              onClick={() => openSearch(true)}
-              className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <Search className="h-4 w-4" />
+          <div className="pointer-events-auto flex items-center gap-2">
+            <Link to="/orders" className="hidden h-11 items-center rounded-full bg-card/70 px-5 text-sm text-foreground ring-1 ring-border backdrop-blur-xl md:inline-flex">
+              Orders
+            </Link>
+            <button aria-label="Open cart" onClick={openCart} className={round}>
+              <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              {cartBadge}
             </button>
-
-            <button
-              aria-label="Open cart"
-              onClick={openCart}
-              className="relative grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <ShoppingBag className="h-4 w-4" />
-              {cartCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-gold-foreground">
-                  {cartCount}
-                </span>
-              )}
-            </button>
-
-            {!isMinimal && (
-              <UserMenu
-                anchor="header"
-                className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                {user ? (
-                  <UserAvatar user={user} className="h-7 w-7 text-xs" />
-                ) : (
-                  <UserIcon className="h-4 w-4" />
-                )}
-              </UserMenu>
-            )}
           </div>
         </div>
+      </header>
+    );
+  }
 
-        {isExpanded && (
-          <nav
-            className={cn(
-              "flex w-full flex-col gap-1 border-t border-border/40 pt-2",
-              !isMinimal && "md:hidden",
-            )}
-          >
-            {NAV.map(({ to, label, icon: Icon }) => (
-              <Link
-                key={to}
-                to={to}
-                activeProps={{ className: "bg-muted text-foreground" }}
-                className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </Link>
-            ))}
-          </nav>
-        )}
+  /* Full: slim translucent silk bar (md+ only; mobile inner pages draw their own PageHeader). */
+  return (
+    <header className="silk-bar sticky top-[var(--tg-safe-area-top,0px)] z-50 hidden border-b md:block">
+      <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-6 px-10">
+        <Link
+          to="/marketplace"
+          aria-label="M I M O — Market"
+          className="text-[13px] font-medium uppercase tracking-[0.42em] text-foreground transition-opacity hover:opacity-70"
+        >
+          M I M O
+        </Link>
+
+        <nav aria-label="Main" className="flex items-center gap-8">
+          {NAV.map(({ to, label }) => (
+            <Link
+              key={to}
+              to={to}
+              activeProps={{ className: "!text-foreground after:!scale-x-100" }}
+              className="relative py-2 text-sm font-normal text-muted-foreground transition-colors duration-300 hover:text-foreground after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-center after:scale-x-0 after:bg-primary after:transition-transform after:duration-300 after:ease-[var(--ease-silk)]"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-1">
+          <button aria-label="Search" onClick={() => openSearch(true)} className={iconBtn}>
+            <Search className="h-[18px] w-[18px]" strokeWidth={1.5} />
+          </button>
+          <button aria-label="Open cart" onClick={openCart} className={iconBtn}>
+            <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            {cartBadge}
+          </button>
+          <UserMenu anchor="header" className={iconBtn}>
+            {user ? <UserAvatar user={user} className="h-8 w-8 text-xs" /> : <UserIcon className="h-[18px] w-[18px]" strokeWidth={1.5} />}
+          </UserMenu>
+        </div>
       </div>
     </header>
   );

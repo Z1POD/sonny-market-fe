@@ -63,25 +63,25 @@ function ConfirmBody({ opts, resolve }: ConfirmBodyProps) {
   const isInvalid = !!opts.input?.required && value.trim().length === 0;
 
   return (
-    <div className="px-6 pb-8 pt-2">
+    <div className="px-6 pb-8 pt-4">
       <div
-        className={`mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl ${
-          opts.danger ? "bg-red-500/10" : "bg-primary/10"
+        className={`mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full ${
+          opts.danger ? "bg-destructive/10" : "bg-primary/15"
         }`}
       >
         {opts.danger ? (
-          <AlertTriangle className="h-6 w-6 text-red-500" />
+          <AlertTriangle className="h-5 w-5 text-destructive" strokeWidth={1.5} />
         ) : (
-          <Info className="h-6 w-6 text-primary-ink" />
+          <Info className="h-5 w-5 text-primary-ink" strokeWidth={1.5} />
         )}
       </div>
 
-      <DialogTitle className="text-center text-base font-semibold leading-none tracking-normal">
+      <DialogTitle className="text-center text-lg font-medium leading-snug tracking-tight">
         {opts.title}
       </DialogTitle>
 
       {opts.description && (
-        <DialogDescription className="mt-2 text-center text-sm text-muted-foreground">
+        <DialogDescription className="mt-2 text-center text-sm font-normal leading-relaxed text-muted-foreground">
           {opts.description}
         </DialogDescription>
       )}
@@ -121,7 +121,7 @@ function ConfirmBody({ opts, resolve }: ConfirmBodyProps) {
           {opts.input.label && (
             <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
               {opts.input.label}
-              {opts.input.required && <span className="text-red-500"> *</span>}
+              {opts.input.required && <span className="text-destructive"> *</span>}
             </label>
           )}
           <Textarea
@@ -139,7 +139,8 @@ function ConfirmBody({ opts, resolve }: ConfirmBodyProps) {
         <Button
           onClick={() => resolve(true, value)}
           variant={opts.danger ? "destructive" : "default"}
-          className="w-full"
+          size="lg"
+          className={opts.danger ? "h-14 w-full" : "h-14 w-full bg-foreground text-background [background-image:none] hover:bg-foreground/90"}
           disabled={isInvalid}
         >
           {opts.confirmLabel ?? (opts.danger ? "Delete" : "Confirm")}
@@ -202,9 +203,9 @@ export function useConfirm(): [ConfirmFn, React.ReactElement] {
       >
         <DrawerContent
         className="fixed inset-x-0 bottom-0 z-[61] overflow-hidden 
-        rounded-t-3xl border border-border/60 bg-surface p-0 shadow-2xl 
+        rounded-t-[36px] border border-border bg-card p-0 shadow-[var(--shadow-silk-lg)] 
         md:inset-x-auto md:left-1/2 md:top-1/2 md:bottom-auto md:w-[400px] 
-        md:max-w-[calc(100vw-2rem)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl"
+        md:max-w-[calc(100vw-2rem)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px]"
         >
           {opts && <ConfirmBody opts={opts} resolve={resolve} />}
         </DrawerContent>
@@ -222,9 +223,9 @@ export function useConfirm(): [ConfirmFn, React.ReactElement] {
       <DialogContent 
         showCloseButton={false} 
         className="fixed inset-x-0 bottom-0 z-[61] overflow-hidden 
-        rounded-t-3xl border border-border/60 bg-surface p-0 shadow-2xl 
+        rounded-t-[36px] border border-border bg-card p-0 shadow-[var(--shadow-silk-lg)] 
         md:inset-x-auto md:left-1/2 md:top-1/2 md:bottom-auto md:w-[400px] 
-        md:max-w-[calc(100vw-2rem)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl"
+        md:max-w-[calc(100vw-2rem)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px]"
         >
         {opts && <ConfirmBody opts={opts} resolve={resolve} />}
       </DialogContent>

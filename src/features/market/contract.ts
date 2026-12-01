@@ -3,6 +3,7 @@
 // Raw shapes of the marketplace endpoints in the Buyer Frontend API contract and
 // the pure mappers that turn them into the view models the market UI renders.
 
+import { ambientOf } from "./lib/ambient";
 import { pickBlankOptions } from "@/shared/lib/blank-options";
 import type {
   CategoryCard,
@@ -51,6 +52,9 @@ export interface RawPublishedListItem {
   /** False when every variant is sold out. */
   in_stock?: boolean;
   allows_customization_on_top?: boolean;
+  /** Assumed: scene background hex the transparent mockup was captured on. */
+  background_color?: string | null;
+  scene?: { background_color?: string | null } | null;
   is_active?: boolean;
   published_at: string;
 }
@@ -120,6 +124,8 @@ export interface RawBlankListItem {
   mockup_url: string | null;
   /** Lighter image for lists/grids; preferred for the blank product image. */
   thumbnail_url?: string | null;
+  background_color?: string | null;
+  scene?: { background_color?: string | null } | null;
   currency_code: string;
   is_active?: boolean;
   created_at: string;
@@ -169,6 +175,7 @@ export function mapPublishedListItem(r: RawPublishedListItem): ProductListItem {
     kind: "published",
     allows_customization_on_top: r.allows_customization_on_top ?? false,
     blank_product_id: r.blank_product_id,
+    background_color: ambientOf(r),
   };
 }
 
@@ -190,6 +197,7 @@ export function mapBlankListItem(r: RawBlankListItem): ProductListItem {
     created_at: r.created_at,
     kind: "blank",
     blank_product_id: r.id,
+    background_color: ambientOf(r),
     ...(opts.colors.length ? { blank_colors: opts.colors } : {}),
     ...(opts.sizes.length ? { blank_sizes: opts.sizes } : {}),
   };
@@ -287,6 +295,7 @@ export function mapPublishedDetail(r: RawPublishedDetail): ProductDetail {
     default_variant_id: r.design.default_variant_id,
     mockups,
     thumbnail_url: r.mockup_url ?? primaryUrl,
+    background_color: ambientOf(r) ?? ambientOf({ viewer3d: r.viewer_3d?.scene ? { background: r.viewer_3d.scene.background } : null }),
     viewer3d: r.viewer_3d ? mapViewer3D(r.viewer_3d) : null,
     details: r.details ?? {},
     stats: { view_count: r.stats?.view_count ?? r.view_count ?? 0, sold_quantity: r.stats?.sold_quantity ?? r.sold_quantity ?? 0 },

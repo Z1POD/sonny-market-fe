@@ -1,5 +1,6 @@
 // src/features/checkout/components/StepShipping.tsx
 
+import { InkCta } from "@/shared/components/InkCta";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addressesQuery } from "@/features/account/queries";
@@ -9,10 +10,6 @@ import { useAuthStore } from "@/features/auth/store";
 import {
   Truck,
   MapPin,
-  User,
-  Phone,
-  Home,
-  StickyNote,
   ChevronRight,
   Loader2,
   AlertCircle,
@@ -33,7 +30,7 @@ interface Props {
 
 const slideVariants = {
   enter: (direction: number) => ({
-    x: direction > 0 ? 60 : -60,
+    x: direction > 0 ? 24 : -24,
     opacity: 0,
   }),
   center: {
@@ -41,7 +38,7 @@ const slideVariants = {
     opacity: 1,
   },
   exit: (direction: number) => ({
-    x: direction > 0 ? -60 : 60,
+    x: direction > 0 ? -24 : 24,
     opacity: 0,
   }),
 };
@@ -278,44 +275,41 @@ export function StepShipping({ onContinue }: Props) {
       initial="enter"
       animate="center"
       exit="exit"
-      transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      ref={scrollRef}
-      className="flex h-full flex-col overflow-y-auto px-0 sm:px-2 no-scrollbar"
+      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+      className="flex h-full min-h-0 flex-col"
     >
       {/* Scrollable content */}
-      <div className="flex-1 space-y-4">
+      <div ref={scrollRef} className="min-h-0 flex-1 space-y-10 overflow-y-auto px-5 pb-8 pt-4 no-scrollbar sm:px-2">
         {/* Saved addresses */}
         {saved.length > 0 && fulfillmentType === "delivery" && (
-          <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Deliver to</Label>
+          <div className="space-y-3">
+            <Label className="silk-eyebrow">Deliver to</Label>
             <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" data-no-swipe>
               {saved.map((a) => (
                 <button
                   key={a.id}
                   type="button"
                   onClick={() => { haptics.impactOccurred("light"); applySaved(a); }}
-                  className={`w-52 shrink-0 rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
-                    savedId === a.id ? "border-primary/60 bg-primary/15 ring-1 ring-primary/40" : "border-border/60 bg-card"
+                  className={`w-56 shrink-0 rounded-3xl p-4 text-left transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
+                    savedId === a.id ? "bg-primary/15 ring-1 ring-primary/40" : "silk-flat bg-card"
                   }`}
                 >
-                  <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
+                  <p className="flex items-center gap-1.5 truncate text-sm font-medium">
                     {a.label || "Address"}
-                    {a.is_default && <span className="rounded-full bg-primary/25 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide">Default</span>}
+                    {a.is_default && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[9px] font-medium uppercase tracking-wide text-primary-ink">Default</span>}
                   </p>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">{a.full_name}</p>
                   <p className="truncate text-xs text-muted-foreground">{[a.line1, a.city].filter(Boolean).join(", ")}</p>
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-muted-foreground">Edit any detail below to change it for this order.</p>
+            <p className="text-xs text-muted-foreground">Edit any detail below to change it for this order.</p>
           </div>
         )}
 
         {/* Full Name */}
-        <div className="space-y-1.5">
-          <Label className="flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-muted-foreground">
-            <User className="h-3 w-3" />
-            Full name
+        <div className="space-y-3">
+          <Label className="silk-eyebrow">Full name
           </Label>
           <Input
             value={shippingAddress.fullName}
@@ -329,7 +323,7 @@ export function StepShipping({ onContinue }: Props) {
                 clearFieldError("fullName");
             }}
             placeholder="Full name"
-            className={`h-12 rounded-2xl border-border bg-card ${
+            className={`${
                 shippingAddress.fullName &&
                 !nameValidation.valid
                 ? "border-destructive"
@@ -347,14 +341,12 @@ export function StepShipping({ onContinue }: Props) {
         </div>
 
         {/* City Selection */}
-        <div className="space-y-1.5">
-          <Label className="flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-muted-foreground">
-            <MapPin className="h-3 w-3" />
-            City
+        <div className="space-y-3">
+          <Label className="silk-eyebrow">City
           </Label>
           {citiesLoading ? (
-            <div className="flex h-12 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+            <div className="flex h-12 items-center gap-2 rounded-2xl bg-muted px-4 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
               Loading cities…
             </div>
           ) : (
@@ -367,10 +359,10 @@ export function StepShipping({ onContinue }: Props) {
                     clearFieldError("city");
                     haptics.impactOccurred("light")
                   }}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-all ${
+                  className={`min-h-11 rounded-full px-4 text-sm font-normal transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
                     shippingAddress.cityId === city.id
-                      ? "border-primary/60 bg-primary/20 text-foreground"
-                      : "border-border bg-surface text-foreground hover:border-primary/40"
+                      ? "bg-primary/15 text-foreground ring-1 ring-primary/40"
+                      : "silk-flat bg-card text-foreground hover:ring-1 hover:ring-primary/30"
                   }`}
                 >
                   {city.name}
@@ -391,9 +383,9 @@ export function StepShipping({ onContinue }: Props) {
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="space-y-3"
+            className="space-y-10"
           >
-            <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-surface p-1">
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
               {(["delivery", "pickup"] as FulfillmentType[]).map((type) => (
                 <button
                   key={type}
@@ -407,13 +399,13 @@ export function StepShipping({ onContinue }: Props) {
                     clearFieldError("pickupLocation");
                     haptics.impactOccurred("light")
                   }}
-                  className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition-all ${
+                  className={`flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-normal transition-all duration-300 ease-[var(--ease-silk)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
                     fulfillmentType === type
-                      ? "bg-primary/20 text-foreground ring-1 ring-primary/50"
+                      ? "bg-primary/15 text-foreground ring-1 ring-primary/40"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {type === "delivery" ? <Truck className="h-4 w-4" /> : <MapPin className="h-4 w-4" />}
+                  {type === "delivery" ? <Truck className="h-[18px] w-[18px]" strokeWidth={1.5} /> : <MapPin className="h-[18px] w-[18px]" strokeWidth={1.5} />}
                   {type === "delivery" ? "Delivery" : "Pickup"}
                 </button>
               ))}
@@ -421,10 +413,10 @@ export function StepShipping({ onContinue }: Props) {
 
             {/* Delivery Options */}
             {fulfillmentType === "delivery" && shippingOptions && (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {shippingLoading ? (
                   <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
                     Loading options…
                   </div>
                 ) : (
@@ -435,20 +427,20 @@ export function StepShipping({ onContinue }: Props) {
                         setSelectedVendorCode(opt.vendorCode);
                         clearFieldError("vendor");
                       }}
-                      className={`flex w-full items-center justify-between rounded-2xl border p-4 text-left transition-all ${
+                      className={`flex min-h-14 w-full items-center justify-between rounded-3xl p-5 text-left transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
                         selectedVendorCode === opt.vendorCode
-                          ? "border-primary/60 bg-primary/15 ring-1 ring-primary/40"
-                          : "border-border/60 bg-card hover:border-primary/40"
+                          ? "bg-primary/15 ring-1 ring-primary/40"
+                          : "silk-flat bg-card hover:ring-1 hover:ring-primary/30"
                       }`}
                     >
                       <div>
-                        <p className="text-sm font-medium">{opt.vendorName}</p>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-sm font-medium tracking-tight">{opt.vendorName}</p>
+                        <p className="text-xs text-muted-foreground">
                           {opt.serviceName} · {opt.estimatedDays}
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-semibold">
+                        <p className="text-sm font-medium tabular">
                           {opt.isFree ? "Free" : `${opt.currency} ${opt.cost}`}
                         </p>
                       </div>
@@ -463,11 +455,9 @@ export function StepShipping({ onContinue }: Props) {
                 )}
 
                 {/* Delivery-specific fields */}
-                <div className="mt-2 space-y-3">
-                  <div className="space-y-1.5">
-                    <Label className="flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                      <Phone className="h-3 w-3" />
-                      Phone
+                <div className="mt-10 space-y-10">
+                  <div className="space-y-3">
+                    <Label className="silk-eyebrow">Phone
                     </Label>
                     <Input
                         value={shippingAddress.phone}
@@ -479,7 +469,7 @@ export function StepShipping({ onContinue }: Props) {
                             clearFieldError("phone");
                         }}
                         placeholder="+251911234567"
-                        className={`h-12 rounded-2xl border-border bg-card ${
+                        className={`${
                             shippingAddress.phone &&
                             !phoneValidation.valid
                             ? "border-destructive"
@@ -504,10 +494,8 @@ export function StepShipping({ onContinue }: Props) {
                         )}
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label className="flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                      <Home className="h-3 w-3" />
-                      Street address
+                  <div className="space-y-3">
+                    <Label className="silk-eyebrow">Street address
                     </Label>
                     <Input
                         value={shippingAddress.street}
@@ -519,7 +507,7 @@ export function StepShipping({ onContinue }: Props) {
                             clearFieldError("street");
                         }}
                         placeholder="Bole Road, House 123"
-                        className={`h-12 rounded-2xl border-border bg-card ${
+                        className={`${
                             shippingAddress.street &&
                             !streetValidation.valid
                             ? "border-destructive"
@@ -541,10 +529,10 @@ export function StepShipping({ onContinue }: Props) {
 
             {/* Pickup Options */}
             {fulfillmentType === "pickup" && shippingOptions && (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {shippingLoading ? (
                   <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
                     Loading options…
                   </div>
                 ) : (
@@ -555,20 +543,20 @@ export function StepShipping({ onContinue }: Props) {
                         setSelectedPickupId(loc.locationId);
                         clearFieldError("pickupLocation");
                       }}
-                      className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition-all ${
+                      className={`flex min-h-14 w-full items-start gap-3 rounded-3xl p-5 text-left transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
                         selectedPickupId === loc.locationId
-                          ? "border-primary/60 bg-primary/15 ring-1 ring-primary/40"
-                          : "border-border/60 bg-card hover:border-primary/40"
+                          ? "bg-primary/15 ring-1 ring-primary/40"
+                          : "silk-flat bg-card hover:ring-1 hover:ring-primary/30"
                       }`}
                     >
-                      <MapPin className="mt-0.5 h-4 w-4 flex-shrink-0 text-muted-foreground" />
+                      <MapPin className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 text-muted-foreground" strokeWidth={1.5} />
                       <div className="min-w-0">
                         <p className="text-sm font-medium">{loc.name}</p>
-                        <p className="text-[11px] text-muted-foreground">{loc.address}</p>
+                        <p className="text-xs text-muted-foreground">{loc.address}</p>
                         {loc.landmark && (
-                          <p className="text-[11px] text-muted-foreground">Near {loc.landmark}</p>
+                          <p className="text-xs text-muted-foreground">Near {loc.landmark}</p>
                         )}
-                        <p className="text-[11px] text-muted-foreground">{loc.estimatedDays}</p>
+                        <p className="text-xs text-muted-foreground">{loc.estimatedDays}</p>
                       </div>
                     </button>
                   ))
@@ -585,32 +573,24 @@ export function StepShipping({ onContinue }: Props) {
         )}
 
         {/* Order Note */}
-        <div className="space-y-1.5">
-          <Label className="flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-muted-foreground">
-            <StickyNote className="h-3 w-3" />
-            Order note (optional)
+        <div className="space-y-3">
+          <Label className="silk-eyebrow">Order note (optional)
           </Label>
           <Input
             value={shippingAddress.deliveryInstructions ?? ""}
             onChange={(e) => setShippingAddress({ deliveryInstructions: e.target.value })}
             placeholder="Any special instructions…"
-            className="h-12 rounded-2xl border-border bg-card"
+            
           />
         </div>
 
       </div>
 
-      {/* Sticky Continue Button */}
-      <div className="sticky bottom-0 -mx-2 border-t border-border/60 bg-background/90 px-4 pb-[calc(max(env(safe-area-inset-bottom),var(--tg-safe-area-bottom,0px))+0.75rem)] pt-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
-        <Button
-          onClick={handleContinue}
-          disabled={!canContinue}
-          className="h-14 w-full rounded-full bg-primary text-base font-semibold text-primary-foreground shadow-glow transition active:scale-[0.98]"
-          size="lg"
-        >
+      {/* Pinned footer */}
+      <div className="silk-bar shrink-0 border-t border-border px-5 pb-[calc(max(env(safe-area-inset-bottom),var(--tg-safe-area-bottom,0px))+0.75rem)] pt-3 sm:px-6">
+        <InkCta onClick={handleContinue} disabled={!canContinue}>
           Continue
-          <ChevronRight className="ml-1 h-4 w-4" />
-        </Button>
+        </InkCta>
       </div>
     </motion.div>
   );

@@ -5,7 +5,6 @@ import { useEffect, useCallback, useMemo } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, X } from "lucide-react";
-import { isTelegramMiniApp, useTelegram } from "@/shared/hooks/use-telegram";
 import { useCheckoutStore } from "../store";
 import { StepVariantQuantity } from "./StepVariantQuantity";
 import { StepShipping } from "./StepShipping";
@@ -13,6 +12,8 @@ import { StepReview } from "./StepReview";
 import { StepPayment } from "./StepPayment";
 import type { CheckoutStep } from "../types";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/shared/components/layout/PageHeader";
+import { StageBand } from "@/shared/components/StageBand";
 
 
 const ALL_STEPS: { id: CheckoutStep; label: string }[] = [
@@ -46,8 +47,7 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
     goForward,
     reset,
   } = useCheckoutStore();
-  const { isTelegram } = useTelegram();
-  const navigate = useNavigate();
+    const navigate = useNavigate();
   const router = useRouter();
 
   const isCartOrigin = origin === "cart";
@@ -93,7 +93,6 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
 
   const handleClose = leave;
 
-  const inTelegram = isTelegramMiniApp();
   const currentStepIdx = STEPS.findIndex((s) => s.id === step);
 
   if (!isOpen) return null;
@@ -103,52 +102,62 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-40 flex flex-col bg-background pt-[var(--tg-safe-area-top,0px)] md:pt-20"
+      className="fixed inset-0 z-40 flex flex-col bg-background md:pt-20"
     >
-      <header className={cn("px-4 pb-1 pt-2", inTelegram ? "text-center" : "flex items-center gap-2")}>
-        {/* Inside Telegram the native Back button handles stepping back / leaving, so the arrow is dropped. */}
-        {inTelegram ? null : (
+      <PageHeader
+        title="Checkout"
+        backFallback="/marketplace"
+        onBack={step === "payment" ? handleClose : stepBack}
+      />
+      <StageBand
+        inner="max-w-[600px]"
+        eyebrow={
+          <>
+            Step {currentStepIdx + 1} of {STEPS.length}
+            {productName ? <span className="normal-case tracking-normal"> · {productName}</span> : null}
+          </>
+        }
+        title={STEPS[currentStepIdx]?.label}
+        right={
           <button
-            onClick={isFirstStep ? handleClose : step !== "payment" ? goBack : handleClose}
-            className="-ml-1.5 grid h-10 w-10 shrink-0 place-items-center rounded-full text-foreground transition active:scale-90 active:bg-muted"
+            onClick={step === "payment" ? handleClose : stepBack}
             aria-label={isFirstStep ? "Close" : "Go back"}
+            className="hidden h-11 w-11 place-items-center rounded-full bg-card/70 text-foreground ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 md:grid"
           >
-            {isFirstStep || step === "payment" ? <X className="h-5 w-5" /> : <ChevronLeft className="h-6 w-6" />}
+            {isFirstStep || step === "payment" ? <X className="h-[18px] w-[18px]" strokeWidth={1.5} /> : <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={1.5} />}
           </button>
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-            {productName || (isCartOrigin ? "Your bag" : "Checkout")}
-          </p>
-          <h1 className="truncate text-[26px] font-semibold leading-tight tracking-tight">{STEPS[currentStepIdx]?.label}</h1>
-        </div>
-        <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium tabular-nums text-muted-foreground">
-          {currentStepIdx + 1} / {STEPS.length}
-        </span>
-      </header>
+        }
+      />
 
-      {/* Stepper */}
-      <div className="flex items-center gap-1.5 px-4 pb-3 pt-2" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={currentStepIdx + 1}>
+      {/* Stepper — thin single-colour segmented line */}
+      <div
+        className="mx-auto flex w-full max-w-[600px] items-center gap-1 px-5 pb-3 pt-3 sm:px-8"
+        role="progressbar"
+        aria-label={`Step ${currentStepIdx + 1} of ${STEPS.length}: ${STEPS[currentStepIdx]?.label ?? ""}`}
+        aria-valuemin={1}
+        aria-valuemax={STEPS.length}
+        aria-valuenow={currentStepIdx + 1}
+      >
         {STEPS.map((s, i) => (
           <div key={s.id} className="flex-1">
-            <div className={cn("h-1.5 rounded-full transition-all duration-500", i <= currentStepIdx ? "bg-primary" : "bg-border")} />
+            <div className={cn("h-px rounded-full transition-all duration-500 ease-[var(--ease-silk)]", i <= currentStepIdx ? "h-[2px] bg-primary" : "bg-border")} />
           </div>
         ))}
       </div>
 
       {/* Step content */}
       <div className="min-h-0 flex-1 overflow-hidden">
-        <div className="mx-auto h-full max-w-[600px] px-2 sm:px-6">
+        <div className="mx-auto h-full max-w-[600px] px-0 sm:px-6">
           <AnimatePresence mode="wait" custom={direction}>
             {step === "variants" && !isCartOrigin && (
               <motion.div
                 key="variants"
                 custom={direction}
-                initial={{ x: direction > 0 ? 60 : -60, opacity: 0 }}
+                initial={{ x: direction > 0 ? 24 : -24, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
-                exit={{ x: direction > 0 ? -60 : 60, opacity: 0 }}
-                transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                className="flex h-full flex-col pt-2"
+                exit={{ x: direction > 0 ? -24 : 24, opacity: 0 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="flex h-full flex-col"
               >
                 <StepVariantQuantity variants={variants} onContinue={goForward} />
               </motion.div>
@@ -158,11 +167,11 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
               <motion.div
                 key="shipping"
                 custom={direction}
-                initial={{ x: direction > 0 ? 60 : -60, opacity: 0 }}
+                initial={{ x: direction > 0 ? 24 : -24, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
-                exit={{ x: direction > 0 ? -60 : 60, opacity: 0 }}
-                transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                className="flex h-full flex-col pt-2"
+                exit={{ x: direction > 0 ? -24 : 24, opacity: 0 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="flex h-full flex-col"
               >
                 <StepShipping onContinue={goForward} />
               </motion.div>
@@ -172,11 +181,11 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
               <motion.div
                 key="review"
                 custom={direction}
-                initial={{ x: direction > 0 ? 60 : -60, opacity: 0 }}
+                initial={{ x: direction > 0 ? 24 : -24, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
-                exit={{ x: direction > 0 ? -60 : 60, opacity: 0 }}
-                transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                className="flex h-full flex-col pt-2"
+                exit={{ x: direction > 0 ? -24 : 24, opacity: 0 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="flex h-full flex-col"
               >
                 <StepReview
                   mockupUrl={mockupUrl}
@@ -190,11 +199,11 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
               <motion.div
                 key="payment"
                 custom={direction}
-                initial={{ x: direction > 0 ? 60 : -60, opacity: 0 }}
+                initial={{ x: direction > 0 ? 24 : -24, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
-                exit={{ x: direction > 0 ? -60 : 60, opacity: 0 }}
-                transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                className="flex h-full flex-col pt-2"
+                exit={{ x: direction > 0 ? -24 : 24, opacity: 0 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="flex h-full flex-col"
               >
                 <StepPayment />
               </motion.div>

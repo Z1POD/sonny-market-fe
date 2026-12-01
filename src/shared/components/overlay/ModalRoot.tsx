@@ -39,28 +39,28 @@ export function ModalRoot() {
           }}
         >
           <DrawerContent className={cn("mx-auto max-h-[85dvh]", SIZE_CLASS[m.size ?? "md"])}>
-            <div className="flex items-start justify-between gap-4 px-6 pt-2">
+            <div className="flex items-start justify-between gap-4 px-6 pt-3">
               <div className="min-w-0">
                 <DrawerTitle
                   className={cn(
-                    "text-base font-semibold tracking-tight text-foreground",
+                    "text-lg font-medium tracking-tight text-foreground",
                     !m.title && "sr-only",
                   )}
                 >
                   {m.title ?? "Dialog"}
                 </DrawerTitle>
                 {m.description && (
-                  <DrawerDescription className="mt-1 text-sm text-muted-foreground">
+                  <DrawerDescription className="mt-1 text-sm font-normal text-muted-foreground">
                     {m.description}
                   </DrawerDescription>
                 )}
               </div>
               {m.dismissible !== false && (
                 <DrawerClose
-                  className="-mr-2 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                  className="-mr-2 -mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
                   aria-label="Close"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-[18px] w-[18px]" strokeWidth={1.5} />
                 </DrawerClose>
               )}
             </div>

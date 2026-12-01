@@ -2,7 +2,7 @@
 "use client";
 
 import { UserAvatar } from "@/shared/components/UserAvatar";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { Bell, LogOut, Receipt, Store as StoreIcon, User as UserIcon } from "lucide-react";
@@ -37,6 +37,16 @@ export function UserMenu({ anchor = "header", className, children }: UserMenuPro
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  // Edge-aware: open toward the side that has room, and never wider than the viewport.
+  const [align, setAlign] = useState<"left" | "right">("right");
+  useLayoutEffect(() => {
+    if (!open || !ref.current) return;
+    const r = ref.current.getBoundingClientRect();
+    const MENU_W = 240, GAP = 12;
+    const roomRight = window.innerWidth - r.left; // menu grows rightward from the trigger's left edge
+    const roomLeft = r.right; // menu grows leftward from the trigger's right edge
+    setAlign(roomLeft >= MENU_W + GAP ? "right" : roomRight >= MENU_W + GAP || roomRight > roomLeft ? "left" : "right");
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -65,7 +75,7 @@ export function UserMenu({ anchor = "header", className, children }: UserMenuPro
   };
 
   return (
-    <div ref={ref} className="relative flex min-h-[44px] flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground">
+    <div ref={ref} className="relative flex min-h-[44px] items-center justify-center text-muted-foreground">
       <button
         onClick={handleSignIn}
         aria-label="Account"
@@ -75,7 +85,7 @@ export function UserMenu({ anchor = "header", className, children }: UserMenuPro
       >
         {children}
         {user && unread > 0 && (
-          <span aria-label={`${unread} unread notifications`} className="absolute right-[24%] top-1 h-2.5 w-2.5 rounded-full bg-gold ring-2 ring-background" />
+          <span aria-label={`${unread} unread notifications`} className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-background" />
         )}
       </button>
 
@@ -88,15 +98,16 @@ export function UserMenu({ anchor = "header", className, children }: UserMenuPro
             exit={{ opacity: 0, scale: 0.95, y: anchor === "tab" ? 4 : -4 }}
             transition={{ duration: 0.12 }}
             className={cn(
-              "absolute z-50 min-w-[200px] overflow-hidden rounded-2xl border border-border/60 bg-surface shadow-xl",
-              anchor === "tab" ? "bottom-full right-0 mb-2" : "right-0 top-10",
+              "absolute z-50 w-[232px] max-w-[calc(100vw-24px)] overflow-hidden rounded-3xl border border-border bg-card shadow-[var(--shadow-silk-lg)]",
+              anchor === "tab" ? "bottom-full mb-3" : "top-full mt-2",
+              align === "left" ? "left-0" : "right-0",
             )}
           >
-          <div className="flex items-start justify-between border-b border-border/40 px-4 py-3">
+          <div className="flex items-start justify-between border-b border-border px-4 py-3">
             <div className="flex min-w-0 items-center gap-2.5">
               <UserAvatar user={user} className="h-8 w-8 text-[11px]" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium leading-tight">
+                <p className="truncate text-sm font-medium leading-tight tracking-tight">
                 {user.display_name ?? "—"}
                 </p>
                 {/* <p className="mt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
@@ -108,19 +119,19 @@ export function UserMenu({ anchor = "header", className, children }: UserMenuPro
             <ThemeToggle className="bg-muted/60" />
           </div>
 
-            <div className="border-b border-border/40 py-1.5">
+            <div className="border-b border-border p-1.5">
               {ACCOUNT_NAV.map(({ to, label, icon: Icon }) => (
                 <Link
                   key={to}
                   to={to}
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-muted-foreground transition hover:bg-surface-overlay hover:text-foreground"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-normal text-muted-foreground transition-colors duration-300 hover:bg-muted hover:text-foreground"
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
                   {label}
                   {to === "/notifications" && unread > 0 && (
-                    <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1.5 text-[10px] font-bold text-gold-foreground">
+                    <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full tabular bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
                       {formatBadge(unread)}
                     </span>
                   )}
@@ -134,9 +145,9 @@ export function UserMenu({ anchor = "header", className, children }: UserMenuPro
                 rel="noopener noreferrer"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="flex w-full items-center gap-2.5 border-b border-border/40 px-4 py-2.5 text-sm text-primary-ink transition hover:bg-surface-overlay"
+                className="flex min-h-11 w-full items-center gap-3 border-b border-border px-5 text-sm text-primary-ink transition-colors hover:bg-muted"
               >
-                <StoreIcon className="h-3.5 w-3.5" />
+                <StoreIcon className="h-[18px] w-[18px]" strokeWidth={1.5} />
                 Start selling your designs
               </a>
             )}
@@ -148,9 +159,9 @@ export function UserMenu({ anchor = "header", className, children }: UserMenuPro
                   logout();
                 }}
                 role="menuitem"
-                className="flex w-full items-center gap-2.5 px-4 py-3 text-sm text-muted-foreground transition hover:bg-surface-overlay hover:text-foreground"
+                className="flex min-h-12 w-full items-center gap-3 px-5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-[18px] w-[18px]" strokeWidth={1.5} />
                 Sign out
               </button>
             )}

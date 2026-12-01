@@ -6,9 +6,8 @@ import { useMemo, useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { Box, Check, ChevronRight, Eye, Image as ImageIcon, Loader2, Minus, MoreHorizontal, Palette, Plus, ShoppingBag, TrendingUp } from "lucide-react";
+import { ArrowRight, Box, Check, ChevronDown, ChevronLeft, ChevronRight, Eye, Image as ImageIcon, Loader2, Minus, MoreHorizontal, Palette, Plus, Share2, ShoppingBag, Star, TrendingUp } from "lucide-react";
 import { appToast as toast } from "@/lib/toaster";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useCart } from "../store";
 import { formatPrice } from "@/lib/format";
 import { OUT_OF_STOCK_MESSAGE } from "../stock";
@@ -18,6 +17,7 @@ import { productQuery } from "../queries";
 import { ProductCard, ADDED_TOAST_CLASSES, SOLD_OUT_TOAST_CLASSES } from "./ProductCard";
 import { LimitedBadge } from "./LimitedBadge";
 import { ProductViewer3D } from "./ProductViewer3D";
+import { ambientOf, stageGradient } from "../lib/ambient";
 import { BrandLoader } from "@/components/ui/loader";
 import { haptics } from "@/shared/lib/haptics";
 import { getStoredToken } from "@/shared/api/client";
@@ -37,22 +37,29 @@ export function ProductDetailPage({
 
   if (isLoading) {
     return (
-      <div className="flex h-[60dvh] items-center justify-center">
-        <BrandLoader size="md"/>
+      <div className="mx-auto max-w-[1200px] lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-12 lg:px-10 lg:pt-16" aria-busy="true">
+        <div className="h-[62dvh] animate-pulse bg-muted lg:h-[82dvh] lg:rounded-3xl" />
+        <div className="relative z-10 -mt-8 space-y-4 rounded-t-[36px] bg-background px-5 pt-6 lg:mt-0 lg:px-0">
+          <div className="h-8 w-2/3 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-12 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-11 w-1/2 animate-pulse rounded-full bg-muted" />
+          <div className="h-20 animate-pulse rounded-3xl bg-muted" />
+          <div className="flex justify-center pt-4"><BrandLoader size="md" /></div>
+        </div>
       </div>
     );
   }
 
   if (isError || !product) {
     return (
-      <div className="mx-auto max-w-md px-4 py-24 text-center">
-        <h1 className="text-lg font-semibold">Product not found</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+      <div className="mx-auto max-w-md px-5 py-28 text-center">
+        <h1 className="silk-display text-4xl tracking-tight">Product not found</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
           This piece may have been removed or is no longer available.
         </p>
         <Link
           to="/marketplace"
-          className="mt-6 inline-flex h-11 items-center rounded-full border border-border bg-surface px-6 text-sm font-medium hover:border-gold"
+          className="mt-8 inline-flex h-11 items-center rounded-full px-6 text-sm font-medium ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] hover:bg-muted active:scale-[0.98]"
         >
           Back to marketplace
         </Link>
@@ -66,8 +73,39 @@ export function ProductDetailPage({
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "")}k` : String(n));
 const LOW_STOCK = 5;
 
+/** Frontend-assumed optional fields (see /tmp/n/notes/product-stage.md). */
+type DetailExt = ProductDetail & {
+  rating?: number | null;
+  review_count?: number | null;
+  details: ProductDetail["details"] & { print_area_cm?: string; print_area_percent?: number };
+};
+
+
+/** Round, translucent control floating over the stage. */
+const floatBtn =
+  "silk-bar grid h-11 w-11 place-items-center rounded-full border border-border text-foreground transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15";
+const safeTop = "top-[calc(var(--tg-safe-area-top,0px)+0.75rem)] lg:top-4";
+
+function Ring({ progress, value, label }: { progress: number; value: string; label: string }) {
+  const r = 17;
+  const c = 2 * Math.PI * r;
+  const p = Math.max(0.06, Math.min(1, progress));
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <svg viewBox="0 0 44 44" className="h-11 w-11 shrink-0 -rotate-90" aria-hidden>
+        <circle cx="22" cy="22" r={r} fill="none" strokeWidth="4" className="stroke-muted" />
+        <circle cx="22" cy="22" r={r} fill="none" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${c * p} ${c}`} className="stroke-primary" />
+      </svg>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-medium tracking-tight tabular">{value}</p>
+        <p className="truncate text-xs text-muted-foreground">{label}</p>
+      </div>
+    </div>
+  );
+}
+
 function ProductDetailContent({
-  product,
+  product: baseProduct,
   addToCart,
   openCart,
 }: {
@@ -75,6 +113,7 @@ function ProductDetailContent({
   addToCart: ReturnType<typeof useCart.getState>["add"];
   openCart: () => void;
 }) {
+  const product = baseProduct as DetailExt;
   // Opening state: the colour / size of the suggested variant (the mapper already puts that colour first).
   const initialColor = product.colors.find((c) => c.available) ?? product.colors[0];
   const initialSize =
@@ -91,6 +130,7 @@ function ProductDetailContent({
   const [is3D, setIs3D] = useState(false);
   const [viewerLoading, setViewerLoading] = useState(true);
   const has3D = !!product.viewer3d;
+  const cartCount = useCart((s) => s.items.reduce((n, i) => n + i.quantity, 0));
 
   const color = product.colors.find((c) => c.id === colorId) ?? initialColor;
   const sizes = color?.sizes ?? [];
@@ -112,6 +152,11 @@ function ProductDetailContent({
   const maxQty = Math.max(1, Math.min(10, variant?.stock_quantity ?? 10));
   const lowStock = variant?.available && variant.stock_quantity != null && variant.stock_quantity <= LOW_STOCK ? variant.stock_quantity : null;
   const canBuy = !!variant?.available;
+  const total = (Number(unitPrice) || 0) * qty;
+
+  // Ambient stage: the product's scene background colour (transparent mockups sit on it); champagne when unknown.
+  const ambient = ambientOf(product);
+  const stageBg = stageGradient(ambient);
 
   const goToImage = (index: number) => {
     if (index < 0 || index >= gallery.length || index === activeImage) return;
@@ -135,6 +180,7 @@ function ProductDetailContent({
   const onPickSize = (id: string) => {
     const z = sizes.find((x) => x.id === id);
     if (!z?.available) return;
+    haptics.impactOccurred("light");
     setSizeId(id);
     setQty(1);
   };
@@ -169,6 +215,12 @@ function ProductDetailContent({
   };
   const navigate = useNavigate();
 
+  const onBack = () => {
+    haptics.impactOccurred("light");
+    if (typeof window !== "undefined" && window.history.length > 1) window.history.back();
+    else navigate({ to: "/marketplace" });
+  };
+
   // "Customize It Yourself": open the design's underlying blank in the 3D studio. `from`
   // records the published product so the saved design is linked to it
   // (`derived_from_published_product_id`).
@@ -188,8 +240,23 @@ function ProductDetailContent({
     navigate({ to: "/studio", search });
   };
 
+  const onShare = async () => {
+    haptics.impactOccurred("light");
+    const url = typeof window !== "undefined" ? window.location.href : "";
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share({ title: product.title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      toast.success("Link copied");
+    } catch {
+      /* share dismissed */
+    }
+  };
+
   const swatches = (floating: boolean) => (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1">
       {product.colors.map((c) => (
         <button
           key={c.id}
@@ -199,298 +266,337 @@ function ProductDetailContent({
           aria-pressed={colorId === c.id}
           disabled={!c.available}
           onClick={() => onPickColor(c.id)}
-          className={`relative ${floating ? "h-7 w-7" : "h-8 w-8"} rounded-full border-2 transition-transform hover:scale-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 ${
-            colorId === c.id ? "scale-110 border-foreground" : floating ? "border-white/40" : "border-transparent"
+          className={`relative grid ${floating ? "h-9 w-9" : "h-11 w-11"} place-items-center rounded-full transition-all duration-300 ease-[var(--ease-silk)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-40 ${
+            colorId === c.id ? "ring-2 ring-foreground" : "ring-1 ring-transparent hover:ring-border"
           }`}
-          style={{ background: c.hex }}
         >
-          {!c.available && <span className="absolute left-1/2 top-1/2 h-px w-[130%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-foreground/70" />}
+          <span
+            className={`relative block ${floating ? "h-6 w-6" : "h-8 w-8"} overflow-hidden rounded-full border border-border`}
+            style={{ background: c.hex }}
+          >
+            {!c.available && <span className="absolute left-1/2 top-1/2 h-px w-[140%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-foreground/70" />}
+          </span>
         </button>
       ))}
     </div>
   );
 
+  const sizeLabel = sizes.find((z) => z.id === sizeId)?.label;
+  const priceText = formatPrice(total, product.pricing.currency);
+  const ctaLabel =
+    soldOutAll || (variant && !variant.available) ? (
+      "Out of stock"
+    ) : !variant ? (
+      "Select a size"
+    ) : isAdded ? (
+      <>
+        <Check className="h-[18px] w-[18px]" strokeWidth={1.5} /> Added
+      </>
+    ) : (
+      <>
+        Add to bag <span className="opacity-50">·</span> <span className="tabular">{priceText}</span>
+      </>
+    );
+  const ctaClass = `flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
+    !canBuy ? "cursor-not-allowed bg-muted text-muted-foreground" : isAdded ? "bg-emerald/15 text-emerald ring-1 ring-emerald/30" : "bg-foreground text-background"
+  }`;
+  const stepBtn = "grid h-11 w-11 place-items-center rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 active:scale-[0.96] disabled:opacity-30";
+  const purchaseBar = (
+    <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-1">
+        <button type="button" aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} className={`${stepBtn} text-foreground`}>
+          <Minus className="h-[18px] w-[18px]" strokeWidth={1.5} />
+        </button>
+        <span className="w-6 text-center text-base font-medium tabular" aria-live="polite">{qty}</span>
+        <button type="button" aria-label="Increase quantity" disabled={!canBuy || qty >= maxQty} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} className={`${stepBtn} bg-foreground text-background`}>
+          <Plus className="h-[18px] w-[18px]" strokeWidth={1.5} />
+        </button>
+      </div>
+      <button
+        onClick={onAdd}
+        disabled={isAdded}
+        title={!canBuy && (soldOutAll || variant) ? OUT_OF_STOCK_MESSAGE : undefined}
+        aria-disabled={!canBuy}
+        className={ctaClass}
+      >
+        {ctaLabel}
+      </button>
+    </div>
+  );
+
+  // Ring stats — each hidden when its datum is missing.
+  const d = product.details;
+  const rings: { progress: number; value: string; label: string }[] = [];
+  if (d.weight_grams) rings.push({ progress: d.weight_grams / 400, value: `${d.weight_grams} g`, label: "Fabric GSM" });
+  if (d.print_area_percent) rings.push({ progress: d.print_area_percent / 100, value: `${Math.round(d.print_area_percent)}%`, label: "Print area" });
+  else if (d.print_area_cm) rings.push({ progress: 0.55, value: d.print_area_cm, label: "Print area" });
+
+  const rating = typeof product.rating === "number" && product.rating > 0 ? product.rating : null;
+
   return (
-    <div className="relative pb-28 md:pb-0">
-        <div className="mx-auto grid max-w-7xl gap-6 px-1 md:px-4 pb:4 md:grid-cols-[1.2fr_1fr] md:gap-12 md:px-8 pt-8 md:pt-4 md:mt-12">
-            {/* Fullscreen thumbnail hero — up to 85vh per spec */}
-            <div className="relative h-[85dvh] max-h-[900px] w-full overflow-hidden bg-surface md:mx-auto md:max-w-5xl rounded-[2.8rem] md:rounded-[2.8rem] border-transparent md:border md:border-border">
-                {is3D && product.viewer3d ? (
-                    <div className="relative h-full w-full">
-                        <ProductViewer3D
-                        viewer={product.viewer3d}
-                        colorHex={color?.hex ?? "#ffffff"}
-                        onLoadingChange={setViewerLoading}
-                        onError={() => {
-                            setIs3D(false);
-                            toast.error("3D preview isn't available on this device");
-                        }}
-                        />
-
-                        {viewerLoading && (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/60 backdrop-blur-sm">
-                            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                            <p className="text-xs text-muted-foreground">Loading 3D preview…</p>
-                        </div>
-                        )}
-
-                        {/* Floating color picker — only once the model has fully loaded */}
-                        {!viewerLoading && product.colors.length > 1 && (
-                        <div className="absolute inset-x-0 bottom-4 flex justify-center">
-                            <div className="rounded-full border border-white/20 bg-background/60 px-3 py-2 shadow-lg backdrop-blur-2xl">
-                              {swatches(true)}
-                            </div>
-                        </div>
-                        )}
-                    </div>
-                ) : (
-                <div className="relative h-full w-full overflow-hidden">
-                    <AnimatePresence initial={false} custom={imageDirection} mode="popLayout">
-                    <motion.img
-                        key={activeImage}
-                        src={gallery[activeImage]?.url}
-                        alt={product.title}
-                        custom={imageDirection}
-                        variants={{
-                        enter: (dir: number) => ({ x: dir > 0 ? "100%" : "-100%", opacity: 0 }),
-                        center: { x: 0, opacity: 1 },
-                        exit: (dir: number) => ({ x: dir > 0 ? "-100%" : "100%", opacity: 0 }),
-                        }}
-                        initial="enter"
-                        animate="center"
-                        exit="exit"
-                        transition={{ type: "spring", stiffness: 300, damping: 32 }}
-                        drag={gallery.length > 1 ? "x" : false}
-                        dragConstraints={{ left: 0, right: 0 }}
-                        dragElastic={0.6}
-                        onDragEnd={(_, info) => {
-                        const threshold = 60;
-                        if (info.offset.x < -threshold) goToImage(activeImage + 1);
-                        else if (info.offset.x > threshold) goToImage(activeImage - 1);
-                        }}
-                        className="absolute inset-0 h-full w-full object-cover cursor-grab active:cursor-grabbing"
-                    />
-                    </AnimatePresence>
-                </div>
-                )}
-
-                {product.is_limited_edition && (
-                  <div className="absolute left-4 top-4 z-20">
-                    <LimitedBadge editionSize={product.edition_size} className="h-10 min-w-10 px-3 text-xs" />
+    <div className="relative pb-32 lg:pb-0">
+      <div className="mx-auto grid max-w-[1200px] lg:grid-cols-[1.2fr_1fr] lg:items-start lg:gap-12 lg:px-10 lg:pt-16">
+        {/* Stage — extends to the very top, under the floating buttons */}
+        <div className="lg:sticky lg:top-6">
+          <div
+            className="animate-silk-rise relative h-[62dvh] max-h-[760px] min-h-[400px] w-full overflow-hidden lg:h-[82dvh] lg:max-h-none lg:rounded-3xl"
+            style={{ background: stageBg }}
+          >
+            {is3D && product.viewer3d ? (
+              <div className="relative h-full w-full">
+                <ProductViewer3D
+                  viewer={product.viewer3d}
+                  colorHex={color?.hex ?? "#ffffff"}
+                  onLoadingChange={setViewerLoading}
+                  onError={() => {
+                    setIs3D(false);
+                    toast.error("3D preview isn't available on this device");
+                  }}
+                />
+                {viewerLoading && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/60 backdrop-blur-sm">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" strokeWidth={1.5} />
+                    <p className="text-xs text-muted-foreground">Loading 3D preview…</p>
                   </div>
                 )}
+              </div>
+            ) : (
+              <div className="relative h-full w-full overflow-hidden" data-no-swipe>
+                <AnimatePresence initial={false} custom={imageDirection} mode="popLayout">
+                  <motion.img
+                    key={activeImage}
+                    src={gallery[activeImage]?.url}
+                    alt={product.title}
+                    custom={imageDirection}
+                    variants={{
+                      enter: (dir: number) => ({ x: dir > 0 ? "100%" : "-100%", opacity: 0 }),
+                      center: { x: 0, opacity: 1 },
+                      exit: (dir: number) => ({ x: dir > 0 ? "-100%" : "100%", opacity: 0 }),
+                    }}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    transition={{ type: "spring", stiffness: 300, damping: 32 }}
+                    drag={gallery.length > 1 ? "x" : false}
+                    dragConstraints={{ left: 0, right: 0 }}
+                    dragElastic={0.6}
+                    onDragEnd={(_, info) => {
+                      const threshold = 60;
+                      if (info.offset.x < -threshold) goToImage(activeImage + 1);
+                      else if (info.offset.x > threshold) goToImage(activeImage - 1);
+                    }}
+                    className="absolute inset-0 h-full w-full cursor-grab object-contain px-6 pb-12 pt-16 drop-shadow-[0_18px_20px_rgba(0,0,0,0.14)] active:cursor-grabbing lg:p-10"
+                  />
+                </AnimatePresence>
+                {/* soft ground shadow */}
+                <div className="pointer-events-none absolute inset-x-[22%] bottom-9 h-5 rounded-[50%] bg-foreground/10 blur-xl" />
+              </div>
+            )}
 
-                {canPersonalize && (
-                  <PersonalizeMenu onPersonalize={onCustomize} />
-                )}
+            {/* floating round controls */}
+            <div className={`absolute left-4 z-20 flex items-center gap-2 ${safeTop}`}>
+              <button type="button" aria-label="Back" onClick={onBack} className={floatBtn}>
+                <ChevronLeft className="h-5 w-5" strokeWidth={1.5} />
+              </button>
+              {product.is_limited_edition && <LimitedBadge editionSize={product.edition_size} className="h-9 min-w-9 px-3 text-xs" />}
+            </div>
+            <div className={`absolute right-4 z-20 flex items-start gap-2 ${safeTop}`}>
+              <button type="button" aria-label="Share" onClick={onShare} className={floatBtn}>
+                <Share2 className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              </button>
+              {canPersonalize && <PersonalizeMenu onPersonalize={onCustomize} />}
+              <button type="button" aria-label={`Bag, ${cartCount} items`} onClick={openCart} className={`${floatBtn} relative`}>
+                <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                {cartCount > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-background" />}
+              </button>
+            </div>
 
-                {(soldOutAll || lowStock != null) && (
-                <div className={`absolute right-4 ${canPersonalize ? "top-[4.5rem]" : "top-4"} flex flex-col items-end gap-2`}>
-                    <span
-                        title={soldOutAll ? OUT_OF_STOCK_MESSAGE : undefined}
-                        className={
-                        "rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] backdrop-blur-md " +
-                        (soldOutAll ? "bg-red-600 text-white" : "bg-foreground text-background")
-                        }
-                    >
-                        {soldOutAll ? "Sold out" : `Only ${lowStock} left`}
-                    </span>
-                </div>
-                )}
+            {(soldOutAll || lowStock != null) && (
+              <span
+                title={soldOutAll ? OUT_OF_STOCK_MESSAGE : undefined}
+                className={
+                  "silk-bar absolute bottom-12 left-4 rounded-full border border-border px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] lg:bottom-5 " +
+                  (soldOutAll ? "text-destructive" : "text-foreground")
+                }
+              >
+                {soldOutAll ? "Sold out" : `Only ${lowStock} left`}
+              </span>
+            )}
 
-                {has3D && (
-                <button
+            {is3D && !viewerLoading && product.colors.length > 1 && (
+              <div className="absolute inset-x-0 bottom-14 flex justify-center lg:bottom-5">
+                <div className="silk-bar rounded-full border border-border px-3 py-1">{swatches(true)}</div>
+              </div>
+            )}
+
+            {has3D && (
+              <button
                 onClick={() => {
                   haptics.impactOccurred("light");
                   setIs3D((v) => !v);
                 }}
                 aria-pressed={is3D}
-                className="absolute right-4 bottom-4 inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-[11px] font-medium text-foreground backdrop-blur transition hover:border-gold"
-                >
+                className="silk-bar absolute bottom-12 right-4 inline-flex h-11 items-center gap-1.5 rounded-full border border-border px-4 text-xs font-medium text-foreground transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 lg:bottom-5"
+              >
                 {is3D ? (
-                    <>
-                    <ImageIcon className="h-3.5 w-3.5" /> Photos
-                    </>
+                  <>
+                    <ImageIcon className="h-[18px] w-[18px]" strokeWidth={1.5} /> Photos
+                  </>
                 ) : (
-                    <>
-                    <Box className="h-3.5 w-3.5" /> 3D view
-                    </>
+                  <>
+                    <Box className="h-[18px] w-[18px]" strokeWidth={1.5} /> 3D view
+                  </>
                 )}
-                </button>
-                )}
+              </button>
+            )}
 
-                {!is3D && gallery.length > 1 && (
-                <div className="absolute inset-x-0 bottom-4 flex justify-center gap-2">
-                    {gallery.map((_, i) => (
-                    <button
-                        key={i}
-                        onClick={() => goToImage(i)}
-                        aria-label={`Image ${i + 1}`}
-                        className={`h-1.5 rounded-full transition-all ${
-                        i === activeImage ? "w-6 bg-foreground" : "w-1.5 bg-foreground/30"
-                        }`}
-                    />
-                    ))}
-                </div>
-                )}
-            </div>
+            {!is3D && gallery.length > 1 && (
+              <div className="absolute inset-x-0 bottom-11 flex justify-center gap-1 lg:hidden">
+                {gallery.map((_, i) => (
+                  <button key={i} onClick={() => goToImage(i)} aria-label={`Image ${i + 1}`} className="grid h-6 place-items-center px-1">
+                    <span className={`block h-1 rounded-full transition-all duration-300 ease-[var(--ease-silk)] ${i === activeImage ? "w-6 bg-foreground" : "w-1.5 bg-foreground/30"}`} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
-            <div className="mx-auto max-w-3xl px-4 pt-6 md:px-8">
-                <Link
-                  to="/store/$storeId"
-                  params={{ storeId: product.store.slug }}
-                  onClick={() => haptics.impactOccurred("light")}
-                  className="group inline-flex items-center gap-2 rounded-full bg-muted/60 py-1.5 pl-3 pr-2.5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-95"
+          {gallery.length > 1 && (
+            <div className="no-scrollbar mt-4 hidden gap-2 overflow-x-auto lg:flex">
+              {gallery.map((g, i) => (
+                <button
+                  key={i}
+                  onClick={() => {
+                    setIs3D(false);
+                    goToImage(i);
+                  }}
+                  aria-label={g.label || `Image ${i + 1}`}
+                  style={{ background: stageBg }}
+                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-2xl transition-all duration-300 ease-[var(--ease-silk)] ${
+                    i === activeImage && !is3D ? "ring-2 ring-foreground" : "opacity-70 ring-1 ring-border hover:opacity-100"
+                  }`}
                 >
-                  {product.store.name}
-                  <ChevronRight className="h-3 w-3 opacity-60 transition group-hover:translate-x-0.5" />
-                </Link>
-                <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{product.title}</h1>
-
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                  {product.stats.view_count > 0 && (
-                    <span className="inline-flex items-center gap-1.5" title={`${product.stats.view_count.toLocaleString()} views`}>
-                      <Eye className="h-3.5 w-3.5" /> {compact(product.stats.view_count)} {product.stats.view_count === 1 ? "view" : "views"}
-                    </span>
-                  )}
-                  {product.stats.sold_quantity > 0 && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <TrendingUp className="h-3.5 w-3.5" /> {compact(product.stats.sold_quantity)} sold
-                    </span>
-                  )}
-                </div>
-                <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{product.description}</p>
-
-                {product.colors.length > 0 && (
-                <section className="mt-6">
-                    <p className="mb-3 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                    Color — <span className="text-foreground">{color?.name}</span>
-                    </p>
-                    {swatches(false)}
-                </section>
-                )}
-
-                {sizes.length > 0 && (
-                <section className="mt-6">
-                    <p className="mb-3 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                    Size — <span className="text-foreground">{sizes.find((z) => z.id === sizeId)?.label ?? "Select"}</span>
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                    {sizes.map((z) => (
-                        <button
-                        key={z.id}
-                        type="button"
-                        disabled={!z.available}
-                        aria-pressed={sizeId === z.id}
-                        title={z.available ? undefined : "Sold out"}
-                        onClick={() => onPickSize(z.id)}
-                        className={`h-10 min-w-[2.5rem] rounded-xl border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:text-muted-foreground/50 disabled:line-through disabled:opacity-60 ${
-                            sizeId === z.id
-                            ? "border-foreground bg-foreground text-background"
-                            : "border-border bg-surface text-muted-foreground hover:border-foreground/40"
-                        }`}
-                        >
-                        {z.label}
-                        </button>
-                    ))}
-                    </div>
-                    {lowStock != null && <p className="mt-2 text-xs text-muted-foreground">Only {lowStock} left in this size</p>}
-                </section>
-                )}
-
-                {canBuy && maxQty > 1 && (
-                <section className="mt-6">
-                    <p className="mb-3 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Quantity</p>
-                    <div className="inline-flex items-center gap-3 rounded-xl border border-border bg-surface p-1">
-                      <button type="button" aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid h-8 w-8 place-items-center rounded-lg hover:bg-muted disabled:opacity-40">
-                        <Minus className="h-3.5 w-3.5" />
-                      </button>
-                      <span className="w-6 text-center text-sm font-medium tabular-nums">{qty}</span>
-                      <button type="button" aria-label="Increase quantity" disabled={qty >= maxQty} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} className="grid h-8 w-8 place-items-center rounded-lg hover:bg-muted disabled:opacity-40">
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                </section>
-                )}
-
-                {gallery.length > 1 && (
-                <section className="mt-6">
-                    <p className="mb-3 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Gallery</p>
-                    <div className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto">
-                    {gallery.map((g, i) => (
-                        <button
-                        key={i}
-                        onClick={() => { setIs3D(false); goToImage(i); }}
-                        aria-label={g.label || `Image ${i + 1}`}
-                        className={`aspect-square w-[calc((100%-1rem)/3)] shrink-0 snap-start overflow-hidden rounded-xl border ${
-                            i === activeImage && !is3D ? "border-foreground" : "border-border"
-                        }`}
-                        >
-                        <img src={g.thumb} alt={g.label} loading="lazy" className="h-full w-full object-cover" />
-                        </button>
-                    ))}
-                    </div>
-                </section>
-                )}
-
-                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 backdrop-blur md:sticky md:inset-x-auto md:bottom-4 md:z-20 md:mt-8 md:rounded-2xl md:border md:bg-card md:px-6 md:py-5 md:pb-5 md:shadow-elevated">
-                    <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-                        <div>
-                            <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{variant ? "Price" : "From"}</p>
-                            <p className="text-2xl font-semibold tracking-tight tabular-nums">
-                                {formatPrice(unitPrice, product.pricing.currency)}
-                            </p>
-                        </div>
-                        <button
-                            onClick={onAdd}
-                            disabled={isAdded}
-                            title={!canBuy && (soldOutAll || variant) ? OUT_OF_STOCK_MESSAGE : undefined}
-                            aria-disabled={!canBuy}
-                            className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl font-semibold transition-all duration-300 active:scale-[0.98] md:flex-none md:px-8 ${
-                                !canBuy
-                                    ? "bg-muted text-muted-foreground cursor-not-allowed hover:bg-muted"
-                                    : isAdded
-                                        ? "bg-[#083b32]/80 text-white"
-                                        : "bg-gold text-gold-foreground"
-                            }`}
-                        >
-                            {soldOutAll || (variant && !variant.available) ? (
-                                <>
-                                    <ShoppingBag className="h-4 w-4" /> Out of stock
-                                </>
-                            ) : !variant ? (
-                                <>
-                                    <ShoppingBag className="h-4 w-4" /> Select a size
-                                </>
-                            ) : isAdded ? (
-                                <>
-                                    <Check className="h-4 w-4" /> Added!
-                                </>
-                            ) : (
-                                <>
-                                    <ShoppingBag className="h-4 w-4" /> Add to bag
-                                </>
-                            )}
-                        </button>
-                    </div>
-                </div>
-
+                  <img src={g.thumb} alt={g.label} loading="lazy" className="h-full w-full object-contain" />
+                </button>
+              ))}
             </div>
+          )}
         </div>
-        <ProductDetailsTable product={product} />
+
+        {/* Sheet — overlaps the stage on mobile, sticky purchase panel on desktop */}
+        <div
+          className="animate-silk-rise relative z-10 -mt-8 space-y-7 rounded-t-[36px] bg-background px-5 pt-7 lg:sticky lg:top-6 lg:mt-0 lg:rounded-none lg:px-0 lg:pt-2"
+          style={{ animationDelay: "60ms" }}
+        >
+          <div>
+            <div className="flex items-start justify-between gap-4">
+              <h1 className="text-[28px] font-medium leading-tight tracking-tight lg:text-[34px]">{product.title}</h1>
+              {rating != null && (
+                <p className="mt-2 inline-flex shrink-0 items-center gap-1 text-sm font-medium tabular">
+                  <Star className="h-3.5 w-3.5 fill-primary text-primary" strokeWidth={1.5} />
+                  {rating.toFixed(1)}
+                  {product.review_count ? <span className="font-normal text-muted-foreground">({compact(product.review_count)})</span> : null}
+                </p>
+              )}
+            </div>
+            <Link
+              to="/store/$storeId"
+              params={{ storeId: product.store.slug }}
+              onClick={() => haptics.impactOccurred("light")}
+              className="group mt-1 inline-flex min-h-[44px] items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              by <span className="font-medium text-foreground">{product.store.name}</span>
+              <ChevronRight className="h-3.5 w-3.5 opacity-60 transition-transform duration-300 group-hover:translate-x-0.5" strokeWidth={1.5} />
+            </Link>
+            {product.description && <p className="mt-1 line-clamp-2 text-sm font-normal leading-relaxed text-muted-foreground lg:line-clamp-none">{product.description}</p>}
+            {(product.stats.view_count > 0 || product.stats.sold_quantity > 0) && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                {product.stats.view_count > 0 && (
+                  <span className="inline-flex items-center gap-1.5" title={`${product.stats.view_count.toLocaleString()} views`}>
+                    <Eye className="h-3.5 w-3.5" strokeWidth={1.5} /> {compact(product.stats.view_count)} {product.stats.view_count === 1 ? "view" : "views"}
+                  </span>
+                )}
+                {product.stats.sold_quantity > 0 && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.5} /> {compact(product.stats.sold_quantity)} sold
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {sizes.length > 0 && (
+            <section className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">Size</p>
+                <p className="text-xs text-muted-foreground">
+                  {lowStock != null ? `Only ${lowStock} left` : sizeLabel ?? "Select"}
+                </p>
+              </div>
+              <div role="group" aria-label="Size" className="no-scrollbar flex max-w-[70%] gap-1 overflow-x-auto">
+                {sizes.map((z) => (
+                  <button
+                    key={z.id}
+                    type="button"
+                    disabled={!z.available}
+                    aria-pressed={sizeId === z.id}
+                    title={z.available ? undefined : "Sold out"}
+                    onClick={() => onPickSize(z.id)}
+                    className={`h-11 min-w-11 shrink-0 rounded-full px-3.5 text-sm transition-all duration-300 ease-[var(--ease-silk)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 active:scale-[0.98] disabled:cursor-not-allowed disabled:text-muted-foreground/50 disabled:line-through ${
+                      sizeId === z.id ? "bg-foreground font-medium text-background" : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {z.label}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {product.colors.length > 0 && (
+            <section className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">Colour</p>
+                <p className="truncate text-xs text-muted-foreground">{color?.name}</p>
+              </div>
+              {swatches(false)}
+            </section>
+          )}
+
+          {rings.length > 0 && (
+            <section className="grid grid-cols-3 gap-2" aria-label="Key facts">
+              {rings.map((r) => (
+                <Ring key={r.label} {...r} />
+              ))}
+            </section>
+          )}
+
+          {/* Desktop: sticky inline purchase panel. Mobile: pinned bar below. */}
+          <div className="hidden lg:sticky lg:bottom-6 lg:z-20 lg:block">
+            <div className="silk-bar rounded-full border border-border p-2 pl-4">{purchaseBar}</div>
+          </div>
+
+          <ProductDetailsTable product={product} />
+        </div>
+      </div>
+
+      {/* Mobile pinned CTA bar */}
+      <div className="silk-bar fixed inset-x-0 bottom-0 z-30 border-t border-border px-5 pb-[max(env(safe-area-inset-bottom),var(--tg-safe-area-bottom,0px),1rem)] pt-3 lg:hidden">
+        <div className="mx-auto max-w-xl">{purchaseBar}</div>
+      </div>
 
       {product.related_products.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 pb-8 pt-10 md:px-8">
-          <div className="flex flex-row justify-between">
-              <h2 className="mb-5 text-xl font-semibold tracking-tight">You might also like</h2>
-              <button
-                  onClick={() => navigate({ to: "/marketplace", hash: "shop-all" })}
-                  className="inline-flex h-8 items-center rounded-full border border-border bg-surface px-2 text-sm font-medium hover:border-gold"
-              >
-                  See more
-              </button>
+        <section className="mx-auto max-w-[1200px] px-5 pb-12 pt-16 lg:px-10">
+          <div className="mb-6 flex items-end justify-between">
+            <h2 className="silk-display text-[32px] leading-none tracking-tight">You might also like</h2>
+            <button
+              onClick={() => navigate({ to: "/marketplace", hash: "shop-all" })}
+              className="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm text-muted-foreground ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] hover:text-foreground active:scale-[0.98]"
+            >
+              See more <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+            </button>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 md:gap-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {product.related_products.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -514,34 +620,33 @@ function ProductDetailsTable({ product }: { product: ProductDetail }) {
   if (rows.length === 0 && product.tags.length === 0) return null;
 
   return (
-    <section className="mx-auto mt-8 px-2 max-w-2xl border-t border-border pt-8">
-      <p className="mb-4 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Details</p>
-      {rows.length > 0 && (
-        <div className="rounded-3xl border border-border/60 bg-card shadow-sm/40">
-          <Table>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.label}>
-                  <TableCell className="w-[40%] text-muted-foreground">{row.label}</TableCell>
-                  <TableCell className="font-medium text-foreground">{row.value}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-      {product.tags.length > 0 && (
-        <div className="mt-5 flex flex-wrap gap-2">
-          {product.tags.map((tag) => (
-            <span
-              key={tag}
-              className="rounded-full border border-border bg-background/40 px-3 py-1 text-[11px] uppercase tracking-[0.1em] text-muted-foreground"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
-      )}
+    <section>
+      <details className="group border-t border-border">
+        <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
+          <span className="silk-eyebrow">Details</span>
+          <ChevronDown className="h-[18px] w-[18px] text-muted-foreground transition-transform duration-300 group-open:rotate-180" strokeWidth={1.5} />
+        </summary>
+        {rows.length > 0 && (
+          <dl className="pb-4">
+            {rows.map((row) => (
+              <div key={row.label} className="flex gap-6 py-2.5 text-sm">
+                <dt className="w-[36%] shrink-0 font-normal text-muted-foreground">{row.label}</dt>
+                <dd className="font-normal text-foreground">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {product.tags.length > 0 && (
+          <div className="flex flex-wrap gap-2 pb-5">
+            {product.tags.map((tag) => (
+              <span key={tag} className="rounded-full px-3 py-1 text-[11px] uppercase tracking-[0.1em] text-muted-foreground ring-1 ring-border">
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+      </details>
+      <div className="border-t border-border" />
     </section>
   );
 }
@@ -569,29 +674,29 @@ function PersonalizeMenu({ onPersonalize }: { onPersonalize: () => void }) {
   }, [open]);
 
   return (
-    <div ref={ref} className="absolute right-4 top-4 z-20">
+    <div ref={ref} className="relative">
       <button
         type="button"
         aria-label="More options"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => { haptics.impactOccurred("light"); setOpen((v) => !v); }}
-        className="grid h-10 w-10 place-items-center rounded-full border border-border/60 bg-background/70 text-foreground backdrop-blur transition hover:border-gold"
+        className="silk-bar grid h-11 w-11 place-items-center rounded-full border border-border text-foreground transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
       >
-        <MoreHorizontal className="h-5 w-5" />
+        <MoreHorizontal className="h-5 w-5" strokeWidth={1.5} />
       </button>
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-12 w-60 overflow-hidden rounded-3xl border border-border/60 bg-card shadow-sm p-1.5 shadow-xl"
+          className="absolute right-0 top-12 w-60 overflow-hidden rounded-3xl bg-card p-1.5 silk-card"
         >
           <button
             role="menuitem"
             autoFocus
             onClick={() => { setOpen(false); onPersonalize(); }}
-            className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+            className="flex w-full items-start gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
           >
-            <Palette className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+            <Palette className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" strokeWidth={1.5} />
             <span>
               <span className="block text-sm font-medium">Personalize this design</span>
               <span className="block text-xs text-muted-foreground">Add your own artwork in the 3D studio</span>

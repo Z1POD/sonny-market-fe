@@ -8,18 +8,12 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Package, ChevronRight, Clock, CheckCircle2, Truck,
-  XCircle, Loader2, ShoppingBag, AlertCircle,
-  CheckCheck,
-  LoaderPinwheel,
-  LoaderIcon,
-} from "lucide-react";
+import { Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/shared/components/layout/PageHeader";
+import { StageBand } from "@/shared/components/StageBand";
 import { ordersInfiniteQuery } from "../queries";
 import { ORDER_STATUS_LABEL, type OrderListItem, type OrderStatus } from "../api";
-import { BrandLoader } from "@/components/ui/loader";
 
 //     Status helpers                                                             
 
@@ -32,35 +26,22 @@ const STATUS_TABS: { label: string; value: string }[] = [
   { label: "Cancelled", value: "cancelled" },
 ];
 
-function statusIcon(status: OrderStatus) {
+function dot(status: OrderStatus): string {
   switch (status) {
-    case "pending_payment": return <Clock className="h-3.5 w-3.5" />;
-    case "payment_processing":
-    case "paid_verifying": return <LoaderIcon className="h-3.5 w-3.5" />;
-    case "sent_to_printer": return <CheckCheck className="h-3.5 w-3.5" />;
-    case "in_production": return <Loader2 className="h-3.5 w-3.5 animate-spin" />;
-    case "in_transit":
-    case "handed_over": return <Truck className="h-3.5 w-3.5" />;
     case "completed":
-    case "delivered": return <CheckCircle2 className="h-3.5 w-3.5" />;
+    case "delivered": return "bg-emerald";
     case "cancelled":
     case "expired":
-    case "payment_failed":
-    case "refunded": return <XCircle className="h-3.5 w-3.5" />;
-    default: return <Package className="h-3.5 w-3.5" />;
-  }
-}
-
-function tone(status: OrderStatus): string {
-  switch (status) {
-    case "completed":
-    case "delivered": return "bg-accent text-accent-foreground";
-    case "cancelled":
+    case "refunded":
     case "payment_failed":
     case "fulfillment_exception":
-    case "disputed": return "bg-destructive/10 text-destructive";
-    case "pending_payment": return "bg-primary/15 text-primary-ink";
-    default: return "bg-muted text-foreground";
+    case "disputed": return "bg-destructive";
+    case "pending_payment": return "bg-primary";
+    case "in_production":
+    case "sent_to_printer":
+    case "in_transit":
+    case "handed_over": return "bg-primary animate-pulse";
+    default: return "bg-muted-foreground/50";
   }
 }
 
@@ -69,11 +50,11 @@ const statusLabel = (status: OrderStatus): string => ORDER_STATUS_LABEL[status] 
 function paymentBadge(paymentStatus: string) {
   if (paymentStatus === "paid") return null;
   if (paymentStatus === "pending_verification")
-    return <span className="text-[10px] text-primary-ink font-medium">Verifying payment</span>;
+    return <span className="text-[11px] text-primary-ink">Verifying payment</span>;
   if (paymentStatus === "pending")
-    return <span className="text-[10px] text-muted-foreground">Awaiting payment</span>;
+    return <span className="text-[11px] text-muted-foreground">Awaiting payment</span>;
   if (paymentStatus === "failed")
-    return <span className="text-[10px] text-destructive font-medium">Payment failed</span>;
+    return <span className="text-[11px] text-destructive">Payment failed</span>;
   return null;
 }
 
@@ -82,43 +63,37 @@ function paymentBadge(paymentStatus: string) {
 function OrderCard({
   order,
   onClick,
+  index,
 }: {
   order: OrderListItem;
   onClick: () => void;
+  index: number;
 }) {
-  const sym = order.currency_symbol + " ";
-
   return (
-    <motion.button
-      layout
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -4 }}
+    <button
       onClick={onClick}
-      className="w-full rounded-3xl border border-border/60 bg-card p-4 text-left shadow-sm transition active:scale-[0.99]"
+      style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+      className="animate-silk-rise group flex min-h-[72px] w-full items-center justify-between gap-4 border-b border-border py-5 text-left transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-[15px] font-semibold tracking-tight">{order.order_number}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {new Date(order.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-            {" · "}
-            {order.item_count} {order.item_count === 1 ? "item" : "items"}
-          </p>
-        </div>
-        <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50" />
-      </div>
-      <div className="mt-3 flex items-end justify-between gap-3 border-t border-border/50 pt-3">
-        <div className="flex flex-col items-start gap-1">
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${tone(order.status)}`}>
-            {statusIcon(order.status)}
-            {statusLabel(order.status)}
-          </span>
+      <div className="min-w-0">
+        <p className="truncate text-[15px] font-medium tracking-tight tabular">{order.order_number}</p>
+        <p className="mt-1 text-xs font-normal text-muted-foreground">
+          {new Date(order.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+          {" · "}
+          {order.item_count} {order.item_count === 1 ? "item" : "items"}
+        </p>
+        <p className="mt-2 flex items-center gap-2 text-xs text-foreground">
+          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot(order.status)}`} aria-hidden />
+          {statusLabel(order.status)}
+          {paymentBadge(order.payment_status) && <span className="text-muted-foreground">·</span>}
           {paymentBadge(order.payment_status)}
-        </div>
-        <span className="text-lg font-semibold tabular-nums tracking-tight">{sym}{order.total}</span>
+        </p>
       </div>
-    </motion.button>
+      <span className="shrink-0 text-base font-medium tabular tracking-tight">
+        <span className="mr-1 text-xs font-normal text-muted-foreground">{order.currency_symbol}</span>
+        {order.total}
+      </span>
+    </button>
   );
 }
 
@@ -126,12 +101,11 @@ function OrderCard({
 
 function EmptyOrders({ filtered }: { filtered: boolean }) {
   return (
-    <div className="flex flex-col items-center justify-center py-20 text-center">
-      <ShoppingBag className="mb-4 h-10 w-10 text-muted-foreground/30" />
-      <p className="text-sm font-medium text-muted-foreground">
-        {filtered ? "No orders in this category" : "No orders yet"}
+    <div className="flex flex-col items-center justify-center py-28 text-center animate-silk-rise">
+      <p className="silk-display text-[28px] leading-tight">
+        {filtered ? "Nothing here" : "No orders yet"}
       </p>
-      <p className="mt-1 text-xs text-muted-foreground/60">
+      <p className="mt-2 text-sm font-normal text-muted-foreground">
         {filtered
           ? "Try a different filter or check back later."
           : "Your orders will appear here once you place one."}
@@ -155,55 +129,61 @@ export function OrdersPage() {
   const allOrders = data?.pages.flatMap((p) => p.data) ?? [];
 
   return (
-    <div className="mx-auto flex h-full w-full max-w-[640px] flex-col">
-      {/* Header */}
-      <div className="sticky top-0 z-10 bg-background/85 pb-2 pt-5 backdrop-blur-xl">
-        <h1 className="px-4 text-[32px] font-semibold leading-none tracking-tight">Orders</h1>
-        <div className="mt-4 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar" data-no-swipe>
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab.value}
-              onClick={() => setActiveTab(tab.value)}
-              className={`shrink-0 rounded-full px-4 py-2 text-[13px] font-medium transition active:scale-95 ${
-                activeTab === tab.value ? "bg-primary/20 text-foreground ring-1 ring-primary/50" : "bg-card text-muted-foreground ring-1 ring-border/60"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+    <div className="mx-auto flex h-full w-full max-w-[1200px] flex-col">
+      <PageHeader backFallback="/marketplace" />
+      <StageBand eyebrow="Your purchases" title="Orders" inner="max-w-[720px]" />
+      <div className="silk-bar sticky top-0 z-10 shrink-0 border-b border-border">
+        <div className="mx-auto w-full max-w-[1200px] px-5 py-3 md:px-10">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar" data-no-swipe>
+            {STATUS_TABS.map((tab) => (
+              <button
+                key={tab.value}
+                onClick={() => setActiveTab(tab.value)}
+                className={`min-h-[44px] shrink-0 rounded-full px-5 text-[13px] font-normal transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
+                  activeTab === tab.value
+                    ? "bg-primary/20 text-foreground ring-1 ring-primary/50"
+                    : "bg-card text-muted-foreground ring-1 ring-border hover:text-foreground"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* List */}
-      <div className="flex-1 overflow-y-auto px-4 pb-28 pt-3 no-scrollbar">
+      <div className="flex-1 overflow-y-auto px-5 pb-28 pt-4 no-scrollbar md:px-10">
+        <div className="mx-auto w-full max-w-[720px]">
         {isLoading ? (
-          <div className="flex items-center justify-center py-20">
-            <BrandLoader size="md"/>
+          <div className="space-y-4 pt-2">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-20 animate-pulse rounded-2xl bg-muted" />
+            ))}
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <AlertCircle className="mb-3 h-8 w-8 text-destructive/60" />
-            <p className="text-sm text-muted-foreground">Failed to load orders</p>
+          <div className="flex flex-col items-center justify-center py-24 text-center">
+            <AlertCircle strokeWidth={1.5} className="mb-3 h-5 w-5 text-destructive/70" />
+            <p className="text-sm font-normal text-muted-foreground">Failed to load orders</p>
           </div>
         ) : allOrders.length === 0 ? (
           <EmptyOrders filtered={!!activeTab} />
         ) : (
-          <AnimatePresence mode="popLayout">
-            <div className="flex flex-col gap-3">
-              {allOrders.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  onClick={() => navigate({ to: "/order/$orderId", params: { orderId: order.id } })}
-                />
-              ))}
-            </div>
-          </AnimatePresence>
+          <div className="flex flex-col border-t border-border">
+            {allOrders.map((order, i) => (
+              <OrderCard
+                key={order.id}
+                order={order}
+                index={i}
+                onClick={() => navigate({ to: "/order/$orderId", params: { orderId: order.id } })}
+              />
+            ))}
+          </div>
         )}
 
         {/* Load more */}
         {hasNextPage && (
-          <div className="mt-4 flex justify-center">
+          <div className="mt-8 flex justify-center">
             <Button
               variant="outline"
               size="sm"
@@ -221,8 +201,8 @@ export function OrdersPage() {
             </Button>
           </div>
         )}
+        </div>
       </div>
-
     </div>
   );
 }

@@ -4,12 +4,12 @@
 
 "use client";
 import { useState } from "react";
-import { Link, useRouter } from "@tanstack/react-router";
-import { isTelegramMiniApp } from "@/shared/hooks/use-telegram";
+import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, Bell, ChevronDown, ChevronLeft, Loader2, Settings2 } from "lucide-react";
+import { AlertCircle, Bell, ChevronDown, Loader2, Settings2 } from "lucide-react";
+import { PageHeader } from "@/shared/components/layout/PageHeader";
+import { StageBand } from "@/shared/components/StageBand";
 import { Button } from "@/components/ui/button";
-import { BrandLoader } from "@/components/ui/loader";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { notificationsInfiniteQuery } from "../queries";
@@ -44,24 +44,24 @@ function Row({ n, onRead }: { n: AppNotification; onRead: (id: string) => void }
   const body = rest.join("\n").trim();
   const inner = (
     <>
-      <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold/10 text-gold">
-        <Bell className="h-4 w-4" />
+      <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-ink">
+        <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
-          <p className="flex items-center gap-1.5 text-sm font-medium">{unread && <span className="h-2 w-2 shrink-0 rounded-full bg-gold" aria-label="Unread" />}{first || n.event_type}</p>
-          <time className="shrink-0 text-[11px] text-muted-foreground" dateTime={n.created_at}>
+          <p className="flex items-center gap-1.5 text-sm font-medium tracking-tight">{unread && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}{first || n.event_type}</p>
+          <time className="tabular shrink-0 text-[11px] font-normal text-muted-foreground" dateTime={n.created_at}>
             {formatDateTime(n.created_at)}
           </time>
         </div>
-        {body && <p className="mt-0.5 whitespace-pre-line text-xs text-muted-foreground">{body}</p>}
+        {body && <p className="mt-1 whitespace-pre-line text-xs font-normal leading-relaxed text-muted-foreground">{body}</p>}
         {n.status === "failed" && <p className="mt-1 text-[11px] text-destructive">Delivery failed</p>}
       </div>
     </>
   );
-  const cls = cn("flex gap-3 rounded-2xl border bg-surface p-3.5", unread ? "border-gold/40" : "border-border");
+  const cls = cn("flex gap-3.5 rounded-[28px] border bg-card p-4 transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.99]", unread ? "border-primary/40" : "border-border");
   return n.metadata?.order_id ? (
-    <Link to="/order/$orderId" params={{ orderId: n.metadata.order_id }} onClick={() => unread && onRead(n.id)} className={cn(cls, "transition-colors hover:border-gold/50")}>
+    <Link to="/order/$orderId" params={{ orderId: n.metadata.order_id }} onClick={() => unread && onRead(n.id)} className={cn(cls, "transition-colors hover:border-primary/50")}>
       {inner}
     </Link>
   ) : (
@@ -77,44 +77,41 @@ export function NotificationsPage() {
   );
   const items = data?.pages.flatMap((p) => p.results) ?? [];
   const qc = useQueryClient();
-  const router = useRouter();
   const unreadCount = useUnreadNotifications();
   const refresh = () => qc.invalidateQueries({ queryKey: ["account", "notifications"] });
   const readOne = useMutation({ mutationFn: (id: string) => accountApi.markRead(id), onSuccess: refresh });
   const readAll = useMutation({ mutationFn: () => accountApi.markAllRead(), onSuccess: refresh });
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-background pt-[var(--tg-safe-area-top,0px)] md:pt-20">
-    <div className="mx-auto flex w-full max-w-2xl shrink-0 flex-col gap-3 px-4 pb-2 pt-4">
-      <div className="flex items-center justify-between">
+    <div className="fixed inset-0 z-40 flex flex-col bg-background md:pt-16">
+    <PageHeader backFallback="/profile" />
+    <StageBand
+      inner="max-w-2xl"
+      eyebrow="Inbox"
+      title="Notifications"
+      right={
         <div className="flex items-center gap-1">
-          {!isTelegramMiniApp() && (
-            <button onClick={() => { if (router.history.canGoBack()) router.history.back(); else void router.navigate({ to: "/profile" }); }} aria-label="Back" className="-ml-2 grid h-9 w-9 place-items-center rounded-full hover:bg-muted">
-              <ChevronLeft className="h-5 w-5" />
-            </button>
+          {unreadCount > 0 && (
+            <Button variant="ghost" size="sm" className="text-xs" disabled={readAll.isPending} onClick={() => readAll.mutate()}>
+              Mark all read
+            </Button>
           )}
-          <h1 className="text-xl font-semibold tracking-tight">Notifications</h1>
-        </div>
-        <div className="flex items-center gap-1">
-        {unreadCount > 0 && (
-          <Button variant="ghost" size="sm" className="rounded-full text-xs" disabled={readAll.isPending} onClick={() => readAll.mutate()}>
-            Mark all read
+          <Button variant="secondary" size="sm" className="text-xs" onClick={() => setShowPrefs((v) => !v)} aria-expanded={showPrefs}>
+            <Settings2 className="mr-1.5 h-4 w-4" strokeWidth={1.5} /> Preferences
+            <ChevronDown className={cn("ml-1 h-4 w-4 transition-transform duration-300", showPrefs && "rotate-180")} />
           </Button>
-        )}
-        <Button variant="ghost" size="sm" className="rounded-full text-xs" onClick={() => setShowPrefs((v) => !v)} aria-expanded={showPrefs}>
-          <Settings2 className="mr-1.5 h-3.5 w-3.5" /> Preferences
-          <ChevronDown className={cn("ml-1 h-3.5 w-3.5 transition-transform", showPrefs && "rotate-180")} />
-        </Button>
         </div>
-      </div>
+      }
+    />
+    <div className="mx-auto flex w-full max-w-2xl shrink-0 flex-col gap-4 px-5 pb-3 pt-4 md:px-10">
 
       {showPrefs && (
-        <div className="max-h-[45dvh] overflow-y-auto rounded-3xl border border-border/60 bg-card px-4 py-1 shadow-sm">
+        <div className="silk-flat max-h-[45dvh] overflow-y-auto rounded-3xl px-5 py-1 animate-silk-rise">
           <NotificationPrefsCard />
         </div>
       )}
 
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" role="tablist" aria-label="Channel">
+      <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 md:-mx-10 md:px-10" role="tablist" aria-label="Channel">
         {TABS.map((t) => (
           <button
             key={t.value}
@@ -122,8 +119,8 @@ export function NotificationsPage() {
             aria-selected={channel === t.value}
             onClick={() => setChannel(t.value)}
             className={cn(
-              "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition",
-              channel === t.value ? "bg-primary/20 text-foreground ring-1 ring-primary/50" : "bg-muted text-muted-foreground hover:bg-muted/80",
+              "min-h-11 shrink-0 rounded-full px-5 text-[13px] font-normal transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98]",
+              channel === t.value ? "bg-primary/20 text-foreground ring-1 ring-primary/50" : "bg-card text-muted-foreground ring-1 ring-border hover:text-foreground",
             )}
           >
             {t.label}
@@ -132,26 +129,27 @@ export function NotificationsPage() {
       </div>
     </div>
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-8 pt-2">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 pb-10 pt-2 md:px-10">
       {isLoading ? (
-        <div className="flex justify-center py-20"><BrandLoader size="md"/></div>
+        <div className="flex flex-col gap-3" aria-busy>
+          {[0, 1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-3xl bg-muted" />)}
+        </div>
       ) : error ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
-          <AlertCircle className="h-8 w-8 text-destructive/60" />
+          <AlertCircle className="h-7 w-7 text-destructive/60" strokeWidth={1.5} />
           <p className="text-sm text-muted-foreground">{error.message || "Failed to load notifications"}</p>
-          <Button size="sm" variant="outline" className="rounded-full" onClick={() => refetch()}>Try again</Button>
+          <Button size="sm" variant="outline" onClick={() => refetch()}>Try again</Button>
         </div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-20 text-center">
-          <Bell className="h-8 w-8 text-muted-foreground/40" />
-          <p className="text-sm font-medium">No notifications yet</p>
-          <p className="text-xs text-muted-foreground">Order and payment updates will appear here.</p>
+        <div className="flex flex-col items-center gap-2 py-24 text-center animate-silk-rise">
+          <p className="silk-display text-3xl">No notifications yet</p>
+          <p className="text-sm font-normal text-muted-foreground">Order and payment updates will appear here.</p>
         </div>
       ) : (
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-3">
           {items.map((n) => <Row key={n.id} n={n} onRead={(id) => readOne.mutate(id)} />)}
           {hasNextPage && (
-            <Button variant="outline" size="sm" className="mx-auto mt-2 rounded-full" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+            <Button variant="outline" size="sm" className="mx-auto mt-2" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
               {isFetchingNextPage ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Loading…</> : "Load more"}
             </Button>
           )}

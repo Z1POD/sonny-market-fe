@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, Loader2, LogOut, MapPin, Package, Pencil, Plus, Trash2 } from "lucide-react";
+import { PageHeader } from "@/shared/components/layout/PageHeader";
+import { StageBand } from "@/shared/components/StageBand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -26,9 +28,9 @@ import { NotificationPrefsCard } from "./NotificationPrefsCard";
 
 function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-3xl border border-border/60 bg-card shadow-sm p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
+    <section className="silk-flat rounded-[28px] bg-card p-5 md:p-6">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="silk-eyebrow">{title}</h2>
         {action}
       </div>
       {children}
@@ -130,12 +132,12 @@ export function ProfilePage() {
 
   const via = { telegram: "Telegram", otp: "a one-time code", password: "password", admin: "admin" }[user.auth_method as string];
   const field = (k: keyof AddressInput, label: string, props: React.ComponentProps<typeof Input> = {}) => (
-    <label className="block text-xs font-medium text-muted-foreground">
+    <label className="block text-xs font-normal text-muted-foreground">
       {label}
       <Input
         value={form[k]}
         onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))}
-        className="mt-1 h-10 text-sm text-foreground"
+        className="mt-1.5 text-sm text-foreground"
         aria-invalid={!!fieldErrors[k]}
         {...props}
       />
@@ -144,25 +146,29 @@ export function ProfilePage() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-28 pt-4">
-      {/* Identity */}
-      <div className="flex items-center gap-4 rounded-3xl border border-border/60 bg-card shadow-sm p-4">
-        <UserAvatar user={user} className="h-14 w-14 text-lg" />
-        <div className="min-w-0">
-          <h1 className="truncate text-lg font-semibold tracking-tight">{user.display_name}</h1>
-          <p className="truncate text-xs text-muted-foreground">
-            {user.telegram_identity?.telegram_username ? `@${user.telegram_identity.telegram_username} · ` : ""}
-            Member since {formatDate(user.date_joined)}
-          </p>
-          {(via || user.last_active_at) && (
-            <p className="mt-0.5 truncate text-[11px] text-muted-foreground/80">
-              {via ? `Signed in with ${via}` : ""}
-              {via && user.last_active_at ? " · " : ""}
-              {user.last_active_at ? `Active ${formatDate(user.last_active_at)}` : ""}
+    <div className="flex w-full flex-col">
+      <PageHeader title="Profile" backFallback="/marketplace" />
+      <StageBand inner="max-w-2xl" className="pb-2">
+        <div className="flex items-center gap-5 pt-1 animate-silk-rise">
+          <UserAvatar user={user} className="h-24 w-24 text-3xl ring-4 ring-background" />
+          <div className="min-w-0">
+            <p className="silk-eyebrow">Profile</p>
+            <h1 className="silk-display mt-1 truncate text-[36px] leading-[1.05]">{user.display_name}</h1>
+            <p className="mt-1 truncate text-xs text-muted-foreground">
+              {user.telegram_identity?.telegram_username ? `@${user.telegram_identity.telegram_username} · ` : ""}
+              Member since {formatDate(user.date_joined)}
             </p>
-          )}
+            {(via || user.last_active_at) && (
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground/80">
+                {via ? `Signed in with ${via}` : ""}
+                {via && user.last_active_at ? " · " : ""}
+                {user.last_active_at ? `Active ${formatDate(user.last_active_at)}` : ""}
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      </StageBand>
+    <div className="mx-auto flex w-full max-w-2xl animate-silk-rise flex-col gap-6 px-5 pb-32 pt-6 md:px-10">
 
       {/* Details */}
       <Section title="Account details">
@@ -173,16 +179,16 @@ export function ProfilePage() {
             saveMe.mutate({ full_name: fullName.trim(), phone: phone.trim() });
           }}
         >
-          <label className="block text-xs font-medium text-muted-foreground">
+          <label className="block text-xs font-normal text-muted-foreground">
             Full name
-            <Input value={fullName} onChange={(e) => setFullName(e.target.value)} className="mt-1 h-10 text-sm text-foreground" autoComplete="name" />
+            <Input value={fullName} onChange={(e) => setFullName(e.target.value)} className="mt-1.5 text-sm text-foreground" autoComplete="name" />
           </label>
-          <label className="block text-xs font-medium text-muted-foreground">
+          <label className="block text-xs font-normal text-muted-foreground">
             Phone
-            <Input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="+251911223344" className="mt-1 h-10 text-sm text-foreground" autoComplete="tel" />
+            <Input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="+251911223344" className="mt-1.5 text-sm text-foreground" autoComplete="tel" />
           </label>
           {user.email && <p className="text-xs text-muted-foreground">Email: {user.email}</p>}
-          <Button type="submit" size="sm" className="rounded-full" disabled={!detailsDirty || saveMe.isPending}>
+          <Button type="submit" disabled={!detailsDirty || saveMe.isPending}>
             {saveMe.isPending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Check className="mr-1.5 h-3.5 w-3.5" />}
             Save changes
           </Button>
@@ -193,14 +199,14 @@ export function ProfilePage() {
       <Section title="Preferences">
         <label className="flex items-center justify-between gap-4 pb-3 text-sm">
           <span>
-            <span className="font-medium">Currency</span>
+            <span className="font-medium tracking-tight">Currency</span>
             <span className="block text-xs text-muted-foreground">Prices are shown in this currency</span>
           </span>
           <select
             value={user.preferred_currency?.id ?? ""}
             disabled={!currencies || saveMe.isPending}
             onChange={(e) => saveMe.mutate({ preferred_currency_id: e.target.value })}
-            className="h-10 rounded-xl border border-border bg-background px-3 text-sm"
+            className="h-11 rounded-full border border-border bg-background px-4 text-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
             aria-label="Preferred currency"
           >
             {!user.preferred_currency && <option value="">Select…</option>}
@@ -209,14 +215,14 @@ export function ProfilePage() {
             ))}
           </select>
         </label>
-        <div className="flex items-center justify-between gap-4 border-t border-border py-3 text-sm">
+        <div className="flex items-center justify-between gap-4 border-t border-border/70 py-4 text-sm">
           <span>
-            <span className="font-medium">Telegram notifications</span>
+            <span className="font-medium tracking-tight">Telegram notifications</span>
             <span className="block text-xs text-muted-foreground">Also manage these on the Notifications page</span>
           </span>
           <Switch checked={user.notify_telegram} onCheckedChange={(v) => saveMe.mutate({ notify_telegram: v })} aria-label="Telegram notifications" />
         </div>
-        <div className="border-t border-border pt-1">
+        <div className="border-t border-border/70 pt-1">
           <NotificationPrefsCard />
         </div>
       </Section>
@@ -226,7 +232,7 @@ export function ProfilePage() {
         title="Saved addresses"
         action={
           editing === null && (
-            <Button size="sm" variant="outline" className="h-8 rounded-full text-xs" onClick={() => openForm("new")}>
+            <Button size="sm" variant="outline" className="h-9 text-xs" onClick={() => openForm("new")}>
               <Plus className="mr-1 h-3.5 w-3.5" /> Add
             </Button>
           )
@@ -254,11 +260,11 @@ export function ProfilePage() {
             </div>
             {field("postal_code", "Postal code")}
             <div className="flex gap-2 pt-1">
-              <Button type="submit" size="sm" className="rounded-full" disabled={saveAddress.isPending}>
+              <Button type="submit" disabled={saveAddress.isPending}>
                 {saveAddress.isPending && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
                 Save address
               </Button>
-              <Button type="button" size="sm" variant="ghost" className="rounded-full" onClick={() => setEditing(null)}>
+              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
                 Cancel
               </Button>
             </div>
@@ -274,12 +280,12 @@ export function ProfilePage() {
         ) : (
           <ul className="space-y-2">
             {addresses.map((a) => (
-              <li key={a.id} className="flex items-start gap-3 rounded-xl border border-border bg-background p-3">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+              <li key={a.id} className="flex items-start gap-3 rounded-2xl bg-muted/50 p-4">
+                <MapPin strokeWidth={1.5} className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="font-medium">
                     {a.label || "Address"}
-                    {a.is_default && <span className="ml-2 rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-semibold text-gold">Default</span>}
+                    {a.is_default && <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-medium text-primary-ink">Default</span>}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {a.full_name} · {a.phone}
@@ -288,7 +294,7 @@ export function ProfilePage() {
                     {[a.line1, a.line2, a.city, a.state, a.country_code].filter(Boolean).join(", ")}
                   </p>
                   {!a.is_default && (
-                    <button className="mt-1.5 text-xs font-medium text-gold" onClick={() => makeDefault.mutate(a.id)}>
+                    <button className="mt-1.5 text-xs font-medium text-primary-ink" onClick={() => makeDefault.mutate(a.id)}>
                       Make default
                     </button>
                   )}
@@ -318,7 +324,7 @@ export function ProfilePage() {
       <Section
         title="Order history"
         action={
-          <Link to="/orders" className="flex items-center text-xs font-medium text-gold">
+          <Link to="/orders" className="flex items-center text-xs font-medium text-primary-ink">
             View all <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         }
@@ -326,16 +332,16 @@ export function ProfilePage() {
         {!recent?.data.length ? (
           <p className="py-4 text-center text-sm text-muted-foreground">You haven't placed any orders yet.</p>
         ) : (
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-border/70">
             {recent.data.map((o) => (
               <li key={o.id}>
-                <Link to="/order/$orderId" params={{ orderId: o.id }} className="flex items-center gap-3 py-3">
-                  <Package className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <Link to="/order/$orderId" params={{ orderId: o.id }} className="flex min-h-11 items-center gap-3 py-3">
+                  <Package strokeWidth={1.5} className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{o.order_number}</p>
                     <p className="text-xs text-muted-foreground">{ORDER_STATUS_LABEL[o.status]} · {formatDate(o.created_at)}</p>
                   </div>
-                  <span className="text-sm font-semibold">{o.currency_symbol} {o.total}</span>
+                  <span className="tabular text-sm font-medium">{o.currency_symbol} {o.total}</span>
                 </Link>
               </li>
             ))}
@@ -345,11 +351,12 @@ export function ProfilePage() {
 
       {/* Inside the Telegram Mini App the session follows the Telegram account, so there's nothing to sign out of. */}
       {!isTelegram && (
-        <Button variant="outline" className="h-12 rounded-2xl text-destructive" onClick={onSignOut}>
+        <Button variant="outline" size="lg" className="h-14 rounded-full text-destructive" onClick={onSignOut}>
           <LogOut className="mr-2 h-4 w-4" /> Sign out
         </Button>
       )}
       {confirmModal}
+    </div>
     </div>
   );
 }

@@ -8,13 +8,13 @@ import {
   Package,
 } from "lucide-react";
 import { appToast as toast } from "@/lib/toaster";
+import { InkCta } from "@/shared/components/InkCta";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { orderDetailQuery, orderKeys } from "../queries";
 import { ordersApi } from "../api";
 import type { OrderDetail } from "../api";
 import { useConfirm } from "@/shared/components/ConfirmModal";
-import { BrandLoader } from "@/components/ui/loader";
 
 import { PaymentSheet } from "@/features/payment/components/PaymentSheet";
 import { EscrowPanel } from "@/features/escrow/EscrowPanel";
@@ -24,22 +24,22 @@ import { ORDER_STATUS_LABEL } from "../api";
 
 const STATUS_LABELS: Record<string, string> = ORDER_STATUS_LABEL;
 
-function statusColor(status: string) {
+function statusDot(status: string) {
   switch (status) {
-    case "paid_verifying":
-    case "sent_to_printer":
-    case "in_production":
-    case "in_transit":
-    case "handed_over": return "text-emerald";
     case "completed":
-    case "delivered": return "text-blue-300";
+    case "delivered": return "bg-emerald";
     case "cancelled":
     case "expired":
     case "payment_failed":
     case "refunded":
-    case "disputed": return "text-destructive";
-    case "pending_payment": return "text-muted-foreground";
-    default: return "text-primary-ink";
+    case "disputed": return "bg-destructive";
+    case "pending_payment": return "bg-primary";
+    case "paid_verifying":
+    case "sent_to_printer":
+    case "in_production":
+    case "in_transit":
+    case "handed_over": return "bg-primary animate-pulse";
+    default: return "bg-muted-foreground/50";
   }
 }
 
@@ -59,32 +59,21 @@ function TimelineStep({
   last?: boolean;
 }) {
   return (
-    <div className="flex items-start gap-3">
-      <div className="flex flex-col items-center">
+    <div className="flex items-start gap-4">
+      <div className="flex flex-col items-center self-stretch">
         <div
-          className={`flex h-6 w-6 items-center justify-center rounded-full border-2 transition ${
-            done
-              ? "border-green-500 bg-green-500"
-              : active
-              ? "border-primary bg-primary/10"
-              : "border-border bg-transparent"
+          className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+            done ? "bg-emerald" : active ? "bg-primary animate-pulse" : "bg-border"
           }`}
-        >
-          {done && <CheckCircle2 className="h-3 w-3 text-white" />}
-          {active && !done && <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />}
-        </div>
-        {!last && (
-          <div
-            className={`mt-1 w-0.5 flex-1 min-h-6 ${done ? "bg-green-500/40" : "bg-border"}`}
-          />
-        )}
+        />
+        {!last && <div className={`mt-1 min-h-8 w-px flex-1 ${done ? "bg-emerald/40" : "bg-border"}`} />}
       </div>
-      <div className="pb-5">
-        <p className={`text-sm font-medium ${done || active ? "" : "text-muted-foreground"}`}>
+      <div className="pb-6">
+        <p className={`text-sm ${done || active ? "font-medium text-foreground" : "font-normal text-muted-foreground"}`}>
           {label}
         </p>
         {date && (
-          <p className="text-xs text-muted-foreground">
+          <p className="mt-0.5 text-xs font-normal text-muted-foreground tabular">
             {new Date(date).toLocaleString("en-US", {
               month: "short",
               day: "numeric",
@@ -142,7 +131,7 @@ export function OrderDetailSheet({
       <Sheet open={!!orderId} onOpenChange={(open) => !open && onClose()}>
         <SheetContent
           side="bottom"
-          className="inset-x-0 bottom-0 top-auto flex h-auto max-h-[92dvh] w-full flex-col gap-0 overflow-hidden rounded-t-3xl border-t border-border/60 bg-background p-0 shadow-2xl [&>button]:hidden sm:max-w-none"
+          className="inset-x-0 bottom-0 top-auto flex h-auto max-h-[92dvh] w-full flex-col gap-0 overflow-hidden rounded-t-[36px] border-t border-border bg-background p-0 [&>button]:hidden sm:max-w-none"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>
@@ -159,25 +148,27 @@ export function OrderDetailSheet({
           </div>
 
           {/* Visible title bar */}
-          <div className="flex shrink-0 items-center justify-between px-5 pb-3">
+          <div className="flex shrink-0 items-center justify-between px-5 pb-4">
             <div>
-              <p className="text-xs text-muted-foreground">Order</p>
-              <p className="font-semibold">{order?.order_number ?? "—"}</p>
+              <p className="silk-eyebrow">Order</p>
+              <p className="mt-1 text-base font-medium tracking-tight tabular">{order?.order_number ?? "—"}</p>
             </div>
 
             <button
               onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-muted/80"
+              aria-label="Close"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-all duration-300 ease-[var(--ease-silk)] hover:bg-muted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
             >
-              <X className="h-4 w-4" />
+              <X strokeWidth={1.5} className="h-5 w-5" />
             </button>
           </div>
 
           {/* Scrollable body */}
           <div className="flex-1 overflow-y-auto px-5 pb-8 no-scrollbar">
             {isLoading || !order ? (
-              <div className="flex items-center justify-center py-20">
-                <BrandLoader size="md"/>
+              <div className="space-y-6 pt-2">
+                <div className="h-12 animate-pulse rounded-2xl bg-muted" />
+                <div className="h-32 animate-pulse rounded-2xl bg-muted" />
               </div>
             ) : (
               <OrderDetailContent
@@ -230,18 +221,19 @@ function OrderDetailContent({
   const activeStepIdx = orderSteps.length - 1;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-10">
       {/* Status banner */}
-      <div className="flex items-center justify-between rounded-3xl border border-border/60 bg-card shadow-sm px-4 py-3">
+      <div className="flex items-end justify-between">
         <div>
-          <p className="text-xs text-muted-foreground">Status</p>
-          <p className={`text-sm font-semibold ${statusColor(order.status)}`}>
+          <p className="silk-eyebrow">Status</p>
+          <p className="mt-2 flex items-center gap-2 text-base font-medium tracking-tight">
+            <span className={`h-2 w-2 rounded-full ${statusDot(order.status)}`} aria-hidden />
             {STATUS_LABELS[order.status] ?? order.status}
           </p>
         </div>
         <div className="text-right">
-          <p className="text-xs text-muted-foreground">Total</p>
-          <p className="text-sm font-semibold">
+          <p className="silk-eyebrow">Total</p>
+          <p className="mt-2 text-base font-medium tabular tracking-tight">
             {sym}{order.pricing.total}
           </p>
         </div>
@@ -250,15 +242,13 @@ function OrderDetailContent({
       {/* Payment — same panel as checkout's payment step */}
       {needsPayment && (
         <div className="space-y-3">
-          <div className="flex items-start gap-2 rounded-2xl border border-amber-500/20 bg-amber-500/5 px-4 py-3">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" />
+          <div className="flex items-start gap-2 rounded-2xl bg-primary/10 px-4 py-3">
+            <AlertCircle strokeWidth={1.5} className="mt-0.5 h-[18px] w-[18px] shrink-0 text-primary-ink" />
             <p className="text-sm font-medium text-primary-ink">
               {order.status === "payment_failed" ? "Payment failed — try again" : "Payment required"}
             </p>
           </div>
-          <Button className="h-12 w-full rounded-2xl bg-gold text-sm font-semibold text-gold-foreground" onClick={() => setPayOpen(true)}>
-            Pay {sym}{order.pricing.total}
-          </Button>
+          <InkCta onClick={() => setPayOpen(true)}>Pay {sym}{order.pricing.total}</InkCta>
           <PaymentSheet
             open={payOpen}
             onOpenChange={setPayOpen}
@@ -271,7 +261,7 @@ function OrderDetailContent({
       )}
 
       {settling && (
-        <div className="flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3">
+        <div className="flex items-center gap-3 rounded-2xl bg-primary/5 px-4 py-3">
           <Loader2 className="h-4 w-4 animate-spin text-primary-ink" />
           <p className="text-sm">Confirming your payment — this updates automatically.</p>
         </div>
@@ -280,15 +270,15 @@ function OrderDetailContent({
       {showEscrow && <EscrowPanel orderId={order.id} money={(v) => `${sym}${v}`} />}
 
       {/* Section tabs */}
-      <div className="flex gap-1">
+      <div className="flex gap-6 border-b border-border">
         {(["items", "shipping", "timeline"] as const).map((s) => (
           <button
             key={s}
             onClick={() => setSection(s)}
-            className={`flex-1 rounded-full py-1.5 text-xs font-medium capitalize transition ${
+            className={`-mb-px min-h-[44px] border-b px-0.5 text-sm capitalize transition-all duration-300 ease-[var(--ease-silk)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
               section === s
-                ? "bg-foreground text-background"
-                : "bg-muted text-muted-foreground hover:bg-muted/70"
+                ? "border-primary font-medium text-foreground"
+                : "border-transparent font-normal text-muted-foreground hover:text-foreground"
             }`}
           >
             {s}
@@ -298,50 +288,50 @@ function OrderDetailContent({
 
       {/* Items */}
       {section === "items" && (
-        <div className="space-y-3">
+        <div className="space-y-10 animate-silk-rise">
+          <div>
           {order.items.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center gap-3 rounded-3xl border border-border/60 bg-card shadow-sm p-3"
-            >
-              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted">
+            <div key={item.id} className="flex items-center gap-4 border-b border-border py-4">
+              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-muted">
                 {item.mockup_url ? (
                   <img src={item.mockup_url} alt={item.product_name} className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
-                    <Package className="h-5 w-5 text-muted-foreground/30" />
+                    <Package strokeWidth={1.5} className="h-5 w-5 text-muted-foreground/40" />
                   </div>
                 )}
               </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium">{item.product_name}</p>
-                <p className="text-xs text-muted-foreground">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium tracking-tight">{item.product_name}</p>
+                <p className="mt-0.5 text-xs font-normal text-muted-foreground">
                   {item.size} · {item.color_name} · ×{item.quantity}
                 </p>
-                <p className="mt-1 text-sm font-semibold">
-                  {sym}{item.subtotal}
-                </p>
               </div>
+              <p className="text-sm font-medium tabular">{sym}{item.subtotal}</p>
             </div>
           ))}
+          </div>
 
           {/* Pricing summary */}
-          <div className="rounded-3xl border border-border/60 bg-card shadow-sm p-4 space-y-2">
+          <div className="space-y-3">
             {[
               { label: "Subtotal", value: `${sym}${order.pricing.subtotal}` },
-              { label: "Shipping", value: `${sym}${order.pricing.shipping_cost}` },
+              {
+                label: "Shipping",
+                value: `${sym}${order.pricing.shipping_cost}`,
+              },
               ...(parseFloat(order.pricing.discount) > 0
                 ? [{ label: "Discount", value: `-${sym}${order.pricing.discount}` }]
                 : []),
             ].map(({ label, value }) => (
-              <div key={label} className="flex justify-between text-sm">
+              <div key={label} className="flex justify-between text-sm font-normal">
                 <span className="text-muted-foreground">{label}</span>
-                <span>{value}</span>
+                <span className="tabular">{value}</span>
               </div>
             ))}
-            <div className="border-t border-border pt-2 flex justify-between text-sm font-semibold">
+            <div className="flex justify-between border-t border-border pt-4 text-base font-semibold">
               <span>Total</span>
-              <span>{sym}{order.pricing.total}</span>
+              <span className="tabular">{sym}{order.pricing.total}</span>
             </div>
           </div>
         </div>
@@ -349,18 +339,18 @@ function OrderDetailContent({
 
       {/* Shipping */}
       {section === "shipping" && (
-        <div className="space-y-3">
-          <div className="rounded-3xl border border-border/60 bg-card shadow-sm p-4 space-y-3">
+        <div className="space-y-10 animate-silk-rise">
+          <div className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-medium">
               {order.shipping.delivery_type === "pickup" ? (
-                <><MapPin className="h-4 w-4 text-primary-ink" />Pickup</>
+                <><MapPin strokeWidth={1.5} className="h-[18px] w-[18px] text-primary-ink" />Pickup</>
               ) : (
-                <><Truck className="h-4 w-4 text-primary-ink" />Delivery</>
+                <><Truck strokeWidth={1.5} className="h-[18px] w-[18px] text-primary-ink" />Delivery</>
               )}
             </div>
 
             {order.shipping.address && (
-              <div className="text-sm text-muted-foreground space-y-0.5">
+              <div className="text-sm font-normal text-muted-foreground space-y-1">
                 <p className="font-medium text-foreground">{order.shipping.address.full_name}</p>
                 <p>{order.shipping.address.street}</p>
                 <p>{order.shipping.address.city_name}, {order.shipping.address.country_name}</p>
@@ -369,7 +359,7 @@ function OrderDetailContent({
             )}
 
             {order.shipping.pickup_location && (
-              <div className="text-sm text-muted-foreground space-y-0.5">
+              <div className="text-sm font-normal text-muted-foreground space-y-1">
                 <p className="font-medium text-foreground">{order.shipping.pickup_location.name}</p>
                 <p>{order.shipping.pickup_location.address}</p>
                 {order.shipping.pickup_location.landmark && (
@@ -388,8 +378,8 @@ function OrderDetailContent({
           </div>
 
           {order.customer_note && (
-            <div className="rounded-3xl border border-border/60 bg-card shadow-sm p-4">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Your note</p>
+            <div>
+              <p className="silk-eyebrow mb-2">Your note</p>
               <p className="text-sm">{order.customer_note}</p>
             </div>
           )}
@@ -398,7 +388,7 @@ function OrderDetailContent({
 
       {/* Timeline */}
       {section === "timeline" && (
-        <div className="rounded-3xl border border-border/60 bg-card shadow-sm p-4">
+        <div className="animate-silk-rise pt-2">
           {orderSteps.map((step, i) => (
             <TimelineStep
               key={step.key}
@@ -417,7 +407,7 @@ function OrderDetailContent({
         {order.can_cancel && (
           <Button
             variant="destructive"
-            className="flex-1 text-sm"
+            className="flex-1 rounded-full text-sm"
             disabled={cancelPending}
             onClick={onCancel}
           >

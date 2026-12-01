@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { Toaster } from "@/components/ui/sonner";
 
-import { useTelegram } from "@/shared/hooks/use-telegram";
+import { useTelegram, useTelegramBackButton } from "@/shared/hooks/use-telegram";
 import { useTelegramLaunch } from "@/features/auth/hooks/useTelegramLaunch";
 import { OverlayRoot } from "@/shared/components/overlay/OverlayRoot";
 import { NotFoundPage } from "@/shared/components/NotFoundPage";
@@ -91,6 +91,9 @@ export const Route = createRootRouteWithContext<{
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" },
       { rel: "preconnect", href: "https://telegram.org" },
       { rel: "canonical", href: APP_URL },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
@@ -152,6 +155,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   useTelegram();
+  useTelegramBackButton();
   useTelegramLaunch();
 
   return (
@@ -159,7 +163,7 @@ function RootComponent() {
       <RouteProgressBar />
       <Outlet />
       <OverlayRoot />
-      <Toaster position="bottom-center" theme="system" offset="52px" />
+      <Toaster position="bottom-center" offset="52px" />
     </QueryClientProvider>
   );
 }

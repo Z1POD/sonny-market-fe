@@ -45,6 +45,8 @@ export interface SplashProgress {
 
 interface SplashLayoutProps {
   title: string;
+  /** Render the title as the centred tracked wordmark (splash). */
+  brand?: boolean;
   subtitle: string;
   ariaLabel: string;
   progress?: SplashProgress;
@@ -52,10 +54,10 @@ interface SplashLayoutProps {
   children: React.ReactNode;
 }
 
-export function SplashLayout({ title, subtitle, ariaLabel, progress, children }: SplashLayoutProps) {
+export function SplashLayout({ title, brand, subtitle, ariaLabel, progress, children }: SplashLayoutProps) {
   return (
     <div
-      className="fixed inset-0 z-[100] bg-[#e9e9e9] text-[#111]"
+      className="fixed inset-0 z-[100] bg-background text-foreground"
       role="status"
       aria-label={ariaLabel}
     >
@@ -74,13 +76,13 @@ export function SplashLayout({ title, subtitle, ariaLabel, progress, children }:
                       col.motion
                     )}
                   >
-                    <div className="h-full w-full shrink-0 overflow-hidden rounded-[28px] bg-white/60">
+                    <div className="h-full w-full shrink-0 overflow-hidden rounded-3xl bg-muted">
                       <img
                         src={col.src}
                         alt=""
                         decoding="async"
                         draggable={false}
-                        className="h-full w-full object-cover mix-blend-multiply"
+                        className="h-full w-full object-cover opacity-90 saturate-[0.85]"
                         style={{
                           transform: `scale(1.15)`,
                         }}
@@ -97,18 +99,19 @@ export function SplashLayout({ title, subtitle, ariaLabel, progress, children }:
         <motion.section
           initial={{ y: 48, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{
-            type: "spring",
-            stiffness: 260,
-            damping: 30,
-            delay: 0.1,
-          }}
-          className="relative z-10 -mt-9 rounded-t-[2.25rem] bg-white px-6 pt-10 pb-[max(env(safe-area-inset-bottom),1.5rem)] text-center shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.18)] md:px-10 lg:mx-auto lg:w-full lg:max-w-5xl lg:rounded-[2.25rem]"
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+          className="relative z-10 -mt-9 rounded-t-[36px] border border-b-0 border-border bg-card px-6 pt-10 pb-[max(env(safe-area-inset-bottom),var(--tg-safe-area-bottom,0px),1.5rem)] text-center shadow-[var(--shadow-silk-lg)] md:px-10 lg:mx-auto lg:w-full lg:max-w-5xl lg:rounded-[36px]"
         >
-          <h1 className="text-balance text-[32px] font-semibold leading-[1.14] tracking-tight">
+          <h1
+            className={
+              brand
+                ? "text-center text-[26px] font-medium uppercase tracking-[0.3em] pl-[0.3em] sm:text-[30px]"
+                : "silk-display text-balance text-[38px] leading-[1.08] sm:text-[44px]"
+            }
+          >
             {title}
           </h1>
-          <p className="mx-auto mt-3 max-w-[20rem] text-balance text-[17px] font-light leading-snug text-neutral-500">
+          <p className="mx-auto mt-3 max-w-[20rem] text-balance text-[15px] font-normal leading-relaxed text-muted-foreground">
             {subtitle}
           </p>
 
@@ -128,16 +131,16 @@ export function SplashLayout({ title, subtitle, ariaLabel, progress, children }:
                 return (
                   <span
                     key={i}
-                    className="relative h-[3px] w-12 overflow-hidden rounded-full bg-black/15"
+                    className="relative h-[3px] w-12 overflow-hidden rounded-full bg-primary/15"
                   >
                     <span
                       className={cn(
-                        "absolute inset-0 origin-left rounded-full bg-black transition-transform duration-500 ease-out",
+                        "absolute inset-0 origin-left rounded-full bg-primary transition-transform duration-500 ease-[var(--ease-silk)]",
                         done ? "scale-x-100" : "scale-x-0"
                       )}
                     />
                     {active && (
-                      <span className="splash-sweep absolute inset-y-0 left-0 w-2/5 rounded-full bg-black/60" />
+                      <span className="splash-sweep absolute inset-y-0 left-0 w-2/5 rounded-full bg-primary/60" />
                     )}
                   </span>
                 );
@@ -152,7 +155,7 @@ export function SplashLayout({ title, subtitle, ariaLabel, progress, children }:
   );
 }
 
-/** The black pill used by both screens. */
+/** The champagne pill used by both screens. */
 export const pillClass =
-  "flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#111] text-base font-medium text-white transition-transform active:scale-[0.98] disabled:cursor-default";
-export const ghostClass = "mt-2 flex h-11 w-full items-center justify-center text-sm font-medium text-neutral-600";
+  "flex h-14 w-full items-center justify-center gap-2 rounded-full bg-foreground text-[15px] font-semibold text-background hover:bg-foreground/90 transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 disabled:cursor-default";
+export const ghostClass = "mt-2 flex h-11 w-full items-center justify-center text-sm font-normal text-muted-foreground transition-colors hover:text-foreground";

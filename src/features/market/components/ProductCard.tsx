@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Palette, Plus } from "lucide-react";
+import { ArrowUpRight, Loader2, Palette, Plus, Star } from "lucide-react";
 import { appToast as toast } from "@/lib/toaster";
 import { haptics } from "@/shared/lib/haptics";
 import { useCart } from "../store";
@@ -13,6 +13,7 @@ import { productQuery } from "../queries";
 import { OUT_OF_STOCK_MESSAGE } from "../stock";
 import type { ProductListItem } from "../types";
 import { formatPrice } from "@/lib/format";
+import { ambientOf, stageGradient } from "../lib/ambient";
 import { getStockBadge } from "../stock";
 
 // Identifies the parent page so the card can adapt its radius/layout.
@@ -43,7 +44,7 @@ function BlankAttributes({ product }: { product: ProductListItem }) {
   const { colors, sizes } = useBlankOptions(product.slug, { colors: product.blank_colors ?? [], sizes: product.blank_sizes ?? [] });
   if (colors.length === 0 && sizes.length === 0) return null;
   return (
-    <div className="space-y-1 text-[11px] text-muted-foreground">
+    <div className="space-y-1.5 text-[11px] text-muted-foreground">
       {colors.length > 0 && (
         <div className="flex items-center gap-1" aria-label={`${colors.length} colors`}>
           {colors.slice(0, 5).map((c) => (
@@ -103,55 +104,52 @@ export function ProductCard({ product, size = "default", page }: Props) {
     }
   }
 
-  // Determine layout size constraints
-  const sizeClass =
-    size === "tall"
-      ? "row-span-2 min-h-[480px]"
-      : size === "wide"
-        ? "col-span-2 min-h-[280px]"
-        : "min-h-[260px]";
+  // Layout sizes are kept for API compatibility; the grid keeps every card the same calm ratio.
+  void size;
+  void page;
 
-  // Dynamically resolve border radius classes based on the page context
-  const radiusClass = (() => {
-    switch (page) {
-      case "catalog":
-        return "md:rounded-3xl";
-      case "landing":
-        return "rounded-2xl md:rounded-3xl";
-      default:
-        return "rounded-3xl";
-    }
-  })();
+  const badgePill =
+    "w-fit rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] backdrop-blur-md";
+  // Softly tinted tile (champagne at low chroma over the muted surface) so any mockup background sits calmly.
+  const tile = "relative block aspect-[4/5] overflow-hidden rounded-3xl";
+  const tileStyle = { background: stageGradient(ambientOf(product)) };
+  const imgWrap =
+    "absolute inset-0 flex items-center justify-center p-3 transition-transform duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.04]";
+  const hasRating = (product.rating ?? 0) > 0;
+
+  const photo = image ? (
+    <img src={image} alt={product.title} loading="lazy" className="relative h-full w-full object-contain drop-shadow-[0_14px_14px_rgba(0,0,0,0.14)]" />
+  ) : (
+    <div className="grid h-full w-full place-items-center px-4 text-center text-sm text-muted-foreground">{product.title}</div>
+  );
 
   // Blank products have no detail page: the card itself is the entry point and the
   // CTA opens the blank straight in the 3D studio.
   if (product.kind === "blank") {
     return (
-      <div
-        className={`group relative flex flex-col overflow-hidden border border-border bg-surface transition-all duration-500 hover:border-gold ${radiusClass} ${sizeClass}`}
-      >
-        <Link to="/studio" search={{ blank: product.slug }} className="relative flex-1 overflow-hidden" aria-label={`Customize ${product.title}`}>
-          <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.04]">
-            {image ? (
-              <img src={image} alt={product.title} loading="lazy" className="h-full w-full object-cover" />
-            ) : (
-              <div className="grid h-full w-full place-items-center bg-muted text-sm text-muted-foreground">{product.title}</div>
-            )}
-          </div>
+      <div className="group flex flex-col">
+        <Link to="/studio" search={{ blank: product.slug }} className={tile} style={tileStyle} aria-label={`Customize ${product.title}`}>
+          <div className={imgWrap}>{photo}</div>
+          <span className="absolute bottom-3 right-3 grid h-11 w-11 place-items-center rounded-full bg-foreground text-background transition-all duration-300 ease-[var(--ease-silk)] group-active:scale-95" aria-hidden>
+            <Palette className="h-[18px] w-[18px]" strokeWidth={1.5} />
+          </span>
         </Link>
-        <div className="relative z-10 flex flex-col gap-2 border-t border-border bg-background/20 px-3 py-3 backdrop-blur-md md:px-5 md:py-4">
+        <div className="mt-3 flex min-w-0 flex-col gap-2 px-1">
           <div className="min-w-0">
-            <p className="truncate text-[11px] uppercase tracking-[0.18em] text-muted-foreground">{product.store.name}</p>
-            <h3 className="mt-0.5 truncate text-sm font-semibold tracking-tight md:text-base">{product.title}</h3>
+            <h3 className="truncate text-sm font-medium tracking-tight">{product.title}</h3>
+            <p className="mt-0.5 truncate text-xs font-normal text-muted-foreground">Customize in studio</p>
           </div>
           <BlankAttributes product={product} />
-          <Link
-            to="/studio"
-            search={{ blank: product.slug }}
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gold text-sm font-semibold text-gold-foreground transition-transform active:scale-[0.98]"
-          >
-            <Palette className="h-4 w-4" /> Customize
-          </Link>
+          <div className="flex items-center justify-between gap-2">
+            <p className="tabular text-sm font-medium">{formatPrice(product.retail_price, product.currency)}</p>
+            <Link
+              to="/studio"
+              search={{ blank: product.slug }}
+              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-card px-4 text-xs font-medium ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] hover:bg-primary/15 hover:ring-primary/40 active:scale-[0.98]"
+            >
+              Customize <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -161,67 +159,51 @@ export function ProductCard({ product, size = "default", page }: Props) {
     <Link
       to="/product/$slug"
       params={{ slug: product.slug }}
-      className={`group relative flex flex-col overflow-hidden border border-border bg-surface transition-all duration-500 hover:border-gold hover:apple-shadow ${radiusClass} ${sizeClass}`}
+      className="group flex flex-col rounded-3xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
     >
-      <div className="relative flex-1 overflow-hidden">
-        <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.04]">
-          {image ? (
-            <img
-              src={image}
-              alt={product.title}
-              loading="lazy"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="grid h-full w-full place-items-center bg-muted text-sm text-muted-foreground">
-              {product.title}
-            </div>
-          )}
-        </div>
-        <div className="absolute right-3 top-3 flex flex-col items-end gap-2">
-          {product.is_limited_edition && (
-            <LimitedBadge editionSize={product.edition_size} />
-          )}
-        </div>
-        <div className="absolute right-3 bottom-3 flex flex-col gap-2">
+      <div className={tile} style={tileStyle}>
+        <div className={imgWrap}>{photo}</div>
+        <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
+          {product.is_limited_edition && <LimitedBadge editionSize={product.edition_size} />}
           {stockBadge && (
             <span
               title={stockBadge.kind === "out" ? "This item is currently out of stock." : undefined}
               className={
-                "rounded-full px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] " +
+                badgePill +
+                " " +
                 (stockBadge.kind === "out"
-                  ? "bg-red-600 text-white"
+                  ? "bg-background/80 text-muted-foreground"
                   : stockBadge.kind === "limited"
-                    ? "border border-gold bg-background/20 text-gold backdrop-blur-md"
-                    : "bg-foreground text-background")
+                    ? "bg-background/70 text-primary-ink"
+                    : "bg-background/70 text-foreground")
               }
             >
               {stockBadge.label}
             </span>
           )}
         </div>
-      </div>
-      <div className="relative z-10 flex items-end justify-between gap-3 border-t border-border bg-background/20 px-3 py-3 backdrop-blur-md md:px-5 md:py-4">
-        <div className="min-w-0 hidden md:block">
-          <p className="truncate text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-            {product.store.name}
-          </p>
-          <h3 className="mt-0.5 truncate text-base font-semibold tracking-tight">{product.title}</h3>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <p className="text-sm font-semibold tabular-nums">
-            {formatPrice(product.retail_price, product.currency)}
-          </p>
-        </div>
         <button
           type="button"
           onClick={quickAdd}
           disabled={adding || soldOut}
           aria-label={`Add ${product.title} to bag`}
-          className="grid shrink-0 place-items-center rounded text-foreground shadow-sm transition-transform hover:bg-gold hover:apple-shadow active:scale-90 disabled:opacity-40"
+          className="absolute bottom-3 right-3 grid h-11 w-11 place-items-center rounded-full bg-foreground text-background transition-all duration-300 ease-[var(--ease-silk)] active:scale-95 disabled:opacity-40"
         >
-          {adding ? <Loader2 className="h-6 w-6 animate-spin" /> : <Plus className="h-6 w-6" />}
+          {adding ? <Loader2 className="h-[18px] w-[18px] animate-spin" strokeWidth={1.5} /> : <Plus className="h-[18px] w-[18px]" strokeWidth={1.5} />}
         </button>
+      </div>
+      <div className="mt-3 min-w-0 px-1">
+        <h3 className="truncate text-sm font-medium tracking-tight">{product.title}</h3>
+        <p className="mt-0.5 truncate text-xs font-normal text-muted-foreground">{product.store.name}</p>
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          <p className="tabular text-sm font-medium">{formatPrice(product.retail_price, product.currency)}</p>
+          {hasRating && (
+            <span className="tabular inline-flex items-center gap-0.5 text-[11px] text-muted-foreground" aria-label={`Rated ${product.rating.toFixed(1)}`}>
+              <Star className="h-3 w-3 fill-primary text-primary" strokeWidth={1.5} />
+              {product.rating.toFixed(1)}
+            </span>
+          )}
+        </div>
       </div>
     </Link>
   );

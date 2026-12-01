@@ -36,15 +36,15 @@ export function PaymentSheet({ open, onOpenChange, orderId, orderNumber, amountL
     <Sheet open={open} onOpenChange={(o) => { if (!busy) onOpenChange(o); }}>
       <SheetContent
         side="bottom"
-        className="max-h-[92dvh] overflow-y-auto rounded-t-3xl px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6"
+        className="max-h-[92dvh] overflow-y-auto rounded-t-[36px] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6"
         onInteractOutside={guard}
         onPointerDownOutside={guard}
         onEscapeKeyDown={guard}
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        <SheetHeader className="mb-4">
-          <SheetTitle>Pay for order {orderNumber}</SheetTitle>
-          <SheetDescription>Choose how you'd like to pay and submit your proof of payment.</SheetDescription>
+        <SheetHeader className="mb-6">
+          <SheetTitle className="silk-display text-[30px] font-normal leading-tight tracking-tight">Pay for order {orderNumber}</SheetTitle>
+          <SheetDescription className="text-sm font-normal text-muted-foreground">Choose how you'd like to pay and submit your proof of payment.</SheetDescription>
         </SheetHeader>
         <PaymentPanel
           orderId={orderId}

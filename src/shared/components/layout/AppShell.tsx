@@ -1,15 +1,10 @@
 "use client";
-import { useCallback, useEffect, useRef } from "react";
-import { isPaymentBlocked } from "@/features/payment/blockStore";
-import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useCheckoutStore } from "@/features/checkout/store";
 import type { ReactNode } from "react";
 import { useTelegram } from "@/shared/hooks/use-telegram";
 import { cn } from "@/lib/utils";
-import { safeBack } from "@/shared/lib/navigation";
-import { useSwipeNavigation } from "@/shared/hooks/use-swipe-navigation";
-import { useCart } from "@/features/market/store";
-import { useSearchSheet } from "@/features/market/searchStore";
 import { Header } from "./Header";
 import { BottomNav } from "./BottomNav";
 import { CartDrawer } from "@/features/market/components/CartDrawer";
@@ -18,7 +13,6 @@ import { useTheme, applyThemeClass } from "@/shared/stores/theme-store";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
-  const router = useRouter();
   const isStudio = location.pathname.startsWith("/studio");
   const isProductDetail = location.pathname.startsWith("/product/") || location.pathname.startsWith("/p/");
   const isCheckoutPage = location.pathname.startsWith("/checkout");
@@ -43,11 +37,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [location.pathname, resetCheckout]);
 
   const {
-    tg,
     isTelegram,
     isFullscreen,
-    safeAreaInset,
-    contentSafeAreaInset,
     disableVerticalSwipes,
     enableVerticalSwipes,
   } = useTelegram();
@@ -63,73 +54,25 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => enableVerticalSwipes();
   }, [isTelegram, isStudio, disableVerticalSwipes, enableVerticalSwipes]);
 
-  const handleBack = useCallback(() => {
-    if (isPaymentBlocked()) return; // a payment request is in flight
-    // Back closes an open drawer / search sheet before it leaves the page.
-    if (useCart.getState().drawerOpen) { useCart.setState({ drawerOpen: false }); return; }
-    if (useSearchSheet.getState().open) { useSearchSheet.getState().setOpen(false); return; }
-    // The studio asks before discarding unsaved work.
-    if (isStudio) window.dispatchEvent(new Event("studio:request-back"));
-    else if (isCheckoutPage) window.dispatchEvent(new Event("checkout:request-back"));
-    else safeBack(router, isOrderPage ? "/orders" : isNotificationsPage ? "/profile" : "/marketplace"); // fallback: opened from a notification / deep link
-  }, [router, isStudio, isCheckoutPage, isOrderPage, isNotificationsPage]);
-
-  useSwipeNavigation({
-    enabled: !isStudio,
-    tabs: ["/marketplace", "/profile"],
-    pathname: location.pathname,
-    go: (to) => void navigate({ to }),
-    back: handleBack,
-  });
-
-  useEffect(() => {
-    if (!tg?.BackButton) return;
-
-    const canGoBack = router.history.canGoBack();
-    // These pages drop their own back arrow inside Telegram, so Telegram's Back button must always be there.
-    const ownsBack = isStudio || isCheckoutPage || isOrderPage || isNotificationsPage;
-
-    if (isTelegram && (canGoBack || ownsBack)) {
-      tg.BackButton.show();
-      tg.BackButton.onClick(handleBack);
-    } else {
-      tg.BackButton.hide();
-    }
-
-    return () => tg.BackButton.offClick(handleBack);
-  }, [tg, isTelegram, isStudio, isCheckoutPage, isOrderPage, isNotificationsPage, handleBack, router, location.pathname]);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    const top = isFullscreen
-      ? (safeAreaInset?.top ?? 0) + (contentSafeAreaInset?.top ?? 0)
-      : 0;
-    const bottom = isFullscreen ? (safeAreaInset?.bottom ?? 0) : 0;
-
-    root.style.setProperty("--tg-safe-area-top", `${top}px`);
-    root.style.setProperty("--tg-safe-area-bottom", `${bottom}px`);
-  }, [isFullscreen, safeAreaInset, contentSafeAreaInset]);
-
-  // Product and storefront pages start at the very top (their hero / banner sits under the Telegram header).
-  const applySafeAreaTop = isTelegram && isFullscreen && !isStudio && !isProductDetail && !isStorePage;
+  // Only the marketplace home relies on the shell for the Telegram top inset (its hero pulls itself back up with a
+  // negative margin so the stage runs under Telegram's header). Every other mobile page draws a PageHeader (or its own
+  // floating controls) that applies var(--tg-safe-area-top) itself, so padding here as well would double it.
+  const isHome = location.pathname.replace(/\/+$/, "") === "/marketplace";
+  const applySafeAreaTop = isTelegram && isFullscreen && isHome;
 
   return (
     <div
       className={cn(
-        "flex min-h-dvh flex-col bg-background",
+        "flex min-h-dvh flex-col bg-background font-normal text-foreground selection:bg-primary/20",
         applySafeAreaTop && "pt-[var(--tg-safe-area-top)] md:pt-0"
       )}
     >
-      {/* The studio is full-screen and draws its own top bar (back / theme / save). */}
-      {!isStudio && (
-        <div className={cn((isCheckoutPage || isOrderPage || isNotificationsPage) && "hidden md:block")}>
-          <Header variant={isMinimal ? "minimal" : "full"} />
-        </div>
-      )}
+      {/* Mobile: the global Header is only the marketplace home bar (inner pages draw a PageHeader). md+: full bar everywhere but the studio. */}
+      {!isStudio && <Header />}
 
       <main className="flex-1">{children}</main>
 
-      {!isMinimal && <BottomNav />}
+      {!isMinimal && !isHome && <BottomNav />}
 
       <SearchSheet />
       <CartDrawer />

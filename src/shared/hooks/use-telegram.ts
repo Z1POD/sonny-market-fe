@@ -2,7 +2,12 @@
 
 
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useRouterState } from "@tanstack/react-router";
+import { isPaymentBlocked } from "@/features/payment/blockStore";
+import { useCart } from "@/features/market/store";
+import { useSearchSheet } from "@/features/market/searchStore";
+import { safeBack } from "@/shared/lib/navigation";
 
 // Types for Telegram WebApp
 
@@ -142,6 +147,20 @@ function hasTelegramLaunchSignal(): boolean {
     window.location.search.includes("tgWebApp")
   );
 }
+/**
+ * Writes --tg-safe-area-top/bottom on <html>. In Telegram fullscreen the top inset is the system safe area plus
+ * Telegram's own header (content safe area); otherwise 0. Called from the event handlers so it is always fresh.
+ */
+function applySafeAreaVars(tg: TelegramWebApp) {
+  if (typeof document === "undefined") return;
+  const fs = !!tg.isFullscreen;
+  const top = fs ? (tg.safeAreaInset?.top ?? 0) + (tg.contentSafeAreaInset?.top ?? 0) : 0;
+  const bottom = fs ? (tg.safeAreaInset?.bottom ?? 0) : 0;
+  const root = document.documentElement;
+  root.style.setProperty("--tg-safe-area-top", `${top}px`);
+  root.style.setProperty("--tg-safe-area-bottom", `${bottom}px`);
+}
+
 // Hook
 
 export function useTelegram() {
@@ -149,6 +168,8 @@ export function useTelegram() {
   const [isReady, setIsReady] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isTelegram, setIsTelegram] = useState(() => hasTelegramLaunchSignal());
+  // Bumped on every safe-area / fullscreen / viewport event so the insets below are re-read.
+  const [, setInsetTick] = useState(0);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -168,9 +189,15 @@ export function useTelegram() {
     setIsTelegram(hasInitData || hasInitDataString);
 
     setIsFullscreen(!!telegram.isFullscreen);
-    const onFullscreenChanged = () => setIsFullscreen(!!telegram.isFullscreen);
-    telegram.onEvent?.("fullscreenChanged", onFullscreenChanged);
-    return () => telegram.offEvent?.("fullscreenChanged", onFullscreenChanged);
+    applySafeAreaVars(telegram);
+    const onChange = () => {
+      setIsFullscreen(!!telegram.isFullscreen);
+      setInsetTick((n) => n + 1);
+      applySafeAreaVars(telegram);
+    };
+    const events = ["fullscreenChanged", "safeAreaChanged", "contentSafeAreaChanged"];
+    events.forEach((e) => telegram.onEvent?.(e, onChange));
+    return () => events.forEach((e) => telegram.offEvent?.(e, onChange));
   }, []);
 
   const isShareToStoryAvailable = useCallback(() => {
@@ -369,4 +396,60 @@ export function isTelegramMiniApp(): boolean {
   const hasInitData = !!tg.initData && tg.initData.length > 0;
   const hasInitDataUser = !!tg.initDataUnsafe?.user;
   return hasInitData || hasInitDataUser;
+}
+
+// Telegram native BackButton
+
+/** Pages with no "up": the button is hidden there. Everything else shows it. */
+const ROOT_PATHS = new Set(["/", "/marketplace", "/profile", "/login"]);
+
+function backFallbackFor(path: string): string {
+  if (path.startsWith("/order/")) return "/orders";
+  if (path.startsWith("/notifications")) return "/profile";
+  return "/marketplace"; // store / product / orders / checkout / anything else
+}
+
+/**
+ * Mount once (root route). One stable handler is registered with onClick and removed with offClick on cleanup;
+ * it reads the live path from the router at tap time (ref-free of stale closures), so it is never re-registered
+ * when the route changes - only the button's visibility follows the route.
+ */
+export function useTelegramBackButton() {
+  const router = useRouter();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const routerRef = useRef(router);
+  routerRef.current = router;
+
+  const handlerRef = useRef<() => void>(() => {});
+  handlerRef.current = () => {
+    if (isPaymentBlocked()) return; // a payment request is in flight
+    // Back closes an open drawer / search sheet before it leaves the page.
+    if (useCart.getState().drawerOpen) { useCart.setState({ drawerOpen: false }); return; }
+    if (useSearchSheet.getState().open) { useSearchSheet.getState().setOpen(false); return; }
+    const r = routerRef.current;
+    const path = r.state.location.pathname.replace(/\/+$/, "") || "/";
+    if (path.startsWith("/studio")) { window.dispatchEvent(new Event("studio:request-back")); return; }
+    if (path.startsWith("/checkout")) { window.dispatchEvent(new Event("checkout:request-back")); return; }
+    if (ROOT_PATHS.has(path)) return;
+    safeBack(r, backFallbackFor(path));
+  };
+
+  useEffect(() => {
+    const bb = getTelegramWebApp()?.BackButton;
+    if (!bb) return;
+    const stable = () => handlerRef.current();
+    bb.onClick(stable);
+    return () => {
+      bb.offClick(stable);
+      bb.hide();
+    };
+  }, []);
+
+  useEffect(() => {
+    const bb = getTelegramWebApp()?.BackButton;
+    if (!bb) return;
+    const path = pathname.replace(/\/+$/, "") || "/";
+    if (ROOT_PATHS.has(path)) bb.hide();
+    else bb.show();
+  }, [pathname]);
 }

@@ -1,6 +1,6 @@
 // src/features/market/components/CartDrawer.tsx
 
-import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { appToast as toast } from "@/lib/toaster";
 import { useCart } from "../store";
@@ -56,80 +56,64 @@ export function CartDrawer() {
     close();
   };
 
+  const count = items.reduce((n, i) => n + i.quantity, 0);
+  const row = "flex items-baseline justify-between gap-4 py-1.5 text-sm";
+
   return (
     <Drawer open={open} onOpenChange={(o) => (o ? null : close())}>
-      <DrawerContent className="border-border bg-background">
-        <DrawerHeader className="flex items-center justify-between border-b border-border pb-4">
-          <div>
-            <DrawerTitle className="text-lg tracking-tight">Your bag</DrawerTitle>
-            <DrawerDescription className="text-xs text-muted-foreground">
-              {items.length} {items.length === 1 ? "item" : "items"}
-            </DrawerDescription>
-          </div>
-          <button onClick={close} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted">
-            <X className="h-4 w-4" />
+      <DrawerContent className="rounded-t-[36px] border-border bg-background">
+        <DrawerHeader className="flex items-center justify-between px-5 pb-3 md:px-8">
+          <button onClick={close} aria-label="Close" className="silk-flat grid h-11 w-11 place-items-center rounded-full bg-card transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15">
+            <X className="h-[18px] w-[18px]" strokeWidth={1.5} />
           </button>
+          <div className="text-center">
+            <DrawerTitle className="text-xl font-medium tracking-tight">Your bag</DrawerTitle>
+            <DrawerDescription className="sr-only">Review the pieces in your bag</DrawerDescription>
+          </div>
+          <span className="grid h-11 w-11 place-items-center text-sm text-muted-foreground tabular" aria-label={`${count} items`}>{count}</span>
         </DrawerHeader>
 
-        <div className="max-h-[55dvh] overflow-y-auto px-4 py-4 md:px-6">
+        <div className="max-h-[52dvh] overflow-y-auto px-5 py-3 md:px-8" data-no-swipe>
           {items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-              <div className="grid h-14 w-14 place-items-center rounded-full bg-muted">
-                <ShoppingBag className="h-6 w-6 text-muted-foreground" />
-              </div>
-              <p className="text-sm text-muted-foreground">Your bag is empty.</p>
+            <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
+              <span className="mb-3 grid h-14 w-14 place-items-center rounded-full bg-muted">
+                <ShoppingBag className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
+              </span>
+              <p className="text-xl font-medium tracking-tight">Your bag is empty</p>
+              <p className="text-sm text-muted-foreground">Pieces you add will wait for you here.</p>
             </div>
           ) : (
-            <ul className="space-y-3">
+            <ul className="space-y-5">
               {items.map((item) => (
-                <li
-                  key={item.cart_id}
-                  className="flex items-center gap-4 rounded-3xl border border-border/60 bg-card shadow-sm p-3"
-                >
-                  {item.mockup_url ? (
-                    <img
-                      src={item.mockup_url}
-                      alt=""
-                      className="h-16 w-16 shrink-0 rounded-xl border border-border object-cover"
-                    />
-                  ) : (
-                    <div
-                      className="h-16 w-16 shrink-0 rounded-xl border border-border"
-                      style={{ background: item.color_hex }}
-                    />
-                  )}
+                <li key={item.cart_id} className="flex items-start gap-4">
+                  <div
+                    className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl"
+                    style={{ background: `color-mix(in oklab, ${item.color_hex || "var(--primary)"} 14%, var(--background))` }}
+                  >
+                    {(item.mockup_url || item.thumbnail_url) && <img src={item.mockup_url ?? item.thumbnail_url} alt="" className="h-full w-full object-contain" />}
+                  </div>
                   <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{item.title}</p>
-                      <p className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground"> 
-                        {item.color_name} · {item.size}
-                      </p>
-                    <div className="mt-2 flex items-center gap-2">
-                      <button
-                        onClick={() => setQty(item.cart_id, item.quantity - 1)}
-                        className="grid h-6 w-6 place-items-center rounded-full border border-border hover:bg-muted"
-                      >
-                        <Minus className="h-3 w-3" />
-                      </button>
-                      <span className="w-5 text-center text-xs tabular-nums">{item.quantity}</span>
-                      <button
-                        onClick={() => setQty(item.cart_id, item.quantity + 1)}
-                        className="grid h-6 w-6 place-items-center rounded-full border border-border hover:bg-muted"
-                      >
-                        <Plus className="h-3 w-3" />
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="truncate text-base font-medium tracking-tight">{item.title}</p>
+                      <p className="tabular shrink-0 text-base font-semibold">{formatPrice(item.unit_price * item.quantity, item.currency)}</p>
+                    </div>
+                    <p className="mt-0.5 text-xs text-muted-foreground tabular">
+                      {item.color_name} · {item.size} · {formatPrice(item.unit_price, item.currency)} × {item.quantity}
+                    </p>
+                    <div className="mt-2 flex items-center justify-between">
+                      <div className="flex items-center">
+                        <button onClick={() => setQty(item.cart_id, item.quantity - 1)} aria-label="Decrease quantity" className="grid h-11 w-11 place-items-center rounded-full transition-all active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15">
+                          <Minus className="h-4 w-4" strokeWidth={1.5} />
+                        </button>
+                        <span className="tabular w-6 text-center text-sm font-medium">{item.quantity}</span>
+                        <button onClick={() => setQty(item.cart_id, item.quantity + 1)} aria-label="Increase quantity" className="grid h-11 w-11 place-items-center rounded-full bg-foreground text-background transition-all active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15">
+                          <Plus className="h-4 w-4" strokeWidth={1.5} />
+                        </button>
+                      </div>
+                      <button onClick={() => remove(item.cart_id)} aria-label="Remove" className="grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-colors hover:text-destructive">
+                        <Trash2 className="h-[18px] w-[18px]" strokeWidth={1.5} />
                       </button>
                     </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <p className="text-sm font-semibold tabular-nums">
-                      {formatPrice(item.unit_price * item.quantity, item.currency)}
-                    </p>
-                    <button
-                      onClick={() => remove(item.cart_id)}
-                      aria-label="Remove"
-                      className="text-muted-foreground hover:text-destructive"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
                   </div>
                 </li>
               ))}
@@ -137,22 +121,45 @@ export function CartDrawer() {
           )}
         </div>
 
-        <div className="border-t border-border bg-surface/60 px-4 pb-[max(env(safe-area-inset-bottom),1.25rem)] pt-4 md:px-6">
-          <div className="mb-4 flex items-center justify-between">
-            <span className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Subtotal</span>
-            <span className="text-lg font-semibold tabular-nums">{formatPrice(subtotal, currency)}</span>
+        {items.length > 0 && (
+          <div className="px-5 pb-[max(env(safe-area-inset-bottom),var(--tg-safe-area-bottom,0px),1.25rem)] pt-3 md:px-8">
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-3xl bg-muted px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">Arriving in 3–5 days</p>
+                <p className="truncate text-xs text-muted-foreground">Made to order · exact date at checkout</p>
+              </div>
+            </div>
+
+            <div className="mb-4">
+              <div className={row}>
+                <span className="text-muted-foreground">Subtotal</span>
+                <span className="tabular">{formatPrice(subtotal, currency)}</span>
+              </div>
+              <div className={row}>
+                <span className="text-muted-foreground">Delivery</span>
+                <span className="text-muted-foreground">At checkout</span>
+              </div>
+              <div className={row}>
+                <span className="text-muted-foreground">Service fee</span>
+                <span className="text-emerald">Free</span>
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-4 pt-2">
+                <span className="text-base font-medium">Total</span>
+                <span className="tabular text-2xl font-semibold tracking-tight">{formatPrice(subtotal, currency)}</span>
+              </div>
+            </div>
+
+            <button
+              onClick={onCheckout}
+              className="flex h-14 w-full items-center justify-between rounded-full bg-foreground pl-7 pr-2 text-[15px] font-semibold text-background transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
+            >
+              <span>Checkout · <span className="tabular">{formatPrice(subtotal, currency)}</span></span>
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-background/15">
+                <ArrowRight className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              </span>
+            </button>
           </div>
-          <button
-            onClick={onCheckout}
-            disabled={items.length === 0}
-            className="flex h-12 w-full items-center justify-center rounded-2xl bg-gold font-semibold text-gold-foreground transition-transform active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Checkout · {formatPrice(subtotal, currency)}
-          </button>
-          <p className="mt-2 text-center text-[11px] text-muted-foreground">
-            Bank transfer · Receipt verified within minutes
-          </p>
-        </div>
+        )}
       </DrawerContent>
     </Drawer>
   );

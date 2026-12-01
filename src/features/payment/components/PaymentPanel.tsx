@@ -189,10 +189,10 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
     return <p className="py-10 text-center text-sm text-muted-foreground">No payment methods are available for this order yet.</p>;
   }
 
-  const inputCls = "mt-1.5 h-11 w-full rounded-xl border border-border bg-background px-3 text-sm font-normal outline-none focus:border-gold";
+  const inputCls = "mt-1.5 h-12 w-full rounded-2xl border border-border bg-background px-4 text-sm font-normal outline-none transition-all duration-300 focus:border-primary/50 focus-visible:ring-4 focus-visible:ring-primary/15";
   const hoursOf = (m: PaymentMethod) =>
     m.estimatedProcessingHours != null && m.estimatedProcessingHours > 0
-      ? `Usually confirmed within ${m.estimatedProcessingHours} ${m.estimatedProcessingHours === 1 ? "minute" : "minutes"}`
+      ? `Usually confirmed within ${m.estimatedProcessingHours} ${m.estimatedProcessingHours === 1 ? "hour" : "hours"}`
       : null;
 
   const submit = () => { setFailure(null); setFormOpen(false); pay.mutate(); };
@@ -200,21 +200,19 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
   const onVerifyClick = () => { setFailure(null); if (needsForm) setFormOpen(true); else submit(); };
 
   return (
-    <div className="space-y-5 pb-2">
+    <div className="space-y-6 pb-2">
       {overlay}
 
       {/* Amount */}
-      <div className="flex items-center justify-between rounded-2xl bg-muted/50 px-4 py-3">
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">Amount due</p>
-          <p className="text-xs text-muted-foreground">Order {orderNumber}</p>
-        </div>
-        <p className="text-2xl font-semibold tracking-tight tabular-nums">{amountLabel}</p>
+      <div className="animate-silk-rise py-2 text-center">
+        <p className="silk-eyebrow">Amount due</p>
+        <p className="mt-2 text-4xl font-medium tracking-tight tabular">{amountLabel}</p>
+        <p className="mt-1.5 text-xs text-muted-foreground tabular">Order {orderNumber}</p>
       </div>
 
       {/* Methods: a grid of cards; the chosen one grows to full width and carries its own details + action. */}
       <section>
-        <h3 className="mb-2 text-sm font-semibold">{methodId ? "Paying with" : "Pay with"}</h3>
+        <h3 className="silk-eyebrow mb-3">{methodId ? "Paying with" : "Pay with"}</h3>
         <div role="radiogroup" aria-label="Pay with" className="grid grid-cols-2 gap-2.5">
           {methodsQ.data.filter((m) => !methodId || m.id === methodId).map((m) => {
             const active = methodId === m.id;
@@ -225,8 +223,8 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
               <div
                 key={m.id}
                 className={cn(
-                  "relative overflow-hidden rounded-2xl border transition-colors",
-                  active ? "col-span-2 border-gold bg-gold/5 ring-1 ring-gold" : "border-border bg-surface hover:border-gold/50",
+                  "relative overflow-hidden rounded-3xl border transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98]",
+                  active ? "col-span-2 border-primary/40 bg-primary/10 ring-1 ring-primary/40" : "border-border bg-card hover:border-primary/40",
                 )}
               >
                 {active ? (
@@ -236,9 +234,9 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                     ) : (
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Landmark className="h-4 w-4" /></span>
                     )}
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-tight">{m.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium leading-tight">{m.name}</span>
                     {(methodsQ.data?.length ?? 0) > 1 && (
-                      <button type="button" onClick={() => { setMethodId(""); setFailure(null); }} className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium text-gold hover:bg-gold/10">
+                      <button type="button" onClick={() => { setMethodId(""); setFailure(null); }} className="shrink-0 rounded-full px-2.5 py-1 min-h-9 text-xs font-medium text-primary-ink hover:bg-primary/10">
                         Change
                       </button>
                     )}
@@ -256,20 +254,20 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                     ) : (
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Landmark className="h-4 w-4" /></span>
                     )}
-                    <span className="line-clamp-2 text-[13px] font-semibold leading-tight">{m.name}</span>
+                    <span className="line-clamp-2 text-[13px] font-medium leading-tight">{m.name}</span>
                   </button>
                 )}
 
                 {active && (
-                  <div className="space-y-3 border-t border-gold/30 px-3 pb-3 pt-3">
+                  <div className="space-y-3 border-t border-primary/30 px-3 pb-3 pt-3">
                     {payTo.length > 0 || displayRows.length > 0 || m.instructions ? (
                       <div className="space-y-2.5">
-                        <p className="text-xs font-semibold text-muted-foreground">Send {amountLabel} to</p>
+                        <p className="silk-eyebrow">Send {amountLabel} to</p>
                         {payTo.map((a, i) => (
                           <div key={i} className="space-y-1.5 text-sm">
                             {a.accountName && <p className="font-medium">{a.accountName}{a.accountType ? <span className="ml-1.5 text-xs font-normal text-muted-foreground">{a.accountType}</span> : null}</p>}
-                            {a.accountNumber && <div className="flex items-center justify-between rounded-xl bg-background/70 px-3 py-1.5"><span className="text-xs text-muted-foreground">Account</span><Copyable value={a.accountNumber} name="account number" /></div>}
-                            {a.shortCode && <div className="flex items-center justify-between rounded-xl bg-background/70 px-3 py-1.5"><span className="text-xs text-muted-foreground">Code</span><Copyable value={a.shortCode} name="short code" /></div>}
+                            {a.accountNumber && <div className="flex items-center justify-between rounded-2xl bg-background/70 px-4 py-2"><span className="text-xs text-muted-foreground">Account</span><Copyable value={a.accountNumber} name="account number" /></div>}
+                            {a.shortCode && <div className="flex items-center justify-between rounded-2xl bg-background/70 px-4 py-2"><span className="text-xs text-muted-foreground">Code</span><Copyable value={a.shortCode} name="short code" /></div>}
                           </div>
                         ))}
                         {displayRows.map(([k, v]) => (
@@ -285,9 +283,9 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                       </div>
                     ) : null}
 
-                    {failure && !result && <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">{failure}</p>}
+                    {failure && !result && <p role="alert" className="rounded-2xl bg-destructive/10 px-3 py-2 text-xs text-destructive">{failure}</p>}
 
-                    <Button className="h-11 w-full rounded-xl bg-gold text-sm font-semibold text-gold-foreground" disabled={pay.isPending} onClick={onVerifyClick}>
+                    <Button size="lg" className="h-14 w-full bg-foreground text-[15px] text-background [background-image:none] hover:bg-foreground/90" disabled={pay.isPending} onClick={onVerifyClick}>
                       {m.kind === "cash_on_delivery" ? "Confirm cash on delivery" : "Verify payment"}
                     </Button>
                     {hours && <p className="text-center text-[11px] text-muted-foreground">{hours}</p>}
@@ -308,9 +306,9 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
           className="fixed inset-0 z-[400] flex touch-none items-end justify-center bg-background/80 p-4 backdrop-blur-md sm:items-center"
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <div className="max-h-[88dvh] w-full max-w-sm touch-auto space-y-4 overflow-y-auto overscroll-contain rounded-3xl border border-border bg-surface p-5 shadow-xl">
+          <div className="max-h-[88dvh] w-full max-w-sm touch-auto space-y-4 overflow-y-auto overscroll-contain rounded-3xl border border-border bg-card p-6 shadow-[var(--shadow-silk-lg)] animate-silk-rise">
             <div>
-              <h3 className="text-base font-semibold tracking-tight">Confirm your payment</h3>
+              <h3 className="silk-display text-[28px] font-normal leading-tight tracking-tight">Confirm your payment</h3>
               <p className="mt-0.5 text-xs text-muted-foreground">{method.name} · {amountLabel}</p>
             </div>
 
@@ -339,7 +337,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
 
             {takesScreenshot && (
               preview ? (
-                <div className="flex items-center gap-3 rounded-xl bg-muted/50 p-2">
+                <div className="flex items-center gap-3 rounded-2xl bg-muted/50 p-2">
                   <img src={preview} alt="Receipt preview" className="h-14 w-14 rounded-lg object-cover" />
                   <span className="min-w-0 flex-1 truncate text-xs">{file?.name}</span>
                   <button type="button" aria-label="Remove screenshot" onClick={() => { setFile(null); setPreview(null); }} className="grid h-8 w-8 place-items-center rounded-full hover:bg-background">
@@ -347,7 +345,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                   </button>
                 </div>
               ) : (
-                <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border text-sm font-medium text-muted-foreground hover:bg-muted/40">
+                <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-sm font-normal text-muted-foreground hover:bg-muted/40">
                   <ImageUp className="h-4 w-4" />
                   {takesReference ? "Attach screenshot (optional)" : "Upload receipt screenshot"}
                   <input
@@ -367,7 +365,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
             )}
 
             <div className="space-y-2 pt-1 text-center">
-              <Button className="h-12 w-full rounded-2xl bg-gold text-sm font-semibold text-gold-foreground" disabled={!ready} onClick={submit}>
+              <Button size="lg" className="h-14 w-full bg-foreground text-[15px] text-background [background-image:none] hover:bg-foreground/90" disabled={!ready} onClick={submit}>
                 Submit
               </Button>
               <button type="button" onClick={() => setFormOpen(false)} className="px-3 py-1 text-xs text-muted-foreground hover:text-foreground">

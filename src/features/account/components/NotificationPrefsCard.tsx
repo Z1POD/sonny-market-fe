@@ -37,24 +37,24 @@ export function NotificationPrefsCard() {
   });
 
   if (isLoading) {
-    return <div className="flex justify-center py-6"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>;
+    return <div className="flex justify-center py-6"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" strokeWidth={1.5} /></div>;
   }
   if (error || !data) {
     return (
       <div className="py-4 text-center text-sm text-muted-foreground">
         Couldn't load preferences.{" "}
-        <button className="underline" onClick={() => refetch()}>Retry</button>
+        <button className="text-primary-ink underline underline-offset-4" onClick={() => refetch()}>Retry</button>
       </div>
     );
   }
 
   return (
-    <ul className="divide-y divide-border">
+    <ul className="divide-y divide-border/70">
       {ROWS.map((r) => (
-        <li key={r.key} className="flex items-center justify-between gap-4 py-3">
+        <li key={r.key} className="flex items-center justify-between gap-4 py-4">
           <div className="min-w-0">
-            <p className="text-sm font-medium">{r.label}</p>
-            <p className="text-xs text-muted-foreground">{r.hint}</p>
+            <p className="text-sm font-medium tracking-tight">{r.label}</p>
+            <p className="mt-0.5 text-xs font-normal text-muted-foreground">{r.hint}</p>
           </div>
           <Switch
             checked={Boolean(data[r.key])}

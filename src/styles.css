@@ -5,15 +5,15 @@
 /* 👇 Correct Tailwind v4 dark selector */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* M I M O — Apple-inspired design system (Creator: Cool Mist Gray 60% / Gold 30% / Emerald 10%) */
+/* M I M O — Silk design system (Market: Pearl canvas 60% / Champagne-gold 30% / Emerald 10%). Modern, minimalist, hairline-and-whitespace. */
 
 @theme inline {
   /* --- Radii Mapping --- */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 22px;
-  --radius-2xl: 28px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
   --radius-pill: 9999px;
 
   /* --- Core Layout Variables --- */
@@ -53,14 +53,15 @@
   --color-sidebar-ring: var(--sidebar-ring);
 
   /* --- Typography --- */
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Inter, sans-serif;
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "SF Mono", "JetBrains Mono", "Fira Code", monospace;
-  --font-display: "SF Pro Display", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-sans: "SF Pro Text", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
 
   /* --- Easing --- */
   --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* --- Premium Brand Details --- */
   --color-gold: var(--gold);
@@ -74,6 +75,8 @@
   --shadow-floating: 0 12px 40px -8px oklch(0 0 0 / 0.55);
   --shadow-glow: 0 0 32px -4px var(--shadow-color-glow);
   --shadow-glass: 0 1px 0 0 oklch(1 0 0 / 0.05) inset, 0 20px 60px -20px var(--shadow-color-glass);
+  --shadow-silk: 0 1px 2px var(--shadow-silk-a), 0 14px 34px -14px var(--shadow-silk-b);
+  --shadow-silk-lg: 0 2px 4px var(--shadow-silk-a), 0 28px 60px -22px var(--shadow-silk-b);
   --shadow-gold: 0 8px 30px -8px oklch(0.78 0.13 84 / 0.4);
 }
 
@@ -81,26 +84,26 @@
 :root {
   color-scheme: light;
 
-  --background: oklch(0.972 0.008 240);
-  --foreground: oklch(0.16 0.015 245);
+  --background: oklch(0.984 0.004 85);
+  --foreground: oklch(0.2 0.008 80);
 
-  --surface: oklch(0.95 0.01 240);
-  --surface-elevated: oklch(0.925 0.012 240);
-  --surface-overlay: oklch(0.895 0.014 240);
+  --surface: oklch(0.968 0.005 85);
+  --surface-elevated: oklch(0.952 0.006 85);
+  --surface-overlay: oklch(0.93 0.008 85);
 
-  --card: oklch(0.992 0.004 240);
-  --card-foreground: oklch(0.16 0.015 245);
-  --popover: oklch(0.985 0.006 240);
-  --popover-foreground: oklch(0.16 0.015 245);
+  --card: oklch(0.998 0.002 85);
+  --card-foreground: oklch(0.2 0.008 80);
+  --popover: oklch(0.998 0.002 85);
+  --popover-foreground: oklch(0.2 0.008 80);
 
-  --primary: oklch(0.72 0.11 84);
-  --primary-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.76 0.095 84);
+  --primary-foreground: oklch(0.2 0.02 80);
 
-  --secondary: oklch(0.925 0.014 240);
+  --secondary: oklch(0.955 0.006 85);
   --secondary-foreground: oklch(0.18 0.02 84);
 
-  --muted: oklch(0.93 0.01 240);
-  --muted-foreground: oklch(0.45 0.015 245);
+  --muted: oklch(0.955 0.005 85);
+  --muted-foreground: oklch(0.5 0.01 80);
 
   --accent: oklch(0.91 0.025 165);
   --accent-foreground: oklch(0.18 0.03 165);
@@ -109,12 +112,12 @@
   --destructive-foreground: oklch(0.99 0 0);
   --success: oklch(0.65 0.15 152);
 
-  --border: oklch(0.16 0.015 245 / 0.10);
-  --border-strong: oklch(0.16 0.015 245 / 0.18);
-  --input: oklch(0.16 0.015 245 / 0.07);
+  --border: oklch(0.2 0.01 80 / 0.07);
+  --border-strong: oklch(0.2 0.01 80 / 0.14);
+  --input: oklch(0.2 0.01 80 / 0.10);
   --ring: oklch(0.72 0.11 84 / 0.55);
 
-  --sidebar: oklch(0.972 0.008 240);
+  --sidebar: oklch(0.984 0.004 85);
   --sidebar-foreground: oklch(0.16 0.015 245);
   --sidebar-primary: oklch(0.72 0.11 84);
   --sidebar-primary-foreground: oklch(0.145 0 0);
@@ -133,6 +136,8 @@
   --shadow-color-elevated: oklch(0 0 0 / 0.08);
   --shadow-color-glow: oklch(0.72 0.11 84 / 0.22);
   --shadow-color-glass: oklch(0 0 0 / 0.06);
+  --shadow-silk-a: oklch(0.3 0.02 80 / 0.04);
+  --shadow-silk-b: oklch(0.3 0.03 80 / 0.14);
 
   --toast-offset: 48px;
   --tg-safe-area-top: 0px;
@@ -195,6 +200,8 @@
   --shadow-color-elevated: oklch(0 0 0 / 0.55);
   --shadow-color-glow: oklch(0.78 0.13 84 / 0.35);
   --shadow-color-glass: oklch(0 0 0 / 0.5);
+  --shadow-silk-a: oklch(0 0 0 / 0.3);
+  --shadow-silk-b: oklch(0 0 0 / 0.5);
 }
 
 /* LAYERS & UTILITIES */
@@ -216,6 +223,12 @@
 
   body {
     overscroll-behavior-y: none;
+    font-weight: 400;
+    letter-spacing: -0.003em;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
   }
 }
 
@@ -231,6 +244,50 @@
     backdrop-filter: blur(24px) saturate(180%);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
   }
+
+  /* ── Silk design language ───────────────────────────────────────────── */
+  /* Quiet surface: hairline, no heavy shadow. */
+  .silk-card {
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-silk);
+  }
+  .silk-flat {
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+  }
+  .silk-hairline { border-color: var(--color-border); }
+  /* Small tracked caps used above titles and for section labels. */
+  .silk-eyebrow {
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-muted-foreground);
+  }
+  /* Editorial serif heading (large titles only). */
+  .silk-display {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.05;
+  }
+  /* Floating bars (header, bottom nav, sticky CTAs). */
+  .silk-bar {
+    background: color-mix(in oklab, var(--color-background) 78%, transparent);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border-color: var(--color-border);
+  }
+  /* Soft champagne sheen for primary surfaces. */
+  .silk-sheen {
+    background-image: linear-gradient(180deg, color-mix(in oklab, var(--color-primary) 92%, white) 0%, var(--color-primary) 100%);
+    box-shadow: 0 1px 0 0 oklch(1 0 0 / 0.35) inset, 0 10px 24px -12px var(--shadow-color-glow);
+  }
+  .silk-ease { transition-timing-function: var(--ease-silk); }
+  .tabular { font-variant-numeric: tabular-nums; }
 
   .safe-top {
     padding-top: env(safe-area-inset-top);
@@ -299,3 +356,11 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .splash-drift-up, .splash-drift-down, .splash-sweep { animation: none !important; }
 }
+
+/* Silk entrance: a quiet 10px rise + fade. Stagger with style={{ animationDelay }}. */
+@keyframes silk-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-silk-rise { animation: silk-rise 0.55s var(--ease-silk) both; }
+@media (prefers-reduced-motion: reduce) { .animate-silk-rise { animation: none !important; } }

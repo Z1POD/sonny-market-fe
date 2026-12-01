@@ -3,6 +3,7 @@
 // Final checkout step. The order already exists (`pending_payment`); the shared PaymentPanel runs
 // method → reference → receipt → verify. If the buyer leaves, the order stays payable from My Orders.
 
+import { InkCta } from "@/shared/components/InkCta";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "@tanstack/react-router";
@@ -66,46 +67,44 @@ export function StepPayment() {
   return (
     <>
       <motion.div
-        initial={{ opacity: 0, x: 40 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className="flex h-full flex-col"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3 }}
+        className="flex h-full min-h-0 flex-col"
       >
-        <div className="flex-1 space-y-4 overflow-y-auto pb-6 no-scrollbar">
-          <div className="rounded-3xl border border-border/60 bg-card p-6 text-center shadow-sm">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Amount due</p>
-            <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{formatPrice(order.total, order.currency)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Order {order.orderNumber}</p>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-8 pt-6 no-scrollbar sm:px-2">
+          <div className="animate-silk-rise py-10 text-center">
+            <p className="silk-eyebrow">Amount due</p>
+            <p className="mt-3 text-5xl font-medium tracking-tight tabular">{formatPrice(order.total, order.currency)}</p>
+            <p className="mt-3 text-xs text-muted-foreground tabular">Order {order.orderNumber}</p>
           </div>
-          {!paid && (
-            <Button className="h-14 w-full rounded-full bg-primary text-base font-semibold text-primary-foreground shadow-glow transition active:scale-[0.98]" onClick={() => setSheetOpen(true)}>
-              <CreditCard className="mr-2 h-4 w-4" /> Pay now
-            </Button>
-          )}
           {paid && <p role="status" className="text-center text-sm text-muted-foreground">Payment received for order {order.orderNumber}.</p>}
+        </div>
 
+        <div className="silk-bar shrink-0 space-y-2 border-t border-border px-5 pb-[calc(max(env(safe-area-inset-bottom),var(--tg-safe-area-bottom,0px))+0.75rem)] pt-3 sm:px-6">
           {paid ? (
-            <div className="space-y-2">
-              <Button className="h-14 w-full rounded-full text-base font-semibold" onClick={goOrders}>
-                <CheckCircle2 className="mr-2 h-4 w-4" /> View my orders
-              </Button>
+            <>
+              <InkCta onClick={goOrders}>View my orders</InkCta>
               <Button variant="ghost" className="w-full" onClick={() => { reset(); navigate({ to: "/marketplace" }); }}>
                 Continue shopping
               </Button>
-            </div>
+            </>
           ) : (
-            <div className="flex flex-col items-center gap-1 pt-1">
-              <button onClick={goOrders} className="text-xs text-muted-foreground hover:text-foreground">
-                Pay later from My Orders
-              </button>
-              <button
-                onClick={handleCancel}
-                disabled={cancel.isPending}
-                className="text-xs text-muted-foreground transition-colors hover:text-destructive disabled:opacity-50"
-              >
-                {cancel.isPending ? "Cancelling order…" : "Cancel order"}
-              </button>
-            </div>
+            <>
+              <InkCta onClick={() => setSheetOpen(true)}>Pay now</InkCta>
+              <div className="flex items-center justify-center gap-6">
+                <button onClick={goOrders} className="min-h-11 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                  Pay later from My Orders
+                </button>
+                <button
+                  onClick={handleCancel}
+                  disabled={cancel.isPending}
+                  className="min-h-11 text-xs text-muted-foreground transition-colors hover:text-destructive disabled:opacity-50"
+                >
+                  {cancel.isPending ? "Cancelling order…" : "Cancel order"}
+                </button>
+              </div>
+            </>
           )}
         </div>
       </motion.div>

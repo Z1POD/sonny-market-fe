@@ -81,23 +81,23 @@ export function PaymentVerifyingOverlay({
       aria-busy={!result}
       aria-live="assertive"
       aria-label={result?.title ?? title}
-      className="fixed inset-0 z-[500] flex touch-none select-none items-center justify-center bg-background/75 p-6 backdrop-blur-md"
+      className="fixed inset-0 z-[500] flex touch-none select-none items-center justify-center bg-background/80 p-6 backdrop-blur-xl animate-silk-rise"
       onPointerDown={(e) => e.stopPropagation()}
     >
       {result ? (
         <div className="flex w-full max-w-sm flex-col items-center gap-5 text-center">
           <span
             className={cn(
-              "grid h-24 w-24 place-items-center rounded-full",
+              "grid h-20 w-20 place-items-center rounded-full",
               result.kind === "verified" && "bg-emerald/10 text-emerald",
               result.kind === "pending_review" && "bg-primary/15 text-primary-ink",
               result.kind === "failed" && "bg-destructive/10 text-destructive",
             )}
           >
-            {result.kind === "verified" ? <CheckCircle2 className="h-12 w-12" /> : result.kind === "pending_review" ? <Clock className="h-12 w-12" /> : <AlertTriangle className="h-12 w-12" />}
+            {result.kind === "verified" ? <CheckCircle2 className="h-9 w-9" strokeWidth={1.5} /> : result.kind === "pending_review" ? <Clock className="h-9 w-9" strokeWidth={1.5} /> : <AlertTriangle className="h-9 w-9" strokeWidth={1.5} />}
           </span>
           <div>
-            <p className="text-xl font-semibold tracking-tight text-foreground">{result.title}</p>
+            <p className="silk-display text-[32px] font-normal leading-tight tracking-tight text-foreground">{result.title}</p>
             <p className="mt-1.5 text-sm text-muted-foreground">{result.message}</p>
           </div>
           {(() => {
@@ -111,7 +111,7 @@ export function PaymentVerifyingOverlay({
                     type="button"
                     autoFocus={i === 0}
                     onClick={a.onClick}
-                    className="h-12 w-full rounded-2xl bg-gold text-sm font-semibold text-gold-foreground transition-colors"
+                    className="h-14 w-full rounded-full bg-foreground text-[15px] font-semibold text-background transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98]"
                   >
                     {a.label}
                   </button>
@@ -123,7 +123,7 @@ export function PaymentVerifyingOverlay({
                         key={a.label}
                         type="button"
                         onClick={a.onClick}
-                        className={cn("px-2 py-2 text-sm font-medium underline-offset-4 hover:underline", a.variant === "danger" ? "text-destructive" : "text-muted-foreground")}
+                        className={cn("min-h-11 px-2 py-2 text-sm font-normal underline-offset-4 hover:underline", a.variant === "danger" ? "text-destructive" : "text-muted-foreground")}
                       >
                         {a.label}
                       </button>
@@ -137,15 +137,15 @@ export function PaymentVerifyingOverlay({
       ) : (
       <div className="flex w-full max-w-sm flex-col items-center gap-5 text-center">
         <div className="relative grid h-24 w-24 place-items-center">
-          <Loader2 className="absolute inset-0 h-24 w-24 animate-spin text-gold" strokeWidth={1.25} />
-          <ShieldCheck className="h-9 w-9 text-foreground" />
+          <Loader2 className="absolute inset-0 h-24 w-24 animate-spin text-primary" strokeWidth={1} />
+          <ShieldCheck className="h-8 w-8 text-foreground" strokeWidth={1.5} />
         </div>
         <div>
-          <p className="text-xl font-semibold tracking-tight text-foreground">{title}</p>
+          <p className="silk-display text-[28px] font-normal leading-tight tracking-tight text-foreground">{title}</p>
           <p className="mt-1.5 text-sm text-muted-foreground">{detail}</p>
         </div>
         {steps && steps.length > 0 && (
-          <ul className="w-full space-y-2 rounded-3xl border border-border/60 bg-card shadow-sm/80 p-4 text-left">
+          <ul className="w-full space-y-2 silk-flat rounded-3xl bg-card p-5 text-left">
             {steps.map((s) => (
               <li key={s.label} className={cn("flex items-center gap-2.5 text-sm", s.state === "todo" ? "text-muted-foreground/60" : "text-foreground")}>
                 <span className="grid h-5 w-5 shrink-0 place-items-center">
@@ -164,7 +164,7 @@ export function PaymentVerifyingOverlay({
         )}
         {progress != null && progress > 0 && progress < 100 && (
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full bg-gold transition-all" style={{ width: `${progress}%` }} />
+            <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
           </div>
         )}
       </div>

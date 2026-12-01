@@ -14,7 +14,7 @@ import { formatClock, useOtpLogin } from "../hooks/useOtpLogin";
 import { ghostClass, pillClass, SplashLayout } from "./SplashLayout";
 
 const inputClass =
-  "h-14 w-full rounded-full bg-neutral-100 px-5 text-center text-base text-[#111] outline-none ring-0 placeholder:text-neutral-400 focus:bg-neutral-50 focus:shadow-[0_0_0_2px_rgba(0,0,0,0.25)] disabled:opacity-50";
+  "h-14 w-full rounded-2xl border border-border bg-background px-5 text-center text-base font-normal text-foreground outline-none transition-all duration-300 ease-[var(--ease-silk)] placeholder:text-muted-foreground focus:border-primary/50 focus:ring-4 focus:ring-primary/15 disabled:opacity-50";
 
 export function LoginCard({ redirectTo = "/marketplace" }: { redirectTo?: string }) {
   const { tgLoading } = useTelegramAutoLogin({ redirectTo });
@@ -80,17 +80,17 @@ export function LoginCard({ redirectTo = "/marketplace" }: { redirectTo?: string
                     otp.busy || otp.expired ? "opacity-50" : ""
                   }`}
                 >
-                  <span className="font-mono text-xl font-semibold leading-none text-[#111]">
+                  <span className="tabular text-2xl font-medium leading-none text-foreground">
                     {char}
                   </span>
                   <span
                     aria-hidden
                     className={`h-[2px] w-full rounded-full transition-all ${
                       isCurrent
-                        ? "h-[2.5px] bg-[#111]"
+                        ? "h-[2.5px] bg-primary"
                         : char
-                          ? "bg-[#111]/70"
-                          : "bg-neutral-300"
+                          ? "bg-primary/60"
+                          : "bg-border"
                     }`}
                   />
                 </div>
@@ -115,12 +115,12 @@ export function LoginCard({ redirectTo = "/marketplace" }: { redirectTo?: string
             />
           </div>
 
-          <p className="text-xs text-neutral-500" aria-live="off">
+          <p className="text-xs text-muted-foreground" aria-live="off">
             {otp.expired ? "Code expired" : `Code expires in ${formatClock(otp.secondsLeft)}`}
           </p>
 
           {otp.error && (
-            <p role="alert" className="mx-auto max-w-[20rem] text-sm text-red-600">
+            <p role="alert" className="mx-auto max-w-[20rem] text-sm text-destructive">
               {otp.error}
             </p>
           )}
@@ -174,12 +174,12 @@ export function LoginCard({ redirectTo = "/marketplace" }: { redirectTo?: string
         />
 
         {otp.error && (
-          <p role="alert" className="mx-auto max-w-[20rem] text-sm text-red-600">
+          <p role="alert" className="mx-auto max-w-[20rem] text-sm text-destructive">
             {otp.error}
           </p>
         )}
         {otp.rateLimited && (
-          <p className="text-xs text-neutral-500">You can try again in {formatClock(otp.lockSeconds)}.</p>
+          <p className="text-xs text-muted-foreground">You can try again in {formatClock(otp.lockSeconds)}.</p>
         )}
 
         <button type="submit" disabled={!canSend} className={`${pillClass} ${!canSend ? "opacity-40" : ""}`}>
@@ -188,7 +188,7 @@ export function LoginCard({ redirectTo = "/marketplace" }: { redirectTo?: string
         </button>
       </form>
 
-      <p className="mx-auto mt-3 max-w-[20rem] text-xs leading-snug text-neutral-500">
+      <p className="mx-auto mt-3 max-w-[20rem] text-xs leading-snug text-muted-foreground">
         Only registered accounts can sign in here. New to M I M O? Open the app in Telegram first.
       </p>
 

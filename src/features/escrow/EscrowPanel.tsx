@@ -63,25 +63,25 @@ export function EscrowPanel({ orderId, money }: { orderId: string; money: (v: st
   };
 
   return (
-    <div className="space-y-3 rounded-3xl border border-border/60 bg-card shadow-sm p-4">
+    <div className="silk-flat space-y-4 rounded-[28px] bg-card p-5">
       <div className="flex items-start gap-3">
-        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald" />
+        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald" strokeWidth={1.5} />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">{copy.label}</p>
+          <p className="text-sm font-medium tracking-tight">{copy.label}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">{copy.hint}</p>
         </div>
-        <p className="text-sm font-semibold tabular-nums">{money(first.totalAmount)}</p>
+        <p className="text-sm font-medium tabular">{money(first.totalAmount)}</p>
       </div>
-      {due && <p className="rounded-xl bg-muted/50 px-3 py-2 text-xs">Inspect by <span className="font-medium">{due}</span> — after that your payment is released automatically.</p>}
+      {due && <p className="rounded-2xl bg-muted/60 px-4 py-3 text-xs">Inspect by <span className="font-medium">{due}</span> — after that your payment is released automatically.</p>}
       {first.status === "disputed" && first.disputeReason && <p className="text-xs text-muted-foreground">Your reason: {first.disputeReason}</p>}
       {Number(first.refundedAmount) > 0 && <p className="text-xs text-muted-foreground">Refunded: {money(first.refundedAmount)}</p>}
 
       {held && !disputing && (
         <div className="flex gap-2">
-          <Button className="h-11 flex-1 rounded-xl" disabled={confirmReceipt.isPending} onClick={onConfirm}>
+          <Button className="h-12 flex-1 bg-foreground text-background [background-image:none] hover:bg-foreground/90" disabled={confirmReceipt.isPending} onClick={onConfirm}>
             {confirmReceipt.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirm receipt"}
           </Button>
-          <Button variant="outline" className="h-11 flex-1 rounded-xl" onClick={() => setDisputing(true)}>Report a problem</Button>
+          <Button variant="outline" className="h-11 flex-1" onClick={() => setDisputing(true)}>Report a problem</Button>
         </div>
       )}
       {held && disputing && (
@@ -92,11 +92,11 @@ export function EscrowPanel({ orderId, money }: { orderId: string; money: (v: st
             maxLength={2000}
             rows={3}
             placeholder="What went wrong? (e.g. print quality poor)"
-            className="w-full rounded-xl border border-border bg-background p-3 text-sm outline-none focus:border-gold"
+            className="w-full rounded-2xl border border-border bg-background p-4 text-sm outline-none transition-all duration-300 focus-visible:ring-4 focus-visible:ring-primary/15 focus:border-primary/50"
           />
           <div className="flex gap-2">
-            <Button variant="ghost" className="h-11 flex-1 rounded-xl" onClick={() => setDisputing(false)} disabled={dispute.isPending}>Back</Button>
-            <Button variant="destructive" className="h-11 flex-1 rounded-xl" disabled={dispute.isPending || reason.trim().length < 5} onClick={() => dispute.mutate()}>
+            <Button variant="ghost" className="h-11 flex-1" onClick={() => setDisputing(false)} disabled={dispute.isPending}>Back</Button>
+            <Button variant="destructive" className="h-11 flex-1" disabled={dispute.isPending || reason.trim().length < 5} onClick={() => dispute.mutate()}>
               {dispute.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Open dispute"}
             </Button>
           </div>
