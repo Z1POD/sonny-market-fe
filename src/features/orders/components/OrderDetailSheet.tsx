@@ -1,5 +1,7 @@
 // src/features/orders/components/OrderDetailSheet.tsx
 
+import { ColorDot } from "@/shared/components/ColorDot";
+import { Tip } from "@/components/ui/tip";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -38,7 +40,7 @@ function statusDot(status: string) {
     case "sent_to_printer":
     case "in_production":
     case "in_transit":
-    case "handed_over": return "bg-primary animate-pulse";
+    case "handed_over": return "bg-gold animate-pulse";
     default: return "bg-muted-foreground/50";
   }
 }
@@ -61,11 +63,11 @@ function TimelineStep({
   return (
     <div className="flex items-start gap-4">
       <div className="flex flex-col items-center self-stretch">
-        <div
+        <Tip label={done ? "Completed" : active ? "In progress" : "Upcoming"}><div
           className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-            done ? "bg-emerald" : active ? "bg-primary animate-pulse" : "bg-border"
+            done ? "bg-emerald" : active ? "bg-gold animate-pulse" : "bg-border"
           }`}
-        />
+        /></Tip>
         {!last && <div className={`mt-1 min-h-8 w-px flex-1 ${done ? "bg-emerald/40" : "bg-border"}`} />}
       </div>
       <div className="pb-6">
@@ -154,13 +156,13 @@ export function OrderDetailSheet({
               <p className="mt-1 text-base font-medium tracking-tight tabular">{order?.order_number ?? "—"}</p>
             </div>
 
-            <button
+            <Tip label="Close"><button
               onClick={onClose}
               aria-label="Close"
-              className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-all duration-300 ease-[var(--ease-silk)] hover:bg-muted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-all duration-300 ease-[var(--ease-silk)] hover:bg-muted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30"
             >
               <X strokeWidth={1.5} className="h-5 w-5" />
-            </button>
+            </button></Tip>
           </div>
 
           {/* Scrollable body */}
@@ -227,7 +229,7 @@ function OrderDetailContent({
         <div>
           <p className="silk-eyebrow">Status</p>
           <p className="mt-2 flex items-center gap-2 text-base font-medium tracking-tight">
-            <span className={`h-2 w-2 rounded-full ${statusDot(order.status)}`} aria-hidden />
+            <Tip label="Current order status"><span className={`h-2 w-2 rounded-full ${statusDot(order.status)}`} aria-hidden /></Tip>
             {STATUS_LABELS[order.status] ?? order.status}
           </p>
         </div>
@@ -275,7 +277,7 @@ function OrderDetailContent({
           <button
             key={s}
             onClick={() => setSection(s)}
-            className={`-mb-px min-h-[44px] border-b px-0.5 text-sm capitalize transition-all duration-300 ease-[var(--ease-silk)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
+            className={`-mb-px min-h-[44px] border-b px-0.5 text-sm capitalize transition-all duration-300 ease-[var(--ease-silk)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 ${
               section === s
                 ? "border-primary font-medium text-foreground"
                 : "border-transparent font-normal text-muted-foreground hover:text-foreground"
@@ -303,7 +305,8 @@ function OrderDetailContent({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium tracking-tight">{item.product_name}</p>
-                <p className="mt-0.5 text-xs font-normal text-muted-foreground">
+                <p className="mt-0.5 flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+                  {item.color_hex && <ColorDot hex={item.color_hex} size={12} title={item.color_name} />}
                   {item.size} · {item.color_name} · ×{item.quantity}
                 </p>
               </div>

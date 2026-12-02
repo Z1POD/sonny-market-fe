@@ -9,6 +9,7 @@
 // after a failed/rejected verification the next submit starts a fresh attempt (new idempotency key).
 
 "use client";
+import { Tip } from "@/components/ui/tip";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check, Copy, ImageUp, Landmark, Loader2, RotateCw, X } from "lucide-react";
@@ -43,6 +44,7 @@ function Copyable({ value, name }: { value: string; name: string }) {
   return (
     <span className="flex items-center gap-1 font-mono">
       {value}
+      <Tip label={`Copy ${name}`}>
       <button
         type="button"
         aria-label={`Copy ${name}`}
@@ -51,6 +53,7 @@ function Copyable({ value, name }: { value: string; name: string }) {
       >
         <Copy className="h-3.5 w-3.5" />
       </button>
+      </Tip>
     </span>
   );
 }
@@ -189,7 +192,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
     return <p className="py-10 text-center text-sm text-muted-foreground">No payment methods are available for this order yet.</p>;
   }
 
-  const inputCls = "mt-1.5 h-12 w-full rounded-2xl border border-border bg-background px-4 text-sm font-normal outline-none transition-all duration-300 focus:border-primary/50 focus-visible:ring-4 focus-visible:ring-primary/15";
+  const inputCls = "mt-1.5 h-12 w-full rounded-2xl border border-border bg-background px-4 text-sm font-normal outline-none transition-all duration-300 focus:border-primary/50 focus-visible:ring-4 focus-visible:ring-ring/30";
   const hoursOf = (m: PaymentMethod) =>
     m.estimatedProcessingHours != null && m.estimatedProcessingHours > 0
       ? `Usually confirmed within ${m.estimatedProcessingHours} ${m.estimatedProcessingHours === 1 ? "hour" : "hours"}`
@@ -224,7 +227,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                 key={m.id}
                 className={cn(
                   "relative overflow-hidden rounded-3xl border transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98]",
-                  active ? "col-span-2 border-primary/40 bg-primary/10 ring-1 ring-primary/40" : "border-border bg-card hover:border-primary/40",
+                  active ? "col-span-2 border-transparent bg-muted" : "border-border bg-card hover:bg-muted/60",
                 )}
               >
                 {active ? (
@@ -236,9 +239,9 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                     )}
                     <span className="min-w-0 flex-1 truncate text-[13px] font-medium leading-tight">{m.name}</span>
                     {(methodsQ.data?.length ?? 0) > 1 && (
-                      <button type="button" onClick={() => { setMethodId(""); setFailure(null); }} className="shrink-0 rounded-full px-2.5 py-1 min-h-9 text-xs font-medium text-primary-ink hover:bg-primary/10">
+                      <Tip label="Pick a different payment method"><button type="button" onClick={() => { setMethodId(""); setFailure(null); }} className="shrink-0 rounded-full px-2.5 py-1 min-h-9 text-xs font-medium text-foreground hover:bg-background">
                         Change
-                      </button>
+                      </button></Tip>
                     )}
                   </div>
                 ) : (
@@ -254,12 +257,12 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                     ) : (
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Landmark className="h-4 w-4" /></span>
                     )}
-                    <span className="line-clamp-2 text-[13px] font-medium leading-tight">{m.name}</span>
+                    <Tip label={`Pay with ${m.name}`}><span className="line-clamp-2 text-[13px] font-medium leading-tight">{m.name}</span></Tip>
                   </button>
                 )}
 
                 {active && (
-                  <div className="space-y-3 border-t border-primary/30 px-3 pb-3 pt-3">
+                  <div className="space-y-3 border-t border-border px-3 pb-3 pt-3">
                     {payTo.length > 0 || displayRows.length > 0 || m.instructions ? (
                       <div className="space-y-2.5">
                         <p className="silk-eyebrow">Send {amountLabel} to</p>
@@ -340,9 +343,9 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                 <div className="flex items-center gap-3 rounded-2xl bg-muted/50 p-2">
                   <img src={preview} alt="Receipt preview" className="h-14 w-14 rounded-lg object-cover" />
                   <span className="min-w-0 flex-1 truncate text-xs">{file?.name}</span>
-                  <button type="button" aria-label="Remove screenshot" onClick={() => { setFile(null); setPreview(null); }} className="grid h-8 w-8 place-items-center rounded-full hover:bg-background">
+                  <Tip label="Remove screenshot"><button type="button" aria-label="Remove screenshot" onClick={() => { setFile(null); setPreview(null); }} className="grid h-8 w-8 place-items-center rounded-full hover:bg-background">
                     <X className="h-4 w-4" />
-                  </button>
+                  </button></Tip>
                 </div>
               ) : (
                 <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-sm font-normal text-muted-foreground hover:bg-muted/40">

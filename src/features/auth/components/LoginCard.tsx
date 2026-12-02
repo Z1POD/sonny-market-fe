@@ -14,7 +14,7 @@ import { formatClock, useOtpLogin } from "../hooks/useOtpLogin";
 import { ghostClass, pillClass, SplashLayout } from "./SplashLayout";
 
 const inputClass =
-  "h-14 w-full rounded-2xl border border-border bg-background px-5 text-center text-base font-normal text-foreground outline-none transition-all duration-300 ease-[var(--ease-silk)] placeholder:text-muted-foreground focus:border-primary/50 focus:ring-4 focus:ring-primary/15 disabled:opacity-50";
+  "h-14 w-full rounded-2xl border border-border bg-background px-5 text-center text-base font-normal text-foreground outline-none transition-all duration-300 ease-[var(--ease-silk)] placeholder:text-muted-foreground focus:border-primary/50 focus:ring-4 focus:ring-ring/30 disabled:opacity-50";
 
 export function LoginCard({ redirectTo = "/marketplace" }: { redirectTo?: string }) {
   const { tgLoading } = useTelegramAutoLogin({ redirectTo });

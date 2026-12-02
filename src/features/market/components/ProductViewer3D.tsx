@@ -16,6 +16,8 @@ interface Props {
   viewer: Viewer3D;
   /** Garment colour (hex) of the selected colour option. */
   colorHex: string;
+  /** Scene background painted behind the transparent canvas (validated CSS colour/gradient). */
+  background?: string;
   /** Called with true while the model/textures load and false once the first frame can show. */
   onLoadingChange?: (loading: boolean) => void;
   /** Model failed to load or WebGL was lost — the page falls back to photos. */
@@ -30,7 +32,7 @@ function LoadingBridge({ onLoadingChange }: { onLoadingChange?: (loading: boolea
   return null;
 }
 
-export function ProductViewer3D({ viewer, colorHex, onLoadingChange, onError }: Props) {
+export function ProductViewer3D({ viewer, colorHex, background, onLoadingChange, onError }: Props) {
   const { light, camera, environment, rotation } = viewer;
   return (
     <CanvasErrorBoundary onError={onError}>
@@ -42,8 +44,8 @@ export function ProductViewer3D({ viewer, colorHex, onLoadingChange, onError }: 
         onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", () => onError?.())}
         className="touch-none"
         data-no-swipe
-        // Transparent canvas: the page's low-chroma stage tint shows through (garment colours stay uncast).
-        style={{ background: "transparent" }}
+        // Transparent canvas over the product's own scene background (painted as-is, hex or gradient).
+        style={{ background: background ?? "transparent" }}
       >
         <ambientLight intensity={light.ambientIntensity} />
         <directionalLight position={light.key.position} intensity={light.key.intensity} castShadow />

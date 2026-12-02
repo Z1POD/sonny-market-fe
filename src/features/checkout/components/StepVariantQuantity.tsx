@@ -1,5 +1,7 @@
 // src/features/checkout/components/StepVariantQuantity.tsx
 
+import { ColorDot } from "@/shared/components/ColorDot";
+import { Tip } from "@/components/ui/tip";
 import { InkCta } from "@/shared/components/InkCta";
 import { useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -99,17 +101,14 @@ export function StepVariantQuantity({ variants, onContinue }: Props) {
                   key={color.hex}
                   onClick={() => hasStock && toggleColor(color.hex)}
                   disabled={!hasStock}
-                  className={`group relative flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-normal transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
+                  className={`group relative flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-normal transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 ${
                     isSelected
-                      ? "bg-primary/15 text-foreground ring-1 ring-primary/40"
+                      ? "bg-foreground text-background"
                       : hasStock
-                        ? "silk-flat bg-card text-foreground hover:ring-1 hover:ring-primary/30"
+                        ? "bg-muted text-foreground hover:bg-muted/70"
                         : "silk-flat cursor-not-allowed bg-card/50 text-muted-foreground/40"
                   }`}>
-                  <span
-                    className="h-4 w-4 rounded-full border border-border"
-                    style={{ backgroundColor: color.hex }}
-                  />
+                  <ColorDot hex={color.hex} size={16} title={color.name} />
                   {color.name}
                   {isSelected && <Check className="h-3.5 w-3.5 text-primary-ink" strokeWidth={1.5} />}
                 </button>
@@ -133,11 +132,11 @@ export function StepVariantQuantity({ variants, onContinue }: Props) {
                   key={size}
                   onClick={() => available && toggleSize(size)}
                   disabled={!available}
-                  className={`relative flex h-11 min-w-[3.25rem] items-center justify-center rounded-full px-4 text-sm font-normal transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
+                  className={`relative flex h-11 min-w-[3.25rem] items-center justify-center rounded-full px-4 text-sm font-normal transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 ${
                     isSelected
-                      ? "bg-primary/15 text-foreground ring-1 ring-primary/40"
+                      ? "bg-foreground text-background"
                       : available
-                        ? "silk-flat bg-card text-foreground hover:ring-1 hover:ring-primary/30"
+                        ? "bg-muted text-foreground hover:bg-muted/70"
                         : "silk-flat cursor-not-allowed bg-card/50 text-muted-foreground/40 line-through"
                   }`}
                 >
@@ -176,10 +175,7 @@ export function StepVariantQuantity({ variants, onContinue }: Props) {
                       className="flex items-center justify-between py-3"
                     >
                       <div className="flex items-center gap-3">
-                        <span
-                          className="h-6 w-6 rounded-full border border-border"
-                          style={{ backgroundColor: item.colorHex }}
-                        />
+                        <ColorDot hex={item.colorHex} size={24} title={item.colorName} />
                         <div>
                           <p className="text-sm font-normal">{item.colorName}</p>
                           <p className="text-xs text-muted-foreground">Size {item.size}</p>
@@ -187,24 +183,24 @@ export function StepVariantQuantity({ variants, onContinue }: Props) {
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <button
+                        <Tip label="Decrease quantity"><button
                           aria-label="Decrease quantity"
                           onClick={() => setVariantQuantity(item.variantId, item.quantity - 1)}
-                          className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-foreground transition-all duration-300 ease-[var(--ease-silk)] hover:bg-muted/70 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
+                          className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-foreground transition-all duration-300 ease-[var(--ease-silk)] hover:bg-muted/70 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30"
                         >
                           <Minus className="h-4 w-4" strokeWidth={1.5} />
-                        </button>
+                        </button></Tip>
                         <span className="min-w-[1.5rem] text-center text-sm font-medium tabular-nums">
                           {item.quantity}
                         </span>
-                        <button
+                        <Tip label="Increase quantity"><button
                           aria-label="Increase quantity"
                           onClick={() => setVariantQuantity(item.variantId, item.quantity + 1)}
                           disabled={item.quantity >= variant.stockQuantity}
-                          className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-foreground transition-all duration-300 ease-[var(--ease-silk)] hover:bg-muted/70 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 disabled:opacity-30"
+                          className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-foreground transition-all duration-300 ease-[var(--ease-silk)] hover:bg-muted/70 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 disabled:opacity-30"
                         >
                           <Plus className="h-4 w-4" strokeWidth={1.5} />
-                        </button>
+                        </button></Tip>
                       </div>
                     </motion.div>
                   );

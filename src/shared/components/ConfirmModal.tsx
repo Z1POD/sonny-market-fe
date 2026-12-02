@@ -66,13 +66,13 @@ function ConfirmBody({ opts, resolve }: ConfirmBodyProps) {
     <div className="px-6 pb-8 pt-4">
       <div
         className={`mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full ${
-          opts.danger ? "bg-destructive/10" : "bg-primary/15"
+          opts.danger ? "bg-destructive/10" : "bg-muted"
         }`}
       >
         {opts.danger ? (
           <AlertTriangle className="h-5 w-5 text-destructive" strokeWidth={1.5} />
         ) : (
-          <Info className="h-5 w-5 text-primary-ink" strokeWidth={1.5} />
+          <Info className="h-5 w-5 text-foreground" strokeWidth={1.5} />
         )}
       </div>
 

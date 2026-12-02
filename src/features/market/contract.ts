@@ -52,7 +52,7 @@ export interface RawPublishedListItem {
   /** False when every variant is sold out. */
   in_stock?: boolean;
   allows_customization_on_top?: boolean;
-  /** Assumed: scene background hex the transparent mockup was captured on. */
+  /** Assumed: scene background (hex or CSS gradient) the transparent mockup was captured on. */
   background_color?: string | null;
   scene?: { background_color?: string | null } | null;
   is_active?: boolean;

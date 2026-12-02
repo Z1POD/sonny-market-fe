@@ -67,7 +67,7 @@ export function SearchSuggestions({ query, onSearch, onNavigate }: Props) {
       {(didYouMean || broader) && (
         <div className="flex flex-wrap justify-center gap-2">
           {didYouMean && (
-            <button onClick={() => onSearch(didYouMean)} className="h-11 rounded-full bg-primary/15 px-5 text-sm font-medium text-foreground ring-1 ring-primary/40 transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98]">
+            <button onClick={() => onSearch(didYouMean)} className="h-11 rounded-full bg-muted px-5 text-sm font-medium text-foreground ring-1 ring-primary/40 transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98]">
               Did you mean “{didYouMean}”?
             </button>
           )}

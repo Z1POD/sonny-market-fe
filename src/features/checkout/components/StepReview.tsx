@@ -1,5 +1,7 @@
 // src/features/checkout/components/StepReview.tsx
 
+import { Tip } from "@/components/ui/tip";
+import { ColorDot } from "@/shared/components/ColorDot";
 import { InkCta } from "@/shared/components/InkCta";
 import { useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -202,16 +204,17 @@ export function StepReview({ mockupUrl, mockupUrls = [], onContinue }: Props) {
                     <p className="truncate text-base font-medium tracking-tight">{item.title}</p>
                     <span className="shrink-0 text-base font-semibold tabular">{money(lineTotalOf(item.designId, item.variantId))}</span>
                   </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground tabular">
+                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground tabular">
+                    <ColorDot hex={item.colorHex} size={12} title={item.colorName} />
                     {item.colorName} · {item.size} · × {item.quantity}
                   </p>
                   {activePrintAreas.length > 0 && !isCartOrigin && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {activePrintAreas.map((area) => (
-                        <span key={area.id} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
+                        <Tip key={area.id} label="Print area that will be printed"><span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
                           <Palette className="h-3 w-3" strokeWidth={1.5} />
                           {area.name}
-                        </span>
+                        </span></Tip>
                       ))}
                     </div>
                   )}

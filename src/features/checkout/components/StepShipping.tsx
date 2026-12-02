@@ -1,5 +1,6 @@
 // src/features/checkout/components/StepShipping.tsx
 
+import { Tip } from "@/components/ui/tip";
 import { InkCta } from "@/shared/components/InkCta";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -290,13 +291,13 @@ export function StepShipping({ onContinue }: Props) {
                   key={a.id}
                   type="button"
                   onClick={() => { haptics.impactOccurred("light"); applySaved(a); }}
-                  className={`w-56 shrink-0 rounded-3xl p-4 text-left transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
-                    savedId === a.id ? "bg-primary/15 ring-1 ring-primary/40" : "silk-flat bg-card"
+                  className={`w-56 shrink-0 rounded-3xl p-4 text-left transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 ${
+                    savedId === a.id ? "bg-muted" : "silk-flat bg-card"
                   }`}
                 >
                   <p className="flex items-center gap-1.5 truncate text-sm font-medium">
                     {a.label || "Address"}
-                    {a.is_default && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[9px] font-medium uppercase tracking-wide text-primary-ink">Default</span>}
+                    {a.is_default && <Tip label="Used automatically at checkout"><span className="rounded-full bg-muted px-2 py-0.5 text-[9px] font-medium uppercase tracking-wide text-foreground">Default</span></Tip>}
                   </p>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">{a.full_name}</p>
                   <p className="truncate text-xs text-muted-foreground">{[a.line1, a.city].filter(Boolean).join(", ")}</p>
@@ -359,10 +360,10 @@ export function StepShipping({ onContinue }: Props) {
                     clearFieldError("city");
                     haptics.impactOccurred("light")
                   }}
-                  className={`min-h-11 rounded-full px-4 text-sm font-normal transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
+                  className={`min-h-11 rounded-full px-4 text-sm font-normal transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 ${
                     shippingAddress.cityId === city.id
-                      ? "bg-primary/15 text-foreground ring-1 ring-primary/40"
-                      : "silk-flat bg-card text-foreground hover:ring-1 hover:ring-primary/30"
+                      ? "bg-foreground text-background"
+                      : "bg-muted text-foreground hover:bg-muted/70"
                   }`}
                 >
                   {city.name}
@@ -399,14 +400,14 @@ export function StepShipping({ onContinue }: Props) {
                     clearFieldError("pickupLocation");
                     haptics.impactOccurred("light")
                   }}
-                  className={`flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-normal transition-all duration-300 ease-[var(--ease-silk)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
+                  className={`flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-normal transition-all duration-300 ease-[var(--ease-silk)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 ${
                     fulfillmentType === type
-                      ? "bg-primary/15 text-foreground ring-1 ring-primary/40"
+                      ? "bg-foreground text-background"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {type === "delivery" ? <Truck className="h-[18px] w-[18px]" strokeWidth={1.5} /> : <MapPin className="h-[18px] w-[18px]" strokeWidth={1.5} />}
-                  {type === "delivery" ? "Delivery" : "Pickup"}
+                  <Tip label={type === "delivery" ? "We ship to your address" : "Collect from a pickup point"}><span>{type === "delivery" ? "Delivery" : "Pickup"}</span></Tip>
                 </button>
               ))}
             </div>
@@ -427,10 +428,10 @@ export function StepShipping({ onContinue }: Props) {
                         setSelectedVendorCode(opt.vendorCode);
                         clearFieldError("vendor");
                       }}
-                      className={`flex min-h-14 w-full items-center justify-between rounded-3xl p-5 text-left transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
+                      className={`flex min-h-14 w-full items-center justify-between rounded-3xl p-5 text-left transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 ${
                         selectedVendorCode === opt.vendorCode
-                          ? "bg-primary/15 ring-1 ring-primary/40"
-                          : "silk-flat bg-card hover:ring-1 hover:ring-primary/30"
+                          ? "bg-muted"
+                          : "silk-flat bg-card hover:bg-muted/60"
                       }`}
                     >
                       <div>
@@ -543,10 +544,10 @@ export function StepShipping({ onContinue }: Props) {
                         setSelectedPickupId(loc.locationId);
                         clearFieldError("pickupLocation");
                       }}
-                      className={`flex min-h-14 w-full items-start gap-3 rounded-3xl p-5 text-left transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
+                      className={`flex min-h-14 w-full items-start gap-3 rounded-3xl p-5 text-left transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 ${
                         selectedPickupId === loc.locationId
-                          ? "bg-primary/15 ring-1 ring-primary/40"
-                          : "silk-flat bg-card hover:ring-1 hover:ring-primary/30"
+                          ? "bg-muted"
+                          : "silk-flat bg-card hover:bg-muted/60"
                       }`}
                     >
                       <MapPin className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 text-muted-foreground" strokeWidth={1.5} />

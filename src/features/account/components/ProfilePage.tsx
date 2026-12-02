@@ -3,6 +3,7 @@
 // Account management: details, currency, notification preferences, saved addresses, recent orders.
 
 "use client";
+import { Tip } from "@/components/ui/tip";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -206,7 +207,7 @@ export function ProfilePage() {
             value={user.preferred_currency?.id ?? ""}
             disabled={!currencies || saveMe.isPending}
             onChange={(e) => saveMe.mutate({ preferred_currency_id: e.target.value })}
-            className="h-11 rounded-full border border-border bg-background px-4 text-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
+            className="h-11 rounded-full border border-border bg-background px-4 text-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30"
             aria-label="Preferred currency"
           >
             {!user.preferred_currency && <option value="">Select…</option>}
@@ -285,7 +286,7 @@ export function ProfilePage() {
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="font-medium">
                     {a.label || "Address"}
-                    {a.is_default && <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-medium text-primary-ink">Default</span>}
+                    {a.is_default && <Tip label="Used automatically at checkout"><span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-foreground">Default</span></Tip>}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {a.full_name} · {a.phone}
@@ -300,10 +301,10 @@ export function ProfilePage() {
                   )}
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  <button aria-label="Edit address" className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted" onClick={() => openForm(a)}>
+                  <Tip label="Edit address"><button aria-label="Edit address" className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted" onClick={() => openForm(a)}>
                     <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                  <button
+                  </button></Tip>
+                  <Tip label="Delete address"><button
                     aria-label="Delete address"
                     className="grid h-8 w-8 place-items-center rounded-full text-destructive hover:bg-destructive/10"
                     disabled={removeAddress.isPending}
@@ -312,7 +313,7 @@ export function ProfilePage() {
                     }}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  </button></Tip>
                 </div>
               </li>
             ))}

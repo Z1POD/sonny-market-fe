@@ -90,7 +90,7 @@ export function PaymentVerifyingOverlay({
             className={cn(
               "grid h-20 w-20 place-items-center rounded-full",
               result.kind === "verified" && "bg-emerald/10 text-emerald",
-              result.kind === "pending_review" && "bg-primary/15 text-primary-ink",
+              result.kind === "pending_review" && "bg-muted text-foreground",
               result.kind === "failed" && "bg-destructive/10 text-destructive",
             )}
           >

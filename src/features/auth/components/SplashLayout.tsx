@@ -157,5 +157,5 @@ export function SplashLayout({ title, brand, subtitle, ariaLabel, progress, chil
 
 /** The champagne pill used by both screens. */
 export const pillClass =
-  "flex h-14 w-full items-center justify-center gap-2 rounded-full bg-foreground text-[15px] font-semibold text-background hover:bg-foreground/90 transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 disabled:cursor-default";
+  "flex h-14 w-full items-center justify-center gap-2 rounded-full bg-foreground text-[15px] font-semibold text-background hover:bg-foreground/90 transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 disabled:cursor-default";
 export const ghostClass = "mt-2 flex h-11 w-full items-center justify-center text-sm font-normal text-muted-foreground transition-colors hover:text-foreground";

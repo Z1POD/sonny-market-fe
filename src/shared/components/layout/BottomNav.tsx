@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { UserMenu } from "./UserMenu";
 
 const item =
-  "relative flex h-12 items-center justify-center gap-2 rounded-full px-4 text-xs font-medium text-muted-foreground transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15";
+  "relative flex h-12 items-center justify-center gap-2 rounded-full px-4 text-xs font-medium text-muted-foreground transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30";
 
 function NavLink({ to, label, icon: Icon, pathname }: { to: string; label: string; icon: typeof StoreIcon; pathname: string }) {
   const active = pathname.startsWith(to);
@@ -19,7 +19,7 @@ function NavLink({ to, label, icon: Icon, pathname }: { to: string; label: strin
       to={to}
       aria-label={label}
       aria-current={active ? "page" : undefined}
-      className={cn(item, active && "bg-primary/15 text-primary-ink ring-1 ring-primary/30")}
+      className={cn(item, active && "bg-foreground text-background")}
     >
       <Icon className="h-5 w-5" strokeWidth={1.5} />
       {active && <span className="animate-silk-rise">{label}</span>}

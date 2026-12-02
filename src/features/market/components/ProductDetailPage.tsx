@@ -17,7 +17,9 @@ import { productQuery } from "../queries";
 import { ProductCard, ADDED_TOAST_CLASSES, SOLD_OUT_TOAST_CLASSES } from "./ProductCard";
 import { LimitedBadge } from "./LimitedBadge";
 import { ProductViewer3D } from "./ProductViewer3D";
-import { ambientOf, stageGradient } from "../lib/ambient";
+import { ambientOf, stageBackground, onColor } from "../lib/ambient";
+import { ColorDot } from "@/shared/components/ColorDot";
+import { Tip } from "@/components/ui/tip";
 import { BrandLoader } from "@/components/ui/loader";
 import { haptics } from "@/shared/lib/haptics";
 import { getStoredToken } from "@/shared/api/client";
@@ -59,7 +61,7 @@ export function ProductDetailPage({
         </p>
         <Link
           to="/marketplace"
-          className="mt-8 inline-flex h-11 items-center rounded-full px-6 text-sm font-medium ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] hover:bg-muted active:scale-[0.98]"
+          className="mt-8 inline-flex h-11 items-center rounded-full bg-muted px-6 text-sm font-medium transition-all duration-300 ease-[var(--ease-silk)] hover:bg-muted/70 active:scale-[0.98]"
         >
           Back to marketplace
         </Link>
@@ -82,11 +84,11 @@ type DetailExt = ProductDetail & {
 
 
 /** Round, translucent control floating over the stage. */
-const floatBtn =
-  "silk-bar grid h-11 w-11 place-items-center rounded-full border border-border text-foreground transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15";
+const floatBtnBase =
+  "backdrop-blur-xl grid h-11 w-11 place-items-center rounded-full transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15";
 const safeTop = "top-[calc(var(--tg-safe-area-top,0px)+0.75rem)] lg:top-4";
 
-function Ring({ progress, value, label }: { progress: number; value: string; label: string }) {
+function Ring({ progress, value, label }: { progress: number; value: string; label: string; tip?: string }) {
   const r = 17;
   const c = 2 * Math.PI * r;
   const p = Math.max(0.06, Math.min(1, progress));
@@ -156,7 +158,15 @@ function ProductDetailContent({
 
   // Ambient stage: the product's scene background colour (transparent mockups sit on it); champagne when unknown.
   const ambient = ambientOf(product);
-  const stageBg = stageGradient(ambient);
+  const stageBg = stageBackground(ambient);
+  // Readable foreground over the stage: white on dark scenes, ink on light ones, theme tokens for the neutral fallback.
+  const tone = ambient ? onColor(ambient) : null;
+  const stageFg = tone === "dark" ? "text-white" : tone === "light" ? "text-neutral-900" : "text-foreground";
+  const stageWash = tone === "dark" ? "bg-white/15" : tone === "light" ? "bg-black/5" : "bg-background/70";
+  const dotOn = tone === "dark" ? "bg-white" : tone === "light" ? "bg-neutral-900" : "bg-foreground";
+  const dotOff = tone === "dark" ? "bg-white/30" : tone === "light" ? "bg-black/25" : "bg-foreground/30";
+  const floatBtn = `${floatBtnBase} ${stageWash} ${stageFg}`;
+  const floatPill = `${stageWash} ${stageFg} backdrop-blur-xl`;
 
   const goToImage = (index: number) => {
     if (index < 0 || index >= gallery.length || index === activeImage) return;
@@ -197,6 +207,7 @@ function ProductDetailContent({
       else toast.error("Choose a size first");
       return;
     }
+    const bagWasEmpty = useCart.getState().items.length === 0;
     const res = addToCart(product, variant.variant_id, qty);
     if (!res.ok) {
       if (res.reason === "max_reached") toast.error("That's all we have", { description: "Your bag already holds the available quantity of this size." });
@@ -204,12 +215,17 @@ function ProductDetailContent({
       return;
     }
     haptics.notificationOccurred("success");
-    toast.success(res.capped ? "Added — limited to available stock" : "Added to bag", {
-      description: `${product.title} · ${color.name} · ${sizes.find((z) => z.id === sizeId)?.label ?? ""}`,
-      action: { label: "View", onClick: openCart },
-      duration: 4000,
-      classNames: ADDED_TOAST_CLASSES,
-    });
+    if (bagWasEmpty) {
+      // First item: open the bag drawer, no toast.
+      openCart();
+    } else {
+      toast.success(res.capped ? "Added — limited to available stock" : "Added to bag", {
+        description: `${product.title} · ${color.name} · ${sizes.find((z) => z.id === sizeId)?.label ?? ""}`,
+        action: { label: "View", onClick: openCart },
+        duration: 4000,
+        classNames: ADDED_TOAST_CLASSES,
+      });
+    }
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 2000);
   };
@@ -267,13 +283,11 @@ function ProductDetailContent({
           disabled={!c.available}
           onClick={() => onPickColor(c.id)}
           className={`relative grid ${floating ? "h-9 w-9" : "h-11 w-11"} place-items-center rounded-full transition-all duration-300 ease-[var(--ease-silk)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-40 ${
-            colorId === c.id ? "ring-2 ring-foreground" : "ring-1 ring-transparent hover:ring-border"
+            colorId === c.id ? "ring-2 ring-foreground" : ""
           }`}
         >
-          <span
-            className={`relative block ${floating ? "h-6 w-6" : "h-8 w-8"} overflow-hidden rounded-full border border-border`}
-            style={{ background: c.hex }}
-          >
+          <span className="relative block">
+            <ColorDot hex={c.hex} size={floating ? 24 : 32} />
             {!c.available && <span className="absolute left-1/2 top-1/2 h-px w-[140%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-foreground/70" />}
           </span>
         </button>
@@ -298,19 +312,19 @@ function ProductDetailContent({
       </>
     );
   const ctaClass = `flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
-    !canBuy ? "cursor-not-allowed bg-muted text-muted-foreground" : isAdded ? "bg-emerald/15 text-emerald ring-1 ring-emerald/30" : "bg-foreground text-background"
+    !canBuy ? "cursor-not-allowed bg-muted text-muted-foreground" : isAdded ? "bg-emerald/15 text-emerald" : "bg-foreground text-background"
   }`;
   const stepBtn = "grid h-11 w-11 place-items-center rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 active:scale-[0.96] disabled:opacity-30";
   const purchaseBar = (
     <div className="flex items-center gap-3">
       <div className="flex shrink-0 items-center gap-1">
-        <button type="button" aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} className={`${stepBtn} text-foreground`}>
+        <Tip label="Decrease quantity"><button type="button" aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} className={`${stepBtn} text-foreground`}>
           <Minus className="h-[18px] w-[18px]" strokeWidth={1.5} />
-        </button>
+        </button></Tip>
         <span className="w-6 text-center text-base font-medium tabular" aria-live="polite">{qty}</span>
-        <button type="button" aria-label="Increase quantity" disabled={!canBuy || qty >= maxQty} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} className={`${stepBtn} bg-foreground text-background`}>
+        <Tip label="Increase quantity"><button type="button" aria-label="Increase quantity" disabled={!canBuy || qty >= maxQty} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} className={`${stepBtn} bg-foreground text-background`}>
           <Plus className="h-[18px] w-[18px]" strokeWidth={1.5} />
-        </button>
+        </button></Tip>
       </div>
       <button
         onClick={onAdd}
@@ -326,10 +340,10 @@ function ProductDetailContent({
 
   // Ring stats — each hidden when its datum is missing.
   const d = product.details;
-  const rings: { progress: number; value: string; label: string }[] = [];
-  if (d.weight_grams) rings.push({ progress: d.weight_grams / 400, value: `${d.weight_grams} g`, label: "Fabric GSM" });
-  if (d.print_area_percent) rings.push({ progress: d.print_area_percent / 100, value: `${Math.round(d.print_area_percent)}%`, label: "Print area" });
-  else if (d.print_area_cm) rings.push({ progress: 0.55, value: d.print_area_cm, label: "Print area" });
+  const rings: { progress: number; value: string; label: string; tip: string }[] = [];
+  if (d.weight_grams) rings.push({ progress: d.weight_grams / 400, value: `${d.weight_grams} g`, label: "Fabric GSM", tip: "Fabric weight in grams per square metre — heavier feels more substantial" });
+  if (d.print_area_percent) rings.push({ progress: d.print_area_percent / 100, value: `${Math.round(d.print_area_percent)}%`, label: "Print area", tip: "Share of the garment covered by the print" });
+  else if (d.print_area_cm) rings.push({ progress: 0.55, value: d.print_area_cm, label: "Print area", tip: "Size of the printed artwork" });
 
   const rating = typeof product.rating === "number" && product.rating > 0 ? product.rating : null;
 
@@ -345,6 +359,7 @@ function ProductDetailContent({
             {is3D && product.viewer3d ? (
               <div className="relative h-full w-full">
                 <ProductViewer3D
+                  background={stageBg}
                   viewer={product.viewer3d}
                   colorHex={color?.hex ?? "#ffffff"}
                   onLoadingChange={setViewerLoading}
@@ -395,48 +410,51 @@ function ProductDetailContent({
 
             {/* floating round controls */}
             <div className={`absolute left-4 z-20 flex items-center gap-2 ${safeTop}`}>
-              <button type="button" aria-label="Back" onClick={onBack} className={floatBtn}>
+              <Tip label="Back" side="bottom"><button type="button" aria-label="Back" onClick={onBack} className={floatBtn}>
                 <ChevronLeft className="h-5 w-5" strokeWidth={1.5} />
-              </button>
+              </button></Tip>
               {product.is_limited_edition && <LimitedBadge editionSize={product.edition_size} className="h-9 min-w-9 px-3 text-xs" />}
             </div>
             <div className={`absolute right-4 z-20 flex items-start gap-2 ${safeTop}`}>
-              <button type="button" aria-label="Share" onClick={onShare} className={floatBtn}>
+              <Tip label="Share this piece" side="bottom"><button type="button" aria-label="Share" onClick={onShare} className={floatBtn}>
                 <Share2 className="h-[18px] w-[18px]" strokeWidth={1.5} />
-              </button>
-              {canPersonalize && <PersonalizeMenu onPersonalize={onCustomize} />}
-              <button type="button" aria-label={`Bag, ${cartCount} items`} onClick={openCart} className={`${floatBtn} relative`}>
+              </button></Tip>
+              {canPersonalize && <PersonalizeMenu onPersonalize={onCustomize} btnClass={floatBtn} />}
+              <Tip label="Open bag" side="bottom"><button type="button" aria-label={`Bag, ${cartCount} items`} onClick={openCart} className={`${floatBtn} relative`}>
                 <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
-                {cartCount > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-background" />}
-              </button>
+                {cartCount > 0 && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-gold" />}
+              </button></Tip>
             </div>
 
             {(soldOutAll || lowStock != null) && (
-              <span
-                title={soldOutAll ? OUT_OF_STOCK_MESSAGE : undefined}
-                className={
-                  "silk-bar absolute bottom-12 left-4 rounded-full border border-border px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] lg:bottom-5 " +
-                  (soldOutAll ? "text-destructive" : "text-foreground")
-                }
-              >
-                {soldOutAll ? "Sold out" : `Only ${lowStock} left`}
-              </span>
+              <Tip label={soldOutAll ? OUT_OF_STOCK_MESSAGE : "Low stock — selected size is almost gone"} className="absolute bottom-12 left-4 lg:bottom-5">
+                <span
+                  title={soldOutAll ? OUT_OF_STOCK_MESSAGE : undefined}
+                  className={
+                    "rounded-full bg-background/80 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] backdrop-blur-xl " +
+                    (soldOutAll ? "text-destructive" : "text-foreground")
+                  }
+                >
+                  {soldOutAll ? "Sold out" : `Only ${lowStock} left`}
+                </span>
+              </Tip>
             )}
 
             {is3D && !viewerLoading && product.colors.length > 1 && (
               <div className="absolute inset-x-0 bottom-14 flex justify-center lg:bottom-5">
-                <div className="silk-bar rounded-full border border-border px-3 py-1">{swatches(true)}</div>
+                <div className="rounded-full bg-background/70 px-3 py-1 backdrop-blur-xl">{swatches(true)}</div>
               </div>
             )}
 
             {has3D && (
+              <Tip label={is3D ? "Back to photos" : "Spin the product in 3D"} className="absolute bottom-12 right-4 lg:bottom-5">
               <button
                 onClick={() => {
                   haptics.impactOccurred("light");
                   setIs3D((v) => !v);
                 }}
                 aria-pressed={is3D}
-                className="silk-bar absolute bottom-12 right-4 inline-flex h-11 items-center gap-1.5 rounded-full border border-border px-4 text-xs font-medium text-foreground transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 lg:bottom-5"
+                className={`inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-xs font-medium ${floatPill} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15`}
               >
                 {is3D ? (
                   <>
@@ -448,13 +466,14 @@ function ProductDetailContent({
                   </>
                 )}
               </button>
+              </Tip>
             )}
 
             {!is3D && gallery.length > 1 && (
               <div className="absolute inset-x-0 bottom-11 flex justify-center gap-1 lg:hidden">
                 {gallery.map((_, i) => (
                   <button key={i} onClick={() => goToImage(i)} aria-label={`Image ${i + 1}`} className="grid h-6 place-items-center px-1">
-                    <span className={`block h-1 rounded-full transition-all duration-300 ease-[var(--ease-silk)] ${i === activeImage ? "w-6 bg-foreground" : "w-1.5 bg-foreground/30"}`} />
+                    <span className={`block h-1 rounded-full transition-all duration-300 ease-[var(--ease-silk)] ${i === activeImage ? `w-6 ${dotOn}` : `w-1.5 ${dotOff}`}`} />
                   </button>
                 ))}
               </div>
@@ -473,7 +492,7 @@ function ProductDetailContent({
                   aria-label={g.label || `Image ${i + 1}`}
                   style={{ background: stageBg }}
                   className={`h-16 w-16 shrink-0 overflow-hidden rounded-2xl transition-all duration-300 ease-[var(--ease-silk)] ${
-                    i === activeImage && !is3D ? "ring-2 ring-foreground" : "opacity-70 ring-1 ring-border hover:opacity-100"
+                    i === activeImage && !is3D ? "ring-2 ring-foreground" : "opacity-70 hover:opacity-100"
                   }`}
                 >
                   <img src={g.thumb} alt={g.label} loading="lazy" className="h-full w-full object-contain" />
@@ -492,11 +511,13 @@ function ProductDetailContent({
             <div className="flex items-start justify-between gap-4">
               <h1 className="text-[28px] font-medium leading-tight tracking-tight lg:text-[34px]">{product.title}</h1>
               {rating != null && (
-                <p className="mt-2 inline-flex shrink-0 items-center gap-1 text-sm font-medium tabular">
-                  <Star className="h-3.5 w-3.5 fill-primary text-primary" strokeWidth={1.5} />
-                  {rating.toFixed(1)}
-                  {product.review_count ? <span className="font-normal text-muted-foreground">({compact(product.review_count)})</span> : null}
-                </p>
+                <Tip label={`Average rating ${rating.toFixed(1)} out of 5${product.review_count ? ` from ${product.review_count} reviews` : ""}`} className="mt-2 shrink-0">
+                  <p className="inline-flex items-center gap-1 text-sm font-medium tabular">
+                    <Star className="h-3.5 w-3.5 fill-gold text-gold" strokeWidth={1.5} />
+                    {rating.toFixed(1)}
+                    {product.review_count ? <span className="font-normal text-muted-foreground">({compact(product.review_count)})</span> : null}
+                  </p>
+                </Tip>
               )}
             </div>
             <Link
@@ -512,14 +533,14 @@ function ProductDetailContent({
             {(product.stats.view_count > 0 || product.stats.sold_quantity > 0) && (
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 {product.stats.view_count > 0 && (
-                  <span className="inline-flex items-center gap-1.5" title={`${product.stats.view_count.toLocaleString()} views`}>
+                  <Tip label={`${product.stats.view_count.toLocaleString()} views`}><span className="inline-flex items-center gap-1.5">
                     <Eye className="h-3.5 w-3.5" strokeWidth={1.5} /> {compact(product.stats.view_count)} {product.stats.view_count === 1 ? "view" : "views"}
-                  </span>
+                  </span></Tip>
                 )}
                 {product.stats.sold_quantity > 0 && (
-                  <span className="inline-flex items-center gap-1.5">
+                  <Tip label="Total units sold"><span className="inline-flex items-center gap-1.5">
                     <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.5} /> {compact(product.stats.sold_quantity)} sold
-                  </span>
+                  </span></Tip>
                 )}
               </div>
             )}
@@ -566,14 +587,14 @@ function ProductDetailContent({
           {rings.length > 0 && (
             <section className="grid grid-cols-3 gap-2" aria-label="Key facts">
               {rings.map((r) => (
-                <Ring key={r.label} {...r} />
+                <Tip key={r.label} label={r.tip} className="min-w-0"><Ring {...r} /></Tip>
               ))}
             </section>
           )}
 
           {/* Desktop: sticky inline purchase panel. Mobile: pinned bar below. */}
           <div className="hidden lg:sticky lg:bottom-6 lg:z-20 lg:block">
-            <div className="silk-bar rounded-full border border-border p-2 pl-4">{purchaseBar}</div>
+            <div className="silk-bar rounded-full p-2 pl-4">{purchaseBar}</div>
           </div>
 
           <ProductDetailsTable product={product} />
@@ -591,7 +612,7 @@ function ProductDetailContent({
             <h2 className="silk-display text-[32px] leading-none tracking-tight">You might also like</h2>
             <button
               onClick={() => navigate({ to: "/marketplace", hash: "shop-all" })}
-              className="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm text-muted-foreground ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] hover:text-foreground active:scale-[0.98]"
+              className="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm text-muted-foreground bg-muted transition-all duration-300 ease-[var(--ease-silk)] hover:text-foreground active:scale-[0.98]"
             >
               See more <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
             </button>
@@ -639,7 +660,7 @@ function ProductDetailsTable({ product }: { product: ProductDetail }) {
         {product.tags.length > 0 && (
           <div className="flex flex-wrap gap-2 pb-5">
             {product.tags.map((tag) => (
-              <span key={tag} className="rounded-full px-3 py-1 text-[11px] uppercase tracking-[0.1em] text-muted-foreground ring-1 ring-border">
+              <span key={tag} className="rounded-full bg-muted px-3 py-1 text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
                 {tag}
               </span>
             ))}
@@ -655,7 +676,7 @@ function ProductDetailsTable({ product }: { product: ProductDetail }) {
  * Secondary action, kept out of the main decision path: the page's one primary action is "Add to bag".
  * A "⋯" button on the image opens a one-item menu for buyers who want to make the design their own.
  */
-function PersonalizeMenu({ onPersonalize }: { onPersonalize: () => void }) {
+function PersonalizeMenu({ onPersonalize, btnClass }: { onPersonalize: () => void; btnClass: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -675,16 +696,16 @@ function PersonalizeMenu({ onPersonalize }: { onPersonalize: () => void }) {
 
   return (
     <div ref={ref} className="relative">
-      <button
+      <Tip label="More options" side="bottom"><button
         type="button"
         aria-label="More options"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => { haptics.impactOccurred("light"); setOpen((v) => !v); }}
-        className="silk-bar grid h-11 w-11 place-items-center rounded-full border border-border text-foreground transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
+        className={btnClass}
       >
         <MoreHorizontal className="h-5 w-5" strokeWidth={1.5} />
-      </button>
+      </button></Tip>
       {open && (
         <div
           role="menu"

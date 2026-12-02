@@ -12,7 +12,9 @@ import {
 import { Link, Navigate, useNavigate, useSearch } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, ChevronLeft, ChevronRight, Heart, Loader2, Palette, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Heart, Loader2, Palette } from "lucide-react";
+import { Tip } from "@/components/ui/tip";
+import { ColorDot } from "@/shared/components/ColorDot";
 import { formatPrice } from "@/lib/format";
 import { haptics } from "@/shared/lib/haptics";
 import { blanksInfiniteQuery, categoriesQuery, homepageQuery, productQuery, productsInfiniteQuery } from "../queries";
@@ -20,7 +22,7 @@ import { LimitedBadge } from "./LimitedBadge";
 import { SearchSuggestions } from "./SearchSuggestions";
 import { ProductCard } from "./ProductCard";
 import { getStockBadge } from "../stock";
-import { ambientOf, stageGradient } from "../lib/ambient";
+import { ambientOf, stageBackground, onColor, setHeroTone } from "../lib/ambient";
 import type { ProductListItem, ProductListParams } from "../types";
 
 type MarketSearch = {
@@ -86,16 +88,7 @@ export function MarketplacePage() {
     return combined.slice(0, 8);
   }, [heroCollection, homepage?.trending.products, homepage?.new_arrivals.products, products]);
 
-  // Stage switcher: pills swap the pool the featured piece is drawn from (collections, else individual pieces).
-  const groups = useMemo(() => {
-    const g: { key: string; label: string; products: ProductListItem[] }[] = [];
-    if (carouselProducts.length) g.push({ key: "all", label: "Featured", products: carouselProducts });
-    for (const c of homepage?.hero ?? []) if (c.products.length) g.push({ key: c.id, label: c.name, products: c.products.slice(0, 8) });
-    return g.slice(0, 6);
-  }, [carouselProducts, homepage?.hero]);
-  const [groupKey, setGroupKey] = useState("all");
-  const group = groups.find((x) => x.key === groupKey) ?? groups[0];
-  const pool = group?.products ?? [];
+  const pool = carouselProducts;
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
@@ -137,12 +130,6 @@ export function MarketplacePage() {
     });
   }, []);
 
-  // Switching collection restarts the carousel at its first piece.
-  useEffect(() => {
-    setActiveIndex(0);
-    scrollToIndex(0, false);
-  }, [groupKey, scrollToIndex]);
-
   const goToNextSlide = useCallback(() => scrollToIndex(Math.min(activeIndex + 1, pool.length - 1)), [activeIndex, pool.length, scrollToIndex]);
   const goToPrevSlide = useCallback(() => scrollToIndex(Math.max(activeIndex - 1, 0)), [activeIndex, scrollToIndex]);
 
@@ -164,9 +151,18 @@ export function MarketplacePage() {
     { value: "rating", label: "Top rated" },
   ];
   const stageAmbient = featured ? ambientOf(featured) : null;
-  const stageBg = { background: stageGradient(null) };
-  const pillOn = "bg-primary/20 text-foreground ring-1 ring-primary/50";
-  const pillOff = "bg-card text-muted-foreground ring-1 ring-border hover:text-foreground";
+  const stageBg = { background: stageBackground(stageAmbient) };
+  // Foreground over the hero follows the product's own scene colour (white on dark, ink on light).
+  const tone = stageAmbient ? onColor(stageAmbient) : null;
+  const heroActive = !isFiltered && !!homepage && !!featured;
+  useEffect(() => {
+    setHeroTone(heroActive ? tone : null);
+    return () => setHeroTone(null);
+  }, [heroActive, tone]);
+  const fg = tone === "dark" ? "text-white" : tone === "light" ? "text-neutral-900" : "text-foreground";
+  const wash = tone === "dark" ? "bg-white/15" : tone === "light" ? "bg-black/[0.06]" : "bg-foreground/[0.06]";
+  const pillOn = "bg-foreground text-background";
+  const pillOff = "bg-muted text-muted-foreground hover:text-foreground";
   const pillBase =
     "inline-flex h-11 shrink-0 items-center rounded-full px-5 text-sm transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15";
 
@@ -204,7 +200,7 @@ export function MarketplacePage() {
                 <div className="min-w-0">
                   <div
                     className="relative overflow-hidden rounded-[28px] p-4"
-                    style={{ background: stageGradient(ambientOf(selectedBlank)) }}
+                    style={{ background: stageBackground(ambientOf(selectedBlank)) }}
                   >
                     <div key={selectedBlank.id} className="animate-silk-rise relative mx-auto aspect-[4/3] w-full max-w-[360px]">
                       <div className="absolute inset-x-[20%] bottom-[4%] h-5 rounded-[50%] bg-foreground/20 blur-xl" aria-hidden />
@@ -222,7 +218,7 @@ export function MarketplacePage() {
                       <p className="tabular mt-0.5 text-sm text-background/65">from {formatPrice(selectedBlank.retail_price, selectedBlank.currency)}</p>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         {selectedBlank.blank_colors?.slice(0, 6).map((c) => (
-                          <span key={c.name + c.hex} title={c.name} className="h-4 w-4 rounded-full ring-1 ring-background/40" style={{ backgroundColor: c.hex }} />
+                          <ColorDot key={c.name + c.hex} hex={c.hex} size={16} title={c.name} />
                         ))}
                         {selectedBlank.blank_sizes && selectedBlank.blank_sizes.length > 0 && (
                           <span className="text-[11px] text-background/55">{selectedBlank.blank_sizes.join(" · ")}</span>
@@ -254,8 +250,8 @@ export function MarketplacePage() {
                               haptics.impactOccurred("light");
                               setSelectedBlankId(b.id);
                             }}
-                            className={`grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full p-1 transition-all duration-300 ease-[var(--ease-silk)] active:scale-95 ${on ? "ring-2 ring-primary" : "opacity-70 ring-1 ring-background/25"}`}
-                            style={{ background: stageGradient(ambientOf(b)) }}
+                            className={`grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full p-1 transition-all duration-300 ease-[var(--ease-silk)] active:scale-95 ${on ? "ring-2 ring-primary" : "opacity-70"}`}
+                            style={{ background: stageBackground(ambientOf(b)) }}
                           >
                             <img src={b.thumbnail_url || b.mockup_url || ""} alt="" className="h-full w-full object-contain" draggable={false} />
                           </button>
@@ -298,12 +294,12 @@ export function MarketplacePage() {
     <div className="pb-10 md:pb-28">
       {/* STAGE: swipe carousel of featured pieces, header floats over it */}
       {!isFiltered && homepage && featured && (
-        <section className="relative -mt-[var(--tg-safe-area-top,0px)] overflow-hidden md:mt-0" style={stageBg} data-no-swipe>
+        <section className={`relative -mt-[var(--tg-safe-area-top,0px)] overflow-hidden md:mt-0 ${fg}`} style={stageBg} data-no-swipe>
           <AnimatePresence initial={false}>
             <motion.div
-              key={stageAmbient ?? "champagne"}
+              key={stageAmbient ?? "neutral"}
               className="pointer-events-none absolute inset-0 z-0"
-              style={{ background: stageGradient(stageAmbient) }}
+              style={{ background: stageBackground(stageAmbient) }}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -355,9 +351,11 @@ export function MarketplacePage() {
                               <span className="absolute left-0 top-0 z-20 flex flex-col items-start gap-1.5">
                                 {p.is_limited_edition && <LimitedBadge editionSize={p.edition_size} />}
                                 {stock && (
-                                  <span className="w-fit rounded-full bg-background/70 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-foreground backdrop-blur-md">
-                                    {stock.label}
-                                  </span>
+                                  <Tip label={stock.kind === "out" ? "Currently out of stock" : stock.kind === "limited" ? "Few left in stock" : stock.label}>
+                                    <span className="w-fit rounded-full bg-background/70 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-foreground backdrop-blur-md">
+                                      {stock.label}
+                                    </span>
+                                  </Tip>
                                 )}
                               </span>
                             )}
@@ -368,24 +366,28 @@ export function MarketplacePage() {
                   </div>
                   {hasMultipleSlides && (
                     <>
+                      <Tip label="Previous piece" className="absolute left-0 top-1/2 hidden -translate-y-1/2 md:inline-flex">
                       <button
                         type="button"
                         aria-label="Previous piece"
                         onClick={goToPrevSlide}
                         disabled={activeIndex === 0}
-                        className="absolute left-0 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-background/80 ring-1 ring-border backdrop-blur-md transition-all active:scale-95 disabled:opacity-30 md:grid"
+                        className={`grid h-11 w-11 place-items-center rounded-full ${wash} backdrop-blur-md transition-all active:scale-95 disabled:opacity-30`}
                       >
                         <ChevronLeft className="h-5 w-5" strokeWidth={1.5} />
                       </button>
+                      </Tip>
+                      <Tip label="Next piece" className="absolute right-0 top-1/2 hidden -translate-y-1/2 md:inline-flex">
                       <button
                         type="button"
                         aria-label="Next piece"
                         onClick={goToNextSlide}
                         disabled={activeIndex >= pool.length - 1}
-                        className="absolute right-0 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-background/80 ring-1 ring-border backdrop-blur-md transition-all active:scale-95 disabled:opacity-30 md:grid"
+                        className={`grid h-11 w-11 place-items-center rounded-full ${wash} backdrop-blur-md transition-all active:scale-95 disabled:opacity-30`}
                       >
                         <ChevronRight className="h-5 w-5" strokeWidth={1.5} />
                       </button>
+                      </Tip>
                     </>
                   )}
                 </div>
@@ -395,9 +397,13 @@ export function MarketplacePage() {
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <h1 className="text-[28px] font-medium leading-tight tracking-tight md:text-4xl">{featured.title}</h1>
-                    <p className="mt-1.5 truncate text-sm font-normal text-muted-foreground">
+                    <p className="mt-1.5 truncate text-sm font-normal opacity-70">
                       {featured.store.name}
-                      {featured.rating > 0 && <span className="tabular"> · ★ {featured.rating.toFixed(1)}</span>}
+                      {featured.rating > 0 && (
+                        <Tip label={`Average rating ${featured.rating.toFixed(1)} out of 5`} className="ml-1">
+                          <span className="tabular">· <span className="text-gold">★</span> {featured.rating.toFixed(1)}</span>
+                        </Tip>
+                      )}
                     </p>
                   </div>
                   <p className="tabular shrink-0 text-xl font-semibold tracking-tight md:text-2xl">
@@ -405,48 +411,25 @@ export function MarketplacePage() {
                   </p>
                 </div>
 
-                {groups.length > 0 && (
-                  <div className="no-scrollbar -mx-5 mt-6 flex gap-2 overflow-x-auto px-5 md:mx-0 md:px-0" role="tablist" aria-label="Featured collections">
-                    {groups.map((g) => {
-                      const on = g.key === group?.key;
-                      return (
-                        <button
-                          key={g.key}
-                          role="tab"
-                          aria-selected={on}
-                          aria-label={g.label}
-                          title={g.label}
-                          onClick={() => {
-                            haptics.impactOccurred("light");
-                            setGroupKey(g.key);
-                            setActiveIndex(0);
-                          }}
-                          className={`${pillBase} ${on ? pillOn : pillOff}`}
-                        >
-                          {g.key === "all" ? (
-                            <>
-                              <Sparkles className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-                              <span className="sr-only">{g.label}</span>
-                            </>
-                          ) : (
-                            g.label
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                <FeaturedVariants product={featured} wash={wash} />
 
-                <FeaturedVariants product={featured} />
+                <CategoryMarquee
+                  categories={categories ?? []}
+                  wash={wash}
+                  onPick={(slug) => {
+                    haptics.impactOccurred("light");
+                    navigate({ to: "/marketplace", search: { ...search, category: slug }, hash: "shop-all" });
+                  }}
+                />
 
                 <Link
                   to="/product/$slug"
                   params={{ slug: featured.slug }}
                   onClick={() => haptics.impactOccurred("light")}
-                  className="mt-6 flex h-14 w-full items-center justify-between rounded-full bg-foreground pl-7 pr-2 text-sm font-medium text-background transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
+                  className={`mt-6 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`}
                 >
                   View piece
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-background/15">
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-current/15">
                     <ArrowRight className="h-[18px] w-[18px]" strokeWidth={1.5} />
                   </span>
                 </Link>
@@ -462,14 +445,14 @@ export function MarketplacePage() {
                           onClick={() => scrollToIndex(i)}
                           className="grid h-6 place-items-center"
                         >
-                          <span className={`block h-1 rounded-full transition-all duration-300 ease-[var(--ease-silk)] ${i === activeIndex ? "w-5 bg-primary" : "w-1.5 bg-border"}`} />
+                          <span className={`block h-1 rounded-full transition-all duration-300 ease-[var(--ease-silk)] ${i === activeIndex ? "w-5 bg-current" : "w-1.5 bg-current opacity-30"}`} />
                         </button>
                       ))}
                     </div>
                   ) : <span />}
                   <div className="flex gap-1 text-sm">
-                    <a href="#shop-all" className="inline-flex h-11 items-center rounded-full px-3 text-muted-foreground transition-colors hover:text-foreground">Shop all</a>
-                    <a href="#make-your-own" className="inline-flex h-11 items-center rounded-full px-3 text-muted-foreground transition-colors hover:text-foreground">Make your own</a>
+                    <a href="#shop-all" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Shop all</a>
+                    <a href="#make-your-own" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Make your own</a>
                   </div>
                 </div>
               </div>
@@ -479,7 +462,7 @@ export function MarketplacePage() {
       )}
 
       {!isFiltered && isHomepageLoading && (
-        <section className="-mt-[var(--tg-safe-area-top,0px)] md:mt-0" style={stageBg}>
+        <section className="-mt-[var(--tg-safe-area-top,0px)] md:mt-0 bg-muted">
           <div className={`${gutter} pb-10 pt-[calc(var(--tg-safe-area-top,0px)+4.75rem)] md:pt-28`}>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-center md:gap-14">
               <div className="mx-auto aspect-[4/5] w-[78%] max-w-[420px] animate-pulse rounded-[36px] bg-muted md:w-full" />
@@ -514,7 +497,7 @@ export function MarketplacePage() {
                   }}
                   className="group flex w-20 shrink-0 snap-start flex-col items-center gap-2 text-center active:scale-[0.98] md:w-24"
                 >
-                  <span className="silk-display grid h-20 w-20 place-items-center overflow-hidden rounded-full bg-card text-2xl text-primary-ink ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] group-hover:ring-primary/50 md:h-24 md:w-24">
+                  <span className="silk-display grid h-20 w-20 place-items-center overflow-hidden rounded-full bg-muted text-2xl text-primary-ink transition-all duration-300 ease-[var(--ease-silk)] group-hover:bg-primary/10 md:h-24 md:w-24">
                     {s.logo_url ? <img src={s.logo_url} alt="" className="h-full w-full object-cover" loading="lazy" /> : s.name.slice(0, 1).toUpperCase()}
                   </span>
                   <span className="w-full truncate text-xs font-medium tracking-tight">{s.name}</span>
@@ -537,7 +520,7 @@ export function MarketplacePage() {
               <Link
                 to="/marketplace"
                 onClick={() => haptics.impactOccurred("light")}
-                className="inline-flex h-11 items-center rounded-full bg-card px-5 text-sm font-medium text-muted-foreground ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] hover:text-foreground active:scale-[0.98]"
+                className="inline-flex h-11 items-center rounded-full bg-muted px-5 text-sm font-medium text-muted-foreground transition-all duration-300 ease-[var(--ease-silk)] hover:text-foreground active:scale-[0.98]"
               >
                 Clear filters
               </Link>
@@ -609,7 +592,7 @@ export function MarketplacePage() {
               <div className="flex flex-col items-center py-20 text-center">
                 <h3 className="silk-display text-3xl">No pieces found</h3>
                 <p className="mt-2 text-sm text-muted-foreground">Try a different category or clear your filters.</p>
-                <Link to="/marketplace" className="mt-6 inline-flex h-11 items-center rounded-full bg-card px-6 text-sm font-medium ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] hover:bg-primary/15 active:scale-[0.98]">
+                <Link to="/marketplace" className="mt-6 inline-flex h-11 items-center rounded-full bg-muted px-6 text-sm font-medium transition-all duration-300 ease-[var(--ease-silk)] hover:bg-primary/10 active:scale-[0.98]">
                   Clear filters
                 </Link>
               </div>
@@ -630,7 +613,7 @@ export function MarketplacePage() {
                       fetchNextPage();
                     }}
                     disabled={isFetchingNextPage}
-                    className="inline-flex h-12 items-center gap-2 rounded-full bg-card px-7 text-sm font-medium ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] hover:bg-primary/15 active:scale-[0.98] disabled:opacity-50"
+                    className="inline-flex h-12 items-center gap-2 rounded-full bg-muted px-7 text-sm font-medium transition-all duration-300 ease-[var(--ease-silk)] hover:bg-primary/10 active:scale-[0.98] disabled:opacity-50"
                   >
                     {isFetchingNextPage && <Loader2 className="h-[18px] w-[18px] animate-spin" strokeWidth={1.5} />}
                     {isFetchingNextPage ? "Loading…" : "Load more pieces"}
@@ -648,8 +631,8 @@ export function MarketplacePage() {
 }
 
 
-/** Variants of the featured piece: stacked colour dots, sizes and social proof. Colours/sizes come from the product detail (cached); likes are a frontend-assumed field. */
-function FeaturedVariants({ product }: { product: ProductListItem }) {
+/** Row of pills for the featured piece: colours (stacked dots), sizes (mini chips) and likes/sold. Data from the cached product detail. */
+function FeaturedVariants({ product, wash }: { product: ProductListItem; wash: string }) {
   const { data } = useQuery({ ...productQuery(product.slug), staleTime: 5 * 60_000, retry: false });
   const colors = (data?.colors ?? product.blank_colors?.map((c) => ({ id: c.name, name: c.name, hex: c.hex })) ?? []).filter((c) => !!c.hex);
   const sizeSet: string[] = [];
@@ -659,25 +642,98 @@ function FeaturedVariants({ product }: { product: ProductListItem }) {
   const likes = (product as ProductListItem & { like_count?: number }).like_count;
   const sold = data?.stats?.sold_quantity ?? product.sold_quantity;
   if (!colors.length && !sizes.length && !likes && !sold) return null;
-  const shown = colors.slice(0, 5);
+  const pill = `inline-flex h-9 items-center gap-2 rounded-full px-3 text-[12px] ${wash}`;
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-muted-foreground" aria-label="Available options">
-      {shown.length > 0 && (
-        <div className="flex items-center" aria-label={`${colors.length} colors`}>
-          <div className="flex -space-x-1.5">
-            {shown.map((c) => (
-              <span key={c.id} title={c.name} className="h-5 w-5 rounded-full ring-2 ring-background" style={{ backgroundColor: c.hex }} />
-            ))}
-          </div>
-          {colors.length > shown.length && <span className="tabular ml-2 text-[11px]">+{colors.length - shown.length}</span>}
-        </div>
+    <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Available options">
+      {colors.length > 0 && (
+        <Tip label={`Available colours: ${colors.map((c) => c.name).join(", ")}`}>
+          <span className={pill} aria-label={`${colors.length} colours`}>
+            <span className="flex -space-x-1.5">
+              {colors.slice(0, 3).map((c) => (
+                <ColorDot key={c.id} hex={c.hex} size={18} />
+              ))}
+            </span>
+            {colors.length > 3 && <span className="tabular text-[11px] opacity-70">+{colors.length - 3}</span>}
+          </span>
+        </Tip>
       )}
-      {sizes.length > 0 && <span className="tracking-wide">{sizes.slice(0, 6).join(" · ")}{sizes.length > 6 ? " …" : ""}</span>}
+      {sizes.length > 0 && (
+        <Tip label={`Sizes: ${sizes.join(", ")}`}>
+          <span className={pill} aria-label={`${sizes.length} sizes`}>
+            <span className="flex -space-x-1">
+              {sizes.slice(0, 3).map((z) => (
+                <span key={z} className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-background px-1 text-[9px] font-medium leading-none text-foreground">
+                  {z}
+                </span>
+              ))}
+            </span>
+            {sizes.length > 3 && <span className="tabular text-[11px] opacity-70">+{sizes.length - 3}</span>}
+          </span>
+        </Tip>
+      )}
       {likes ? (
-        <span className="tabular inline-flex items-center gap-1"><Heart className="h-3.5 w-3.5" strokeWidth={1.5} /> {likes}</span>
+        <Tip label={`${likes} people like this`}>
+          <span className={`${pill} tabular`}><Heart className="h-3.5 w-3.5" strokeWidth={1.5} /> {likes}</span>
+        </Tip>
       ) : sold > 0 ? (
-        <span className="tabular">{sold} sold</span>
+        <Tip label={`${sold} sold so far`}>
+          <span className={`${pill} tabular`}>{sold} sold</span>
+        </Tip>
       ) : null}
     </div>
+  );
+}
+
+/** Continuous marquee of category pills (duplicate-track loop). Pauses on hover/touch; static scroller under reduced motion. */
+function CategoryMarquee({
+  categories,
+  wash,
+  onPick,
+}: {
+  categories: { slug: string; name: string }[];
+  wash: string;
+  onPick: (slug: string) => void;
+}) {
+  const [paused, setPaused] = useState(false);
+  const resume = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (resume.current) clearTimeout(resume.current); }, []);
+  if (categories.length === 0) return null;
+  const pillCls = `inline-flex h-9 shrink-0 items-center rounded-full px-4 text-[13px] transition-opacity hover:opacity-70 active:scale-[0.98] ${wash}`;
+  const renderSet = (dup: boolean) =>
+    categories.map((c) => (
+      <button
+        key={(dup ? "d-" : "") + c.slug}
+        type="button"
+        tabIndex={dup ? -1 : 0}
+        aria-hidden={dup || undefined}
+        onClick={() => onPick(c.slug)}
+        className={pillCls}
+      >
+        {c.name}
+      </button>
+    ));
+  const duration = Math.max(20, categories.length * 4);
+  return (
+    <nav aria-label="Browse categories" className="relative -mx-5 mt-3 overflow-hidden px-0 md:mx-0 motion-reduce:overflow-x-auto motion-reduce:no-scrollbar" data-no-swipe>
+      <style>{`@keyframes mimo-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}@media (prefers-reduced-motion:reduce){.mimo-marquee{animation:none!important}}`}</style>
+      <div
+        className="mimo-marquee flex w-max gap-2 ml-5 pr-2 md:ml-0"
+        style={{ animation: `mimo-marquee ${duration}s linear infinite`, animationPlayState: paused ? "paused" : "running" }}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onTouchStart={() => {
+          if (resume.current) clearTimeout(resume.current);
+          setPaused(true);
+        }}
+        onTouchEnd={() => {
+          resume.current = setTimeout(() => setPaused(false), 1800);
+        }}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
+      >
+        {renderSet(false)}
+        {renderSet(true)}
+      </div>
+    </nav>
   );
 }

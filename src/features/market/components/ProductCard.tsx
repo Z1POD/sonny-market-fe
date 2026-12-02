@@ -13,7 +13,9 @@ import { productQuery } from "../queries";
 import { OUT_OF_STOCK_MESSAGE } from "../stock";
 import type { ProductListItem } from "../types";
 import { formatPrice } from "@/lib/format";
-import { ambientOf, stageGradient } from "../lib/ambient";
+import { ambientOf, stageBackground } from "../lib/ambient";
+import { ColorDot } from "@/shared/components/ColorDot";
+import { Tip } from "@/components/ui/tip";
 import { getStockBadge } from "../stock";
 
 // Identifies the parent page so the card can adapt its radius/layout.
@@ -28,7 +30,7 @@ interface Props {
 
 /** Same look as the "Added to bag" toast on the product page. */
 export const ADDED_TOAST_CLASSES = {
-  toast: "!border-primary/20 !bg-surface/80 backdrop-blur-xl",
+  toast: "!border-border !bg-popover !text-popover-foreground",
   title: "!text-primary-ink",
   description: "!text-muted-foreground",
   actionButton: "!bg-primary !text-primary-foreground",
@@ -48,7 +50,7 @@ function BlankAttributes({ product }: { product: ProductListItem }) {
       {colors.length > 0 && (
         <div className="flex items-center gap-1" aria-label={`${colors.length} colors`}>
           {colors.slice(0, 5).map((c) => (
-            <span key={c.name + c.hex} title={c.name} className="h-3.5 w-3.5 rounded-full border border-border-strong" style={{ backgroundColor: c.hex }} />
+            <ColorDot key={c.name + c.hex} hex={c.hex} size={14} title={c.name} />
           ))}
           {colors.length > 5 && <span className="ml-0.5 text-[10px] font-medium">+{colors.length - 5}</span>}
         </div>
@@ -82,6 +84,7 @@ export function ProductCard({ product, size = "default", page }: Props) {
         toast.error("Out of stock", { description: OUT_OF_STOCK_MESSAGE, classNames: SOLD_OUT_TOAST_CLASSES });
         return;
       }
+      const bagWasEmpty = useCart.getState().items.length === 0;
       const res = addToCart(detail, variant.variant_id, 1);
       if (!res.ok) {
         if (res.reason === "max_reached") toast.error("That's all we have", { description: "Your bag already holds the available quantity of this size." });
@@ -89,6 +92,11 @@ export function ProductCard({ product, size = "default", page }: Props) {
         return;
       }
       haptics.notificationOccurred("success");
+      // First item: open the bag drawer instead of a toast.
+      if (bagWasEmpty) {
+        openCart();
+        return;
+      }
       const color = detail.colors.find((c) => c.id === variant.color_id);
       const size = color?.sizes.find((z) => z.id === variant.size_id);
       toast.success(res.capped ? "Added — limited to available stock" : "Added to bag", {
@@ -112,7 +120,7 @@ export function ProductCard({ product, size = "default", page }: Props) {
     "w-fit rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] backdrop-blur-md";
   // Softly tinted tile (champagne at low chroma over the muted surface) so any mockup background sits calmly.
   const tile = "relative block aspect-[4/5] overflow-hidden rounded-3xl";
-  const tileStyle = { background: stageGradient(ambientOf(product)) };
+  const tileStyle = { background: stageBackground(ambientOf(product)) };
   const imgWrap =
     "absolute inset-0 flex items-center justify-center p-3 transition-transform duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.04]";
   const hasRating = (product.rating ?? 0) > 0;
@@ -130,9 +138,11 @@ export function ProductCard({ product, size = "default", page }: Props) {
       <div className="group flex flex-col">
         <Link to="/studio" search={{ blank: product.slug }} className={tile} style={tileStyle} aria-label={`Customize ${product.title}`}>
           <div className={imgWrap}>{photo}</div>
-          <span className="absolute bottom-3 right-3 grid h-11 w-11 place-items-center rounded-full bg-foreground text-background transition-all duration-300 ease-[var(--ease-silk)] group-active:scale-95" aria-hidden>
-            <Palette className="h-[18px] w-[18px]" strokeWidth={1.5} />
-          </span>
+          <Tip label="Customize in studio" className="absolute bottom-3 right-3">
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-foreground text-background transition-all duration-300 ease-[var(--ease-silk)] group-active:scale-95" aria-hidden>
+              <Palette className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            </span>
+          </Tip>
         </Link>
         <div className="mt-3 flex min-w-0 flex-col gap-2 px-1">
           <div className="min-w-0">
@@ -145,7 +155,7 @@ export function ProductCard({ product, size = "default", page }: Props) {
             <Link
               to="/studio"
               search={{ blank: product.slug }}
-              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-card px-4 text-xs font-medium ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] hover:bg-primary/15 hover:ring-primary/40 active:scale-[0.98]"
+              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-muted px-4 text-xs font-medium transition-all duration-300 ease-[var(--ease-silk)] hover:bg-primary/10 active:scale-[0.98]"
             >
               Customize <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
             </Link>
@@ -166,8 +176,8 @@ export function ProductCard({ product, size = "default", page }: Props) {
         <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
           {product.is_limited_edition && <LimitedBadge editionSize={product.edition_size} />}
           {stockBadge && (
+            <Tip label={stockBadge.kind === "out" ? "Currently out of stock" : stockBadge.kind === "limited" ? "Few left in stock" : stockBadge.label}>
             <span
-              title={stockBadge.kind === "out" ? "This item is currently out of stock." : undefined}
               className={
                 badgePill +
                 " " +
@@ -180,17 +190,20 @@ export function ProductCard({ product, size = "default", page }: Props) {
             >
               {stockBadge.label}
             </span>
+            </Tip>
           )}
         </div>
+        <Tip label="Add to bag" className="absolute bottom-3 right-3">
         <button
           type="button"
           onClick={quickAdd}
           disabled={adding || soldOut}
           aria-label={`Add ${product.title} to bag`}
-          className="absolute bottom-3 right-3 grid h-11 w-11 place-items-center rounded-full bg-foreground text-background transition-all duration-300 ease-[var(--ease-silk)] active:scale-95 disabled:opacity-40"
+          className="grid h-11 w-11 place-items-center rounded-full bg-foreground text-background transition-all duration-300 ease-[var(--ease-silk)] active:scale-95 disabled:opacity-40"
         >
           {adding ? <Loader2 className="h-[18px] w-[18px] animate-spin" strokeWidth={1.5} /> : <Plus className="h-[18px] w-[18px]" strokeWidth={1.5} />}
         </button>
+        </Tip>
       </div>
       <div className="mt-3 min-w-0 px-1">
         <h3 className="truncate text-sm font-medium tracking-tight">{product.title}</h3>
@@ -198,10 +211,12 @@ export function ProductCard({ product, size = "default", page }: Props) {
         <div className="mt-1.5 flex items-center justify-between gap-2">
           <p className="tabular text-sm font-medium">{formatPrice(product.retail_price, product.currency)}</p>
           {hasRating && (
-            <span className="tabular inline-flex items-center gap-0.5 text-[11px] text-muted-foreground" aria-label={`Rated ${product.rating.toFixed(1)}`}>
-              <Star className="h-3 w-3 fill-primary text-primary" strokeWidth={1.5} />
-              {product.rating.toFixed(1)}
-            </span>
+            <Tip label={`Average rating ${product.rating.toFixed(1)} out of 5`}>
+              <span className="tabular inline-flex items-center gap-0.5 text-[11px] text-muted-foreground" aria-label={`Rated ${product.rating.toFixed(1)}`}>
+                <Star className="h-3 w-3 fill-gold text-gold" strokeWidth={1.5} />
+                {product.rating.toFixed(1)}
+              </span>
+            </Tip>
           )}
         </div>
       </div>

@@ -107,7 +107,7 @@ export interface ProductDetail {
   default_variant_id: string | null;
   mockups: MockupImage[];
   thumbnail_url: string;
-  /** Ambient scene background (hex); images are transparent and sit on this tint. */
+  /** Ambient scene background (hex or CSS gradient string); images are transparent and sit on this tint. */
   background_color?: string | null;
   /** Present only when the product can be shown in 3D. */
   viewer3d: Viewer3D | null;

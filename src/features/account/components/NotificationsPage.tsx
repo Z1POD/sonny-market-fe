@@ -3,6 +3,7 @@
 // Notification log (`GET /notifications/`) with channel filters and the preference toggles.
 
 "use client";
+import { Tip } from "@/components/ui/tip";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -44,12 +45,12 @@ function Row({ n, onRead }: { n: AppNotification; onRead: (id: string) => void }
   const body = rest.join("\n").trim();
   const inner = (
     <>
-      <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-ink">
+      <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-foreground">
         <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
-          <p className="flex items-center gap-1.5 text-sm font-medium tracking-tight">{unread && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}{first || n.event_type}</p>
+          <p className="flex items-center gap-1.5 text-sm font-medium tracking-tight">{unread && <Tip label="Unread"><span className="h-2 w-2 shrink-0 rounded-full bg-gold" aria-label="Unread" /></Tip>}{first || n.event_type}</p>
           <time className="tabular shrink-0 text-[11px] font-normal text-muted-foreground" dateTime={n.created_at}>
             {formatDateTime(n.created_at)}
           </time>
@@ -59,9 +60,9 @@ function Row({ n, onRead }: { n: AppNotification; onRead: (id: string) => void }
       </div>
     </>
   );
-  const cls = cn("flex gap-3.5 rounded-[28px] border bg-card p-4 transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.99]", unread ? "border-primary/40" : "border-border");
+  const cls = cn("flex gap-3.5 rounded-[28px] border bg-card p-4 transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.99]", unread ? "border-foreground/25" : "border-border");
   return n.metadata?.order_id ? (
-    <Link to="/order/$orderId" params={{ orderId: n.metadata.order_id }} onClick={() => unread && onRead(n.id)} className={cn(cls, "transition-colors hover:border-primary/50")}>
+    <Link to="/order/$orderId" params={{ orderId: n.metadata.order_id }} onClick={() => unread && onRead(n.id)} className={cn(cls, "transition-colors hover:border-foreground/30")}>
       {inner}
     </Link>
   ) : (
@@ -84,8 +85,9 @@ export function NotificationsPage() {
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-background md:pt-16">
-    <PageHeader backFallback="/profile" />
+    <PageHeader backFallback="/profile" className="[&>div]:!h-14" />
     <StageBand
+      className="[&>div]:!pb-3 [&>div]:!pt-2 md:[&>div]:!pt-4"
       inner="max-w-2xl"
       eyebrow="Inbox"
       title="Notifications"
@@ -120,7 +122,7 @@ export function NotificationsPage() {
             onClick={() => setChannel(t.value)}
             className={cn(
               "min-h-11 shrink-0 rounded-full px-5 text-[13px] font-normal transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98]",
-              channel === t.value ? "bg-primary/20 text-foreground ring-1 ring-primary/50" : "bg-card text-muted-foreground ring-1 ring-border hover:text-foreground",
+              channel === t.value ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground",
             )}
           >
             {t.label}

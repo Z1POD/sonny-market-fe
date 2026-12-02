@@ -1,6 +1,7 @@
 // src/features/checkout/components/CheckOut.tsx — v5
 
 
+import { Tip } from "@/components/ui/tip";
 import { useEffect, useCallback, useMemo } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
@@ -107,9 +108,11 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
       <PageHeader
         title="Checkout"
         backFallback="/marketplace"
+        className="[&>div]:!h-14"
         onBack={step === "payment" ? handleClose : stepBack}
       />
       <StageBand
+        className="[&>div]:!pb-3 [&>div]:!pt-2 md:[&>div]:!pt-4"
         inner="max-w-[600px]"
         eyebrow={
           <>
@@ -119,13 +122,13 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
         }
         title={STEPS[currentStepIdx]?.label}
         right={
-          <button
+          <Tip label={isFirstStep ? "Close" : "Go back"} side="bottom"><button
             onClick={step === "payment" ? handleClose : stepBack}
             aria-label={isFirstStep ? "Close" : "Go back"}
-            className="hidden h-11 w-11 place-items-center rounded-full bg-card/70 text-foreground ring-1 ring-border transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 md:grid"
+            className="hidden h-11 w-11 place-items-center rounded-full bg-muted text-foreground transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 md:grid"
           >
             {isFirstStep || step === "payment" ? <X className="h-[18px] w-[18px]" strokeWidth={1.5} /> : <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={1.5} />}
-          </button>
+          </button></Tip>
         }
       />
 
@@ -139,9 +142,9 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
         aria-valuenow={currentStepIdx + 1}
       >
         {STEPS.map((s, i) => (
-          <div key={s.id} className="flex-1">
+          <Tip key={s.id} label={`Step ${i + 1}: ${s.label}`} className="flex-1"><div className="w-full">
             <div className={cn("h-px rounded-full transition-all duration-500 ease-[var(--ease-silk)]", i <= currentStepIdx ? "h-[2px] bg-primary" : "bg-border")} />
-          </div>
+          </div></Tip>
         ))}
       </div>
 
