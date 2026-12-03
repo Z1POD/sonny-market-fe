@@ -314,7 +314,7 @@ export function MarketplacePage() {
                   <div
                     ref={scrollerRef}
                     onScroll={onScrollerScroll}
-                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden px-[11%] pb-30 pt-0 -mb-2 -mt-2 md:mx-0 md:px-[11%] md:pb-24 md:pt-8"
+                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden px-[11%] pb-32 pt-0 -mb-2 -mt-2 md:mx-0 md:px-[11%] md:pb-24 md:pt-8"
                     style={{ touchAction: "pan-x pan-y" }}
                   >
                     {pool.map((p, i) => {
@@ -440,7 +440,7 @@ export function MarketplacePage() {
                   to="/product/$slug"
                   params={{ slug: featured.slug }}
                   onClick={() => haptics.impactOccurred("light")}
-                  className={`mt-4 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`}
+                  className={`mt-2 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`}
                 >
                   Shop this piece
                   <span className="grid h-10 w-10 place-items-center rounded-full bg-current/15">
