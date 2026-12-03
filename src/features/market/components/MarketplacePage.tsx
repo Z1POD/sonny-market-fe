@@ -314,7 +314,7 @@ export function MarketplacePage() {
                     ref={scrollerRef}
                     onScroll={onScrollerScroll}
                     data-no-swipe
-                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[11%] py-6 md:mx-0 md:px-[11%]"
+                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[11%] py-4 md:mx-0 md:px-[11%] md:py-6"
                     style={{ touchAction: "pan-x pan-y" }}
                   >
                     {pool.map((p, i) => {
@@ -336,7 +336,7 @@ export function MarketplacePage() {
                               haptics.impactOccurred("light");
                               navigate({ to: "/product/$slug", params: { slug: p.slug } });
                             }}
-                            className={`relative block h-[50dvh] max-h-[620px] min-h-[320px] w-full transition-all duration-500 ease-[var(--ease-silk)] ${on ? "scale-110 opacity-100" : "scale-90 opacity-60"}`}
+                            className={`relative block h-[clamp(220px,calc(100dvh_-_29rem_-_var(--tg-safe-area-top,0px)),620px)] w-full md:h-[min(62dvh,620px)] transition-all duration-500 ease-[var(--ease-silk)] ${on ? "scale-110 opacity-100" : "scale-90 opacity-60"}`}
                           >
                             <div className="absolute inset-x-[18%] bottom-[6%] h-6 rounded-[50%] bg-foreground/20 blur-xl" aria-hidden />
                             <img
@@ -425,9 +425,9 @@ export function MarketplacePage() {
                   to="/product/$slug"
                   params={{ slug: featured.slug }}
                   onClick={() => haptics.impactOccurred("light")}
-                  className={`mt-6 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`}
+                  className={`mt-5 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`}
                 >
-                  View piece
+                  Shop this piece
                   <span className="grid h-10 w-10 place-items-center rounded-full bg-current/15">
                     <ArrowRight className="h-[18px] w-[18px]" strokeWidth={1.5} />
                   </span>
