@@ -3,6 +3,7 @@
 // A creator's storefront (/store/$storeId): full-bleed banner starting at the very top, logo, name, and the
 // creator's published pieces. Reachable by link (/store/<id>, /s/<id>) and Telegram deep link (start_param "s_<id>").
 
+import { safeBack } from "@/shared/lib/navigation";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Loader2, Store as StoreIcon } from "lucide-react";
@@ -23,8 +24,7 @@ export function StorePage({ storeId }: { storeId: string }) {
   const store = products[0]?.store;
 
   const back = () => {
-    if (router.history.canGoBack()) router.history.back();
-    else void router.navigate({ to: "/marketplace" });
+    safeBack(router, "/marketplace");
   };
 
   return (

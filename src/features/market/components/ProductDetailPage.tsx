@@ -2,8 +2,9 @@
 
 "use client";
 
+import { safeBack } from "@/shared/lib/navigation";
 import { useMemo, useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, Box, Check, ChevronDown, ChevronLeft, ChevronRight, Eye, Image as ImageIcon, Loader2, Minus, MoreHorizontal, Palette, Plus, Share2, ShoppingBag, Star, TrendingUp } from "lucide-react";
@@ -230,11 +231,11 @@ function ProductDetailContent({
     setTimeout(() => setIsAdded(false), 2000);
   };
   const navigate = useNavigate();
+  const router = useRouter();
 
   const onBack = () => {
     haptics.impactOccurred("light");
-    if (typeof window !== "undefined" && window.history.length > 1) window.history.back();
-    else navigate({ to: "/marketplace" });
+    safeBack(router, "/marketplace");
   };
 
   // "Customize It Yourself": open the design's underlying blank in the 3D studio. `from`

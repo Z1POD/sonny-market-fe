@@ -1,5 +1,6 @@
 // src/features/orders/components/OrderDetailPage.tsx — a full page (route /order/$orderId), not a sheet
 
+import { safeBack } from "@/shared/lib/navigation";
 import { ColorDot } from "@/shared/components/ColorDot";
 import { Tip } from "@/components/ui/tip";
 import { createPortal } from "react-dom";
@@ -136,8 +137,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
   };
 
   const goBack = () => {
-    if (router.history.canGoBack()) router.history.back();
-    else navigate({ to: "/orders" });
+    safeBack(router, "/orders");
   };
 
   return (

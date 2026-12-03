@@ -336,13 +336,13 @@ export function MarketplacePage() {
                               haptics.impactOccurred("light");
                               navigate({ to: "/product/$slug", params: { slug: p.slug } });
                             }}
-                            className={`relative block h-[clamp(220px,calc(100dvh_-_29rem_-_var(--tg-safe-area-top,0px)),620px)] w-full md:h-[min(62dvh,620px)] transition-all duration-500 ease-[var(--ease-silk)] ${on ? "scale-110 opacity-100" : "scale-90 opacity-60"}`}
+                            className={`relative block h-[clamp(220px,calc(100dvh_-_29rem_-_var(--tg-safe-area-top,0px)),620px)] w-full md:h-[min(62dvh,620px)] transition-all duration-500 ease-[var(--ease-silk)] ${on ? "scale-[1.15] opacity-100" : "scale-90 opacity-60"}`}
                           >
                             <div className="absolute inset-x-[18%] bottom-[6%] h-6 rounded-[50%] bg-foreground/20 blur-xl" aria-hidden />
                             <img
                               src={p.mockup_url || p.thumbnail_url || ""}
                               alt={p.title}
-                              className="relative h-full w-full scale-[1.25] object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,0.16)]"
+                              className="relative h-full w-full scale-[1.4] object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,0.16)]"
                               draggable={false}
                               loading={i === 0 ? "eager" : "lazy"}
                             />

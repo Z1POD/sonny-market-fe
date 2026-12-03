@@ -1,6 +1,7 @@
 // src/features/checkout/components/CheckOut.tsx — v5
 
 
+import { safeBack } from "@/shared/lib/navigation";
 import { Tip } from "@/components/ui/tip";
 import { useEffect, useCallback, useMemo } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
@@ -70,14 +71,14 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
 
   /** Leave the checkout page (the app shell clears the draft when the route changes). */
   const leave = useCallback(() => {
-    if (router.history.canGoBack()) router.history.back();
-    else navigate({ to: "/marketplace" });
+    safeBack(router, "/marketplace");
   }, [router, navigate]);
 
   // Escape, the in-page back arrow and Telegram's Back button all step back, or leave from the first step.
   // On the payment step the order already exists, so back is ignored (use the page's own buttons).
   const stepBack = useCallback(() => {
-    if (step === "payment") return;
+    // The order already exists on the payment step: leaving goes to the orders list (it can be paid from there).
+    if (step === "payment") { void navigate({ to: "/orders", replace: true }); return; }
     if (isFirstStep) leave();
     else goBack();
   }, [step, isFirstStep, leave, goBack]);

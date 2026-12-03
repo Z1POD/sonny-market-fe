@@ -6,7 +6,7 @@ import { closeTopBackLayer, useHasBackLayer } from "@/shared/lib/back-stack";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { isPaymentBlocked } from "@/features/payment/blockStore";
-import { safeBack } from "@/shared/lib/navigation";
+import { safeBack, trackNavigationTrail } from "@/shared/lib/navigation";
 
 // Types for Telegram WebApp
 
@@ -400,7 +400,7 @@ export function isTelegramMiniApp(): boolean {
 // Telegram native BackButton
 
 /** Pages with no "up": the button is hidden there. Everything else shows it. */
-const ROOT_PATHS = new Set(["/", "/marketplace", "/profile", "/login"]);
+const ROOT_PATHS = new Set(["/", "/marketplace", "/login"]);
 
 function backFallbackFor(path: string): string {
   if (path.startsWith("/order/")) return "/orders";
@@ -418,6 +418,7 @@ export function useTelegramBackButton() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const routerRef = useRef(router);
   routerRef.current = router;
+  trackNavigationTrail(router);
 
   const handlerRef = useRef<() => void>(() => {});
   handlerRef.current = () => {

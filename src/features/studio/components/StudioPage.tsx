@@ -1,3 +1,4 @@
+import { safeBack } from "@/shared/lib/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -462,8 +463,7 @@ export function StudioPage() {
   const dragDepth = useRef(0);
 
   const goBack = () => {
-    if (router.history.canGoBack()) router.history.back();
-    else void navigate({ to: "/marketplace" });
+    safeBack(router, "/marketplace");
   };
 
   /** Back button / Telegram back: leaving drops everything that isn't saved, so ask first. */
