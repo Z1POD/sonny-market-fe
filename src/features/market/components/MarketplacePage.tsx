@@ -307,7 +307,7 @@ export function MarketplacePage() {
             />
           </AnimatePresence>
           <div className={`${gutter} relative z-10 flex flex-1 flex-col justify-center pb-8 pt-[calc(var(--tg-safe-area-top,0px)+4.25rem)] md:pb-16 md:pt-28`}>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-center md:gap-14">
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:items-center md:gap-14">
               <div className="relative select-none" data-no-swipe>
                 <div className="relative z-10">
                   <div
@@ -425,7 +425,7 @@ export function MarketplacePage() {
                   to="/product/$slug"
                   params={{ slug: featured.slug }}
                   onClick={() => haptics.impactOccurred("light")}
-                  className={`mt-5 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`}
+                  className={`mt-12 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`}
                 >
                   Shop this piece
                   <span className="grid h-10 w-10 place-items-center rounded-full bg-current/15">
