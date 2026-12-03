@@ -48,10 +48,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [themeMode]);
 
   useEffect(() => {
-    if (!isTelegram || !isStudio) return;
+    // Studio (canvas gestures) and the product page (3D viewer drags) must not let a swipe-down close/minimize the app.
+    if (!isTelegram || !(isStudio || isProductDetail)) return;
     disableVerticalSwipes();
     return () => enableVerticalSwipes();
-  }, [isTelegram, isStudio, disableVerticalSwipes, enableVerticalSwipes]);
+  }, [isTelegram, isStudio, isProductDetail, disableVerticalSwipes, enableVerticalSwipes]);
 
   // Only the marketplace home relies on the shell for the Telegram top inset (its hero pulls itself back up with a
   // negative margin so the stage runs under Telegram's header). Every other mobile page draws a PageHeader (or its own
