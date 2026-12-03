@@ -394,7 +394,7 @@ export function MarketplacePage() {
                 </div>
               </div>
 
-              <div key={featured.id} className="min-w-0 animate-silk-rise mt-3">
+              <div key={featured.id} className="min-w-0 animate-silk-rise mt-4">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <h1 className="text-2xl font-medium leading-tight tracking-tight">{featured.title}</h1>
