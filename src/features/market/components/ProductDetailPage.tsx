@@ -354,7 +354,7 @@ function ProductDetailContent({
 
   return (
     <div className="relative pb-32 lg:pb-0">
-      <div className="mx-auto grid max-w-[1200px] lg:grid-cols-[1.2fr_1fr] lg:items-start lg:gap-12 lg:px-10 lg:pt-16">
+      <div className="mx-auto grid max-w-[1200px] lg:grid-cols-[1.2fr_1fr] lg:items-start lg:gap-12 lg:px-10 lg:pt-2">
         {/* Stage — extends to the very top, under the floating buttons */}
         <div className="lg:sticky lg:top-6">
           <div
@@ -496,8 +496,8 @@ function ProductDetailContent({
                   }}
                   aria-label={g.label || `Image ${i + 1}`}
                   style={{ background: stageBg }}
-                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-2xl transition-all duration-300 ease-[var(--ease-silk)] ${
-                    i === activeImage && !is3D ? "ring-2 ring-foreground" : "opacity-70 hover:opacity-100"
+                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-3xl transition-all duration-300 ease-[var(--ease-silk)] ${
+                    i === activeImage && !is3D ? "border border-primary" : "opacity-70 hover:opacity-100"
                   }`}
                 >
                   <img src={g.thumb} alt={g.label} loading="lazy" className="h-full w-full object-contain" />
