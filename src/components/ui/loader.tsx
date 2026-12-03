@@ -5,22 +5,38 @@ interface BrandLoaderProps {
   className?: string;
 }
 
-const dotSize = {
-  sm: "h-1.5 w-1.5",
-  md: "h-2 w-2",
-  lg: "h-2.5 w-2.5",
+const sizes = {
+  sm: "h-2 w-2 gap-1.5",
+  md: "h-3 w-3 gap-2.5",
+  lg: "h-4 w-4 gap-3",
 };
-const gapSize = { sm: "gap-1.5", md: "gap-2", lg: "gap-2.5" };
 
-/** Three soft champagne dots pulsing in sequence. */
-export function BrandLoader({ size = "md", className }: BrandLoaderProps) {
+export function BrandLoader({
+  size = "md",
+  className,
+}: BrandLoaderProps) {
+  const [dot, gap] = sizes[size].split(" gap-");
+
   return (
-    <div role="status" aria-label="Loading" className={cn("flex items-center", gapSize[size], className)}>
+    <div
+      className={cn(
+        "flex items-center",
+        `gap-${gap}`,
+        className,
+      )}
+    >
       {[0, 150, 300].map((delay, i) => (
         <span
           key={i}
-          className={cn(dotSize[size], "animate-brand-loader rounded-full bg-primary", i === 1 && "opacity-70", i === 2 && "opacity-40")}
-          style={{ animationDelay: `${delay}ms`, animationDuration: "1.1s" }}
+          className={cn(
+            dot,
+            "rounded-full animate-brand-loader",
+            i === 0 ? "bg-[#857134]" : i === 1 ? "bg-white border border-[#2A8C72]" : "bg-[#2A8C72]",
+          )}
+          style={{
+            animationDelay: `${delay}ms`,
+            animationDuration: "1.1s",
+          }}
         />
       ))}
     </div>
