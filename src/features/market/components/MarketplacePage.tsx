@@ -421,7 +421,7 @@ export function MarketplacePage() {
                   }}
                 />
                 {hasMultipleSlides ? (
-                    <div className="flex gap-1.5 mt-8 justify-center">
+                    <div className="flex gap-1.5 mt-6 justify-center">
                       {pool.map((p, i) => (
                         <button
                           key={p.id}
@@ -712,7 +712,7 @@ function CategoryMarquee({
     ));
   const duration = Math.max(20, categories.length * 4);
   return (
-    <nav aria-label="Browse categories" className="relative -mx-5 mt-10 overflow-hidden px-0 md:mx-0 motion-reduce:overflow-x-auto motion-reduce:no-scrollbar" data-no-swipe>
+    <nav aria-label="Browse categories" className="relative -mx-4 mt-10 overflow-hidden px-0 md:mx-0 motion-reduce:overflow-x-auto motion-reduce:no-scrollbar" data-no-swipe>
       <style>{`@keyframes mimo-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}@media (prefers-reduced-motion:reduce){.mimo-marquee{animation:none!important}}`}</style>
       <div
         className="mimo-marquee flex w-max gap-2 ml-5 pr-2 md:ml-0"
