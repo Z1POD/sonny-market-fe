@@ -682,10 +682,6 @@ export function layerToRaw(layer: Layer, zIndex: number, fonts: FontOption[]): R
   };
 }
 
-export interface SaveValidationIssue {
-  message: string;
-}
-
 /** Client-side checks that mirror what the server enforces; returns the first problem or null. */
 /** Why a layer can't be saved under the product's current artwork policy (null = fine). Saves are strict: no grandfathering. */
 export function layerRestriction(product: ProductConfig, layer: Layer): string | null {

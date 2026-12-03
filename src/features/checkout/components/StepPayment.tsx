@@ -8,7 +8,6 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/shared/components/ConfirmModal";
 import { appToast as toast } from "@/lib/toaster";

@@ -129,29 +129,3 @@ export interface ProductListResponse {
   has_previous: boolean;
 }
 
-export interface StoreDetail {
-  store: {
-    id: string;
-    name: string;
-    slug: string;
-    description?: string;
-    logo_url?: string;
-    banner_url?: string;
-    rating: number;
-    review_count: number;
-    product_count: number;
-    is_verified: boolean;
-  };
-  products: ProductListItem[];
-  total_products: number;
-}
-
-export interface CategoryDetail {
-  category: CategoryCard & { description?: string };
-  products: ProductListItem[];
-}
-
-export interface WishlistToggleResult {
-  is_in_wishlist: boolean;
-  wishlist_count: number;
-}

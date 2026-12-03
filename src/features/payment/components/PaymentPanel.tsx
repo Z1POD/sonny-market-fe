@@ -12,7 +12,7 @@
 import { Tip } from "@/components/ui/tip";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Check, Copy, ImageUp, Landmark, Loader2, RotateCw, X } from "lucide-react";
+import { Copy, ImageUp, Landmark, Loader2, RotateCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { appToast as toast } from "@/lib/toaster";
 import { uploadAsset } from "@/shared/api/assets";
@@ -71,7 +71,6 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
   const [preview, setPreview] = useState<string | null>(null);
   const [pct, setPct] = useState(0);
   const [step, setStep] = useState("");
-  const [outcome, setOutcome] = useState<PaymentOutcome | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [result, setResult] = useState<OverlayResult | null>(null);
   const [formOpen, setFormOpen] = useState(false); // the reference / receipt modal
@@ -134,7 +133,6 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
       if (a.status === "verified" || a.status === "pending_review") {
         const o: PaymentOutcome = a.status === "verified" ? "verified" : "pending_review";
         setFailure(null);
-        setOutcome(o);
         onDone(o);
         setResult({
           kind: o,

@@ -8,8 +8,8 @@ import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import {
-  Truck, MapPin, CheckCircle2,
-  Loader2, AlertCircle, ExternalLink,
+  Truck, MapPin,
+  Loader2, AlertCircle,
   Package, RotateCw,
 } from "lucide-react";
 import { appToast as toast } from "@/lib/toaster";

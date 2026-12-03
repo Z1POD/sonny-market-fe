@@ -10,8 +10,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import {
   Drawer,
   DrawerContent,
-  DrawerTitle,
-  DrawerDescription,
 } from "@/components/ui/drawer";
 
 import {

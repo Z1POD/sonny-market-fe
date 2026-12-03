@@ -43,7 +43,6 @@ export function ProductViewer3D({ viewer, colorHex, background, onLoadingChange,
         gl={{ antialias: true, alpha: true }}
         onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", () => onError?.())}
         className="touch-none"
-        data-no-swipe
         // Transparent canvas over the product's own scene background (painted as-is, hex or gradient).
         style={{ background: background ?? "transparent" }}
       >

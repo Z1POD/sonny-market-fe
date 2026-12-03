@@ -399,6 +399,22 @@ export function isTelegramMiniApp(): boolean {
 
 // Telegram native BackButton
 
+/**
+ * Whether an in-page back arrow should be drawn. Inside the Telegram mini app the native Back button (see
+ * useTelegramBackButton) is the one back control, so pages draw none; in a normal browser there is no native button,
+ * so pages keep their arrow. Starts hidden (server and first client render agree) and resolves after mount.
+ */
+export function useShowWebBack(): boolean {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const check = () => setShow(!isTelegramMiniApp());
+    check();
+    const t = window.setTimeout(check, 400); // Telegram's script may finish loading just after mount
+    return () => window.clearTimeout(t);
+  }, []);
+  return show;
+}
+
 /** Pages with no "up": the button is hidden there. Everything else shows it. */
 const ROOT_PATHS = new Set(["/", "/marketplace", "/login"]);
 

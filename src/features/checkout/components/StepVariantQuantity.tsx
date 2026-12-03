@@ -4,8 +4,7 @@ import { ColorDot } from "@/shared/components/ColorDot";
 import { InkCta } from "@/shared/components/InkCta";
 import { useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Minus, Plus, ChevronRight, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Minus, Plus, Check } from "lucide-react";
 import { useCheckoutStore } from "../store";
 import type { CheckoutVariant } from "../types";
 
@@ -33,7 +32,6 @@ export function StepVariantQuantity({ variants, onContinue }: Props) {
   const {
     selectedColors,
     selectedSizes,
-    selectedVariants,
     toggleColor,
     toggleSize,
     setVariantQuantity,

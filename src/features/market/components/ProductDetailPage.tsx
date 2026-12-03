@@ -3,11 +3,12 @@
 "use client";
 
 import { safeBack } from "@/shared/lib/navigation";
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useShowWebBack } from "@/shared/hooks/use-telegram";
+import { useMemo, useState, useEffect } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, Box, Check, ChevronDown, ChevronLeft, ChevronRight, Eye, Image as ImageIcon, Loader2, Minus, MoreHorizontal, Palette, Plus, Share2, ShoppingBag, Star, TrendingUp } from "lucide-react";
+import { ArrowRight, Box, Check, ChevronDown, ChevronLeft, ChevronRight, Eye, Image as ImageIcon, Loader2, Minus, Palette, Plus, Share2, ShoppingBag, Star, TrendingUp } from "lucide-react";
 import { appToast as toast } from "@/lib/toaster";
 import { useCart } from "../store";
 import { formatPrice } from "@/lib/format";
@@ -233,6 +234,7 @@ function ProductDetailContent({
   const navigate = useNavigate();
   const router = useRouter();
 
+  const showWebBack = useShowWebBack();
   const onBack = () => {
     haptics.impactOccurred("light");
     safeBack(router, "/marketplace");
@@ -379,7 +381,7 @@ function ProductDetailContent({
                 )}
               </div>
             ) : (
-              <div className="relative h-full w-full overflow-hidden" data-no-swipe>
+              <div className="relative h-full w-full overflow-hidden">
                 <AnimatePresence initial={false} custom={imageDirection} mode="popLayout">
                   <motion.img
                     key={activeImage}
@@ -413,9 +415,11 @@ function ProductDetailContent({
 
             {/* floating round controls */}
             <div className={`absolute left-4 z-20 flex items-center gap-2 ${safeTop}`}>
-              <button type="button" aria-label="Back" onClick={onBack} className={floatBtn}>
-                <ChevronLeft className="h-5 w-5" strokeWidth={1.5} />
-              </button>
+              {showWebBack && (
+                <button type="button" aria-label="Back" onClick={onBack} className={floatBtn}>
+                  <ChevronLeft className="h-5 w-5" strokeWidth={1.5} />
+                </button>
+              )}
               {product.is_limited_edition && <LimitedBadge editionSize={product.edition_size} className="h-9 min-w-9 px-3 text-xs" />}
             </div>
             <div className={`absolute right-4 z-20 flex items-start gap-2 ${safeTop}`}>

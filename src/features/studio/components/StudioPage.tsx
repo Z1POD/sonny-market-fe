@@ -1,6 +1,6 @@
 import { safeBack } from "@/shared/lib/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
+import { Link, useRouter, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   ChevronLeft,
@@ -25,7 +25,7 @@ import { useAuthStore } from "@/features/auth/store";
 import { useTelegram } from "@/shared/hooks/use-telegram";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { isTelegramMiniApp } from "@/shared/hooks/use-telegram";
+import { useShowWebBack } from "@/shared/hooks/use-telegram";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/shared/stores/theme-store";
 import { useConfirm } from "@/shared/components/ConfirmModal";
@@ -183,7 +183,7 @@ function TopBar({ onSave, onBack }: { onSave: () => void; onBack: () => void }) 
   const product = useStudio((s) => s.product!);
   const estimate = useLiveEstimate();
   // Inside the Telegram mini app the native back button is shown, so ours is hidden.
-  const inTelegram = isTelegramMiniApp();
+  const showWebBack = useShowWebBack();
   return (
     <header className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-start gap-3 px-3 pt-[calc(var(--tg-safe-area-top,0px)+env(safe-area-inset-top)+2.25rem)] sm:px-5 sm:pt-[calc(var(--tg-safe-area-top,0px)+2rem)]">
       <div className="glass pointer-events-auto hidden h-12 items-center justify-self-start rounded-full border border-border px-5 shadow-glass md:flex">
@@ -193,7 +193,7 @@ function TopBar({ onSave, onBack }: { onSave: () => void; onBack: () => void }) 
         </div>
       </div>
       <div className="glass pointer-events-auto col-start-2 flex h-12 items-center gap-1 rounded-full border border-border pl-1.5 pr-1.5 shadow-glass">
-        {!inTelegram && (
+        {showWebBack && (
           <button aria-label="Back" onClick={onBack} className="flex h-9 w-9 items-center justify-center rounded-full text-foreground hover:bg-muted">
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -405,7 +405,6 @@ function Centered({ children }: { children: React.ReactNode }) {
 export function StudioPage() {
   const { blank, from, color } = useSearch({ strict: false }) as { blank?: string; from?: string; color?: string };
   const router = useRouter();
-  const navigate = useNavigate();
   const { enableClosingConfirmation, disableClosingConfirmation } = useTelegram();
 
   const product = useStudio((s) => s.product);

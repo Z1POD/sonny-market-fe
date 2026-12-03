@@ -135,7 +135,7 @@ export function OrdersPage() {
       <StageBand eyebrow="Your purchases" title="Orders" inner="max-w-[720px]" className="[&>div]:!pb-3 [&>div]:!pt-2 md:[&>div]:!pt-4" />
       <div className="silk-bar sticky top-0 z-10 shrink-0 border-b border-border">
         <div className="mx-auto w-full max-w-[1200px] px-5 py-3 md:px-10">
-          <div className="flex gap-2 overflow-x-auto no-scrollbar" data-no-swipe>
+          <div className="flex gap-2 overflow-x-auto no-scrollbar">
             {STATUS_TABS.map((tab) => (
               <button
                 key={tab.value}

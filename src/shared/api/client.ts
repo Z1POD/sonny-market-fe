@@ -148,9 +148,3 @@ export interface Page<T> {
   results: T[];
 }
 
-/** Money as the server sends it (Decimal string) paired with display info. */
-export interface MoneyInfo {
-  code: string;
-  symbol: string;
-  decimal_places: number;
-}

@@ -92,12 +92,6 @@ export function onColor(bg: string | null | undefined): "light" | "dark" {
   return L < 0.4 ? "dark" : "light";
 }
 
-/** Tailwind-ish helpers: classes for foreground over a stage. null bg → theme tokens. */
-export function fgClass(bg: string | null | undefined): string {
-  if (!cleanBackground(bg)) return "text-foreground";
-  return onColor(bg) === "dark" ? "text-white" : "text-neutral-900";
-}
-
 // Tiny shared store so the (separately mounted) Header can follow the hero tone on the marketplace home.
 let heroTone: "light" | "dark" | null = null;
 const subs = new Set<() => void>();

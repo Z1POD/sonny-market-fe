@@ -136,40 +136,6 @@ export interface PaymentMethod {
   payerAccountLabel?: string;
 }
 
-export interface InvoiceData {
-  number: string;
-  orderNumber: string;
-  orderId: string;
-  createdAt: string;
-  expiresAt: string;
-  expiresInSeconds: number;
-  status: string;
-  store: { name: string; logoUrl?: string };
-  amount: {
-    subtotal: string;
-    shipping: string;
-    tax: string;
-    discount: string;
-    total: string;
-    currency: { code: string; symbol: string };
-  };
-  items: Array<{
-    productName: string;
-    size: string;
-    color: string;
-    quantity: number;
-    unitPrice: string;
-    subtotal: string;
-    mockupUrl?: string;
-  }>;
-  payment: {
-    instructions: string;
-    warning?: string;
-    note?: string;
-    methods: PaymentMethod[];
-  };
-}
-
 /** The slice of an order checkout needs after `POST /orders/`. */
 export interface OrderResponse {
   id: string;
@@ -223,34 +189,6 @@ export interface VerificationStatus {
 }
 
 //     Checkout Draft                                                          
-
-export interface CheckoutDraft {
-  id: string;
-  createdAt: string;
-  updatedAt: string;
-  productId: string;
-  productName: string;
-  thumbnailUrl?: string;
-  mockupUrl?: string;
-  variants: CheckoutVariant[];
-  artworks: Record<string, CheckoutArtwork>;
-  printAreas: CheckoutPrintArea[];
-  step: CheckoutStep;
-  shipping?: {
-    address?: ShippingAddress;
-    fulfillmentType: FulfillmentType;
-    selectedVendorCode?: string;
-    selectedPickupId?: string;
-  };
-  pricing: {
-    basePrice: number;
-    printCost: number;
-    markupAmount: number;
-    shippingCost: number;
-    total: number;
-    currencySymbol: string;
-  };
-}
 
 //     Form Validation                                                       
 

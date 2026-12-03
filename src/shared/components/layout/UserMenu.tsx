@@ -61,14 +61,6 @@ export function UserMenu({ anchor = "header", className, children }: UserMenuPro
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
-  const handleTrigger = () => {
-    if (!user) {
-      // Guests: go to sign-in and come back to where they were.
-      navigate({ to: "/login", search: { redirect: window.location.pathname + window.location.search } });
-      return;
-    }
-    setOpen((v) => !v);
-  };
   const handleSignIn = () => {
     if (!user) {
     setOpen(false);

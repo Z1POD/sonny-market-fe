@@ -15,7 +15,3 @@ export function getMiniAppUrl(): string | null {
     : `https://t.me/${MINIAPP_HANDLE.replace(/^@/, "")}`;
 }
 
-export function getTelegramLink(details?: Record<string, string>): string | null {
-  if (details?.signup_link) return details.signup_link;
-  return getMiniAppUrl();
-}

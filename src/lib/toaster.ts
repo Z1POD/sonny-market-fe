@@ -5,7 +5,6 @@ import { toast as sonnerToast, type ExternalToast } from "sonner";
 import { haptics } from "@/shared/lib/haptics";
 
 type ToastId = string | number;
-type Message = Parameters<typeof sonnerToast>[0];
 
 function withHaptic<Args extends unknown[], R>(
   fn: (...args: Args) => R,

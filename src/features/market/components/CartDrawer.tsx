@@ -73,7 +73,7 @@ export function CartDrawer() {
           <span className="grid h-11 w-11 place-items-center text-sm text-muted-foreground tabular" aria-label={`${count} items`}>{count}</span>
         </DrawerHeader>
 
-        <div className="max-h-[52dvh] overflow-y-auto px-5 py-3 md:px-8" data-no-swipe>
+        <div className="max-h-[52dvh] overflow-y-auto px-5 py-3 md:px-8">
           {items.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
               <span className="mb-3 grid h-14 w-14 place-items-center rounded-full bg-muted">

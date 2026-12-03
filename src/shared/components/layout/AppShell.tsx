@@ -18,7 +18,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isCheckoutPage = location.pathname.startsWith("/checkout");
   const isOrderPage = location.pathname.startsWith("/order/");
   const isNotificationsPage = location.pathname.startsWith("/notifications");
-  const isStorePage = location.pathname.startsWith("/store/") || location.pathname.startsWith("/s/");
   // Studio, product, checkout and order pages draw their own top bar and have no bottom nav.
   const isMinimal = isStudio || isProductDetail || isCheckoutPage || isOrderPage || isNotificationsPage;
   const navigate = useNavigate();

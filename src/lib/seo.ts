@@ -9,15 +9,6 @@ import type { ProductDetail } from "@/features/market/api";
 
 // Product Detail Page SEO
 
-interface ProductHeadMeta {
-  title: string;
-  description: string;
-  image?: string;
-  price?: string;
-  currency?: string;
-  slug?: string;
-}
-
 export function productHead(loaderData: unknown) {
   const p = loaderData as ProductDetail | undefined;
 

@@ -6,14 +6,11 @@ import { InkCta } from "@/shared/components/InkCta";
 import { useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
-  ChevronRight,
   Loader2,
   Shield,
   Palette,
   AlertCircle,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useCheckoutStore } from "../store";
 import { useCart } from "@/features/market/store";
 import { useQuery } from "@tanstack/react-query";
@@ -49,9 +46,7 @@ export function StepReview({ mockupUrl, mockupUrls = [], onContinue }: Props) {
     setOrder,
     setCreatingOrder,
     creatingOrder,
-    fieldErrors,
     setFieldErrors,
-    clearFieldError,
     goBack,
     getOrderItems,
     getTotalQuantity,

@@ -22,12 +22,11 @@ import {
   Type,
   Unlock,
   Upload,
-  X,
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import { appToast as toast } from "@/lib/toaster";
-import { deleteOwnUpload, uploadArtworkFile } from "../api";
+import { deleteOwnUpload } from "../api";
 import { DEFAULT_STUDIO_BACKGROUND, layerRestriction, tierAllows } from "../contract";
 import { studioArtworkQuery } from "../queries";
 import { resolveZoneMethod } from "../lib/zone-method";
@@ -259,7 +258,7 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
       {tab === "artwork" && tied.length === 0 && recentLive.length > 0 && (
         <section className="space-y-2">
           <h3 className="px-0.5 text-xs font-medium text-muted-foreground">Recent</h3>
-          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" data-no-swipe>
+          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
             {recentLive.map((r) => <div key={r.id} className="w-[88px] shrink-0">{tile(r, true)}</div>)}
           </div>
         </section>

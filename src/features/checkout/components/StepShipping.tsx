@@ -11,12 +11,10 @@ import { useAuthStore } from "@/features/auth/store";
 import {
   Truck,
   MapPin,
-  ChevronRight,
   Loader2,
   AlertCircle,
   Check,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCheckoutStore } from "../store";
@@ -131,8 +129,6 @@ export function StepShipping({ onContinue }: Props) {
     fieldErrors,
     setFieldErrors,
     clearFieldError,
-    getTotalQuantity,
-    getSubtotal,
   } = useCheckoutStore();
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -204,8 +200,6 @@ export function StepShipping({ onContinue }: Props) {
       setShippingOptions(null);
       return;
     }
-    const qty = getTotalQuantity();
-    const subtotal = getSubtotal();
     setShippingLoading(true);
     checkoutApi
       .getShippingOptions(shippingAddress.cityId)
@@ -219,7 +213,7 @@ export function StepShipping({ onContinue }: Props) {
       })
       .catch(() => setFieldErrors({ vendor: "Failed to load shipping options" }))
       .finally(() => setShippingLoading(false));
-  }, [shippingAddress.cityId, getSubtotal, getTotalQuantity, setShippingOptions, setShippingLoading, setFieldErrors, setSelectedVendorCode, setSelectedPickupId, selectedVendorCode, selectedPickupId]);
+  }, [shippingAddress.cityId, setShippingOptions, setShippingLoading, setFieldErrors, setSelectedVendorCode, setSelectedPickupId, selectedVendorCode, selectedPickupId]);
 
   const nameValidation = validateName(shippingAddress.fullName);
 
@@ -285,7 +279,7 @@ export function StepShipping({ onContinue }: Props) {
         {saved.length > 0 && fulfillmentType === "delivery" && (
           <div className="space-y-3">
             <Label className="silk-eyebrow">Deliver to</Label>
-            <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" data-no-swipe>
+            <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
               {saved.map((a) => (
                 <button
                   key={a.id}

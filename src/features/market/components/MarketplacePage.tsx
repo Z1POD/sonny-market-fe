@@ -101,7 +101,6 @@ export function MarketplacePage() {
 
   const featured = pool.length > 0 ? pool[activeIndex] : undefined;
   const hasMultipleSlides = pool.length > 1;
-  const featuredStockBadge = featured ? getStockBadge(featured) : null;
 
   const scrollerRef = useRef<HTMLDivElement>(null);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -295,7 +294,7 @@ export function MarketplacePage() {
     <div className="pb-10 md:pb-28">
       {/* STAGE: swipe carousel of featured pieces, header floats over it */}
       {!isFiltered && homepage && featured && (
-        <section className={`relative -mt-[var(--tg-safe-area-top,0px)] flex min-h-[100dvh] flex-col overflow-hidden md:mt-0 ${fg}`} style={stageBg} data-no-swipe>
+        <section className={`relative -mt-[var(--tg-safe-area-top,0px)] flex min-h-[100dvh] flex-col overflow-hidden md:mt-0 ${fg}`} style={stageBg}>
           <AnimatePresence initial={false}>
             <motion.div
               key={stageAmbient ?? "neutral"}
@@ -310,12 +309,11 @@ export function MarketplacePage() {
           </AnimatePresence>
           <div className={`${gutter} relative z-10 flex flex-1 flex-col justify-center pb-8 pt-[calc(var(--tg-safe-area-top,0px)+4.25rem)] md:pb-16 md:pt-28`}>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-center md:gap-14">
-              <div className="relative select-none" data-no-swipe>
+              <div className="relative select-none">
                 <div className="relative z-10">
                   <div
                     ref={scrollerRef}
                     onScroll={onScrollerScroll}
-                    data-no-swipe
                     className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden px-[11%] pb-34 pt-0 -mb-6 -mt-2 md:mx-0 md:px-[11%] md:pb-24 md:pt-8"
                     style={{ touchAction: "pan-x pan-y" }}
                   >
@@ -718,7 +716,7 @@ function CategoryMarquee({
     ));
   const duration = Math.max(20, categories.length * 4);
   return (
-    <nav aria-label="Browse categories" className="relative -mx-5 mt-3 overflow-hidden px-0 md:mx-0 motion-reduce:overflow-x-auto motion-reduce:no-scrollbar" data-no-swipe>
+    <nav aria-label="Browse categories" className="relative -mx-5 mt-3 overflow-hidden px-0 md:mx-0 motion-reduce:overflow-x-auto motion-reduce:no-scrollbar">
       <style>{`@keyframes mimo-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}@media (prefers-reduced-motion:reduce){.mimo-marquee{animation:none!important}}`}</style>
       <div
         className="mimo-marquee flex w-max gap-2 ml-5 pr-2 md:ml-0"
