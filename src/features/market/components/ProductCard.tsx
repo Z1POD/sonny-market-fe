@@ -123,11 +123,11 @@ export function ProductCard({ product, size = "default", page }: Props) {
   const tile = "relative block aspect-[4/5] overflow-hidden rounded-3xl";
   const tileStyle = { background: stageBackground(ambientOf(product)) };
   const imgWrap =
-    "absolute inset-0 flex items-center justify-center p-3 transition-transform duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.04]";
+    "absolute inset-0 flex items-center justify-center p-0 transition-transform duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.04]";
   const hasRating = (product.rating ?? 0) > 0;
 
   const photo = image ? (
-    <img src={image} alt={product.title} loading="lazy" className="relative h-full w-full object-contain drop-shadow-[0_14px_14px_rgba(0,0,0,0.14)]" />
+    <img src={image} alt={product.title} loading="lazy" className="relative h-full w-full scale-[1.32] object-contain drop-shadow-[0_14px_14px_rgba(0,0,0,0.14)]" />
   ) : (
     <div className="grid h-full w-full place-items-center px-4 text-center text-sm text-muted-foreground">{product.title}</div>
   );

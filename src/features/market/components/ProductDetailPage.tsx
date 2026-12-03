@@ -402,7 +402,7 @@ function ProductDetailContent({
                       if (info.offset.x < -threshold) goToImage(activeImage + 1);
                       else if (info.offset.x > threshold) goToImage(activeImage - 1);
                     }}
-                    className="absolute inset-0 h-full w-full cursor-grab object-contain px-6 pb-12 pt-16 drop-shadow-[0_18px_20px_rgba(0,0,0,0.14)] active:cursor-grabbing lg:p-10"
+                    className="absolute inset-0 h-full w-full cursor-grab scale-[1.28] object-contain px-2 pb-8 pt-12 drop-shadow-[0_18px_20px_rgba(0,0,0,0.14)] active:cursor-grabbing lg:scale-[1.15] lg:p-6"
                   />
                 </AnimatePresence>
                 {/* soft ground shadow */}

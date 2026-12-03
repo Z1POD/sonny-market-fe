@@ -314,7 +314,7 @@ export function MarketplacePage() {
                     ref={scrollerRef}
                     onScroll={onScrollerScroll}
                     data-no-swipe
-                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[11%] md:mx-0 md:px-[11%]"
+                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[11%] py-6 md:mx-0 md:px-[11%]"
                     style={{ touchAction: "pan-x pan-y" }}
                   >
                     {pool.map((p, i) => {
@@ -336,13 +336,13 @@ export function MarketplacePage() {
                               haptics.impactOccurred("light");
                               navigate({ to: "/product/$slug", params: { slug: p.slug } });
                             }}
-                            className={`relative block h-[44dvh] max-h-[560px] min-h-[300px] w-full transition-all duration-500 ease-[var(--ease-silk)] ${on ? "scale-100 opacity-100" : "scale-90 opacity-60"}`}
+                            className={`relative block h-[50dvh] max-h-[620px] min-h-[320px] w-full transition-all duration-500 ease-[var(--ease-silk)] ${on ? "scale-100 opacity-100" : "scale-90 opacity-60"}`}
                           >
                             <div className="absolute inset-x-[18%] bottom-[6%] h-6 rounded-[50%] bg-foreground/20 blur-xl" aria-hidden />
                             <img
                               src={p.mockup_url || p.thumbnail_url || ""}
                               alt={p.title}
-                              className="relative h-full w-full object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,0.16)]"
+                              className="relative h-full w-full scale-[1.25] object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,0.16)]"
                               draggable={false}
                               loading={i === 0 ? "eager" : "lazy"}
                             />
