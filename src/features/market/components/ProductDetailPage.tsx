@@ -620,7 +620,7 @@ function ProductDetailContent({
       </div>
 
       {/* Mobile pinned CTA bar */}
-      <div className="silk-bar fixed inset-x-0 bottom-0 z-30 border-t border-border px-5 pb-[max(env(safe-area-inset-bottom),var(--tg-safe-area-bottom,0px),1rem)] pt-3 lg:hidden">
+      <div className="silk-bar fixed inset-x-0 bottom-0 z-30 border-t border-border backdrop-blur-xl px-5 pb-[max(env(safe-area-inset-bottom),var(--tg-safe-area-bottom,0px),1rem)] pt-3 lg:hidden">
         <div className="mx-auto max-w-xl">{purchaseBar}</div>
       </div>
 
