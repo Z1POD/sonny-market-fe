@@ -316,7 +316,7 @@ export function MarketplacePage() {
                     ref={scrollerRef}
                     onScroll={onScrollerScroll}
                     data-no-swipe
-                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden px-[11%] pb-24 pt-6 -mb-6 -mt-2 md:mx-0 md:px-[11%] md:pb-24 md:pt-8"
+                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden px-[11%] pb-28 pt-0 -mb-6 -mt-2 md:mx-0 md:px-[11%] md:pb-24 md:pt-8"
                     style={{ touchAction: "pan-x pan-y" }}
                   >
                     {pool.map((p, i) => {
@@ -394,7 +394,7 @@ export function MarketplacePage() {
                 </div>
               </div>
 
-              <div key={featured.id} className="min-w-0 animate-silk-rise mt-4">
+              <div key={featured.id} className="min-w-0 animate-silk-rise mt-2">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <h1 className="text-2xl font-medium leading-tight tracking-tight">{featured.title}</h1>
