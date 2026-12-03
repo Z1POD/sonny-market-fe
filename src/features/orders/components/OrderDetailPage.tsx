@@ -296,7 +296,12 @@ function OrderDetailContent({
       {settling && (
         <div className="flex items-center gap-3 rounded-2xl bg-primary/5 px-4 py-3">
           <Loader2 className="h-4 w-4 animate-spin text-primary-ink" />
-          <p className="text-sm">Confirming your payment — this updates automatically.</p>
+          <p className="min-w-0 flex-1 text-sm">Confirming your payment — this updates automatically.</p>
+          {order.status === "payment_processing" && (
+            <button type="button" onClick={() => setPayOpen(true)} className="shrink-0 min-h-9 rounded-full px-3 text-xs font-medium text-primary-ink hover:bg-primary/10">
+              Check again
+            </button>
+          )}
         </div>
       )}
 

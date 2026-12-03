@@ -3,7 +3,8 @@
 // Whole payment step for one order, shared by checkout and the order sheet. The form is driven by
 // the selected method (contract §17.1): reference / URL input, payer-account input, optional
 // screenshot, and the merchant account(s) to pay into.
-//   create attempt → verify →  verified | pending_review | rejected | expired
+//   create attempt → verify (one synchronous call, the answer is final) → verified | failed | rejected | pending_review
+//   pending_review keeps the same attempt: "Check again" calls verify on it again. failed / rejected start a new attempt.
 // While the request runs a full-screen overlay blocks the whole app (PaymentVerifyingOverlay).
 // Each stage is remembered, so a network failure resumes instead of creating a second attempt;
 // after a failed/rejected verification the next submit starts a fresh attempt (new idempotency key).
@@ -11,13 +12,13 @@
 "use client";
 import { Tip } from "@/components/ui/tip";
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, ImageUp, Landmark, Loader2, RotateCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { appToast as toast } from "@/lib/toaster";
 import { uploadAsset } from "@/shared/api/assets";
 import { cn } from "@/lib/utils";
-import { paymentApi, type PaymentAttempt, type PaymentMethod } from "../api";
+import { needsNewAttempt, needsVerify, openAttemptOf, paymentApi, type PaymentAttempt, type PaymentMethod } from "../api";
 import { PaymentVerifyingOverlay, type OverlayAction, type OverlayResult, type VerifyStep } from "./PaymentVerifyingOverlay";
 
 const label = (k: string) => k.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
@@ -64,6 +65,15 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
     queryFn: () => paymentApi.methods(orderId),
     staleTime: 5 * 60_000,
   });
+  const qc = useQueryClient();
+  // An attempt left waiting on a verify call (pending_review, or the app closed before verify ran): offer to resume it.
+  const attemptsQ = useQuery({
+    queryKey: ["payment-attempts", orderId],
+    queryFn: () => paymentApi.attempts(orderId),
+    staleTime: 0,
+  });
+  const [skipOpen, setSkipOpen] = useState(false);
+  const openAttempt = skipOpen ? undefined : openAttemptOf(attemptsQ.data);
   const [methodId, setMethodId] = useState("");
   const [identifier, setIdentifier] = useState("");
   const [account, setAccount] = useState("");
@@ -88,7 +98,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
   // A method that collects proof needs the reference, or a screenshot when it accepts one.
   const hasProof = !takesReference && !takesScreenshot ? true : identifier.trim().length > 0 || (takesScreenshot && !!file);
   const needsForm = !!method && (takesReference || takesScreenshot || method.requiresAccountNumber);
-  const ready = !!method && hasProof && (!method.requiresAccountNumber || account.trim().length >= 4);
+  const ready = !!method && hasProof && (!method.requiresAccountNumber || account.trim().length > 0);
 
   const showFailure = (title: string, message: string) =>
     setResult({
@@ -98,8 +108,21 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
       actions: [{ label: "Try again", onClick: () => { setResult(null); if (needsForm) setFormOpen(true); } }, ...failureActions.map((a) => ({ ...a, variant: a.variant ?? ("secondary" as const) }))],
     });
 
+  /** One synchronous verify call when the attempt still needs it; the response is final. */
+  const verifyIfNeeded = async (a: PaymentAttempt): Promise<PaymentAttempt> => {
+    if (!needsVerify(a.status)) return a;
+    setStep("Verifying payment…");
+    return paymentApi.verify(a.id);
+  };
+
   const pay = useMutation({
-    mutationFn: async (): Promise<PaymentAttempt> => {
+    // `resume`: verify an attempt that already exists (Check again / left-over attempt) instead of creating a new one.
+    mutationFn: async (resume?: PaymentAttempt): Promise<PaymentAttempt> => {
+      if (resume) {
+        const v = await verifyIfNeeded(resume);
+        progress.current = { sig: "", key: "", attempt: v.status === "pending_review" ? v : null };
+        return v;
+      }
       if (!method) throw new Error("Choose a payment method");
       const ident = identifier.trim();
       const sig = `${method.id}|${ident}|${account.trim()}|${file?.name ?? ""}|${file?.size ?? 0}`;
@@ -113,6 +136,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
           receiptAssetId = (await uploadAsset(file, "payment_receipt", setPct)).id;
         }
         setStep("Creating payment…");
+        // 201 (new) and 200 (same idempotency key replayed) are the same success.
         p.attempt = await paymentApi.createAttempt({
           orderId,
           methodId: method.id,
@@ -122,14 +146,12 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
           receiptAssetId,
         });
       }
-      // The create response already carries a final answer for some methods: use it instead of verifying again.
-      if (p.attempt.status !== "pending_review") return p.attempt;
-      setStep("Verifying payment…");
-      const verified = await paymentApi.verify(p.attempt.id);
-      p.attempt = verified;
-      return verified;
+      // Created attempts are initiated / receipt_submitted: verify now. A replayed attempt that is already final is not re-verified.
+      p.attempt = await verifyIfNeeded(p.attempt);
+      return p.attempt;
     },
     onSuccess: (a) => {
+      void qc.invalidateQueries({ queryKey: ["payment-attempts", orderId] });
       if (a.status === "verified" || a.status === "pending_review") {
         const o: PaymentOutcome = a.status === "verified" ? "verified" : "pending_review";
         setFailure(null);
@@ -140,16 +162,30 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
           message:
             o === "verified"
               ? `Order ${orderNumber} is confirmed and on its way to the printer.`
-              : `Our team is checking your payment for order ${orderNumber}. We'll notify you as soon as it's confirmed.`,
-          actions: [{ label: o === "verified" ? "Continue" : "Got it", onClick: () => { setResult(null); onFinish?.(o); } }],
+              : a.verificationMessage || `We couldn't confirm your payment for order ${orderNumber} just yet. Check again in a little while.`,
+          actions:
+            o === "verified"
+              ? [{ label: "Continue", onClick: () => { setResult(null); onFinish?.(o); } }]
+              : [
+                  // Same attempt, verified again (contract: pending_review can be re-verified later).
+                  { label: "Check again", onClick: () => { setResult(null); pay.mutate(a); } },
+                  { label: "Close", variant: "secondary", onClick: () => { setResult(null); onFinish?.(o); } },
+                ],
         });
         return;
       }
-      // rejected / expired: show why, and make the next submit a brand-new attempt.
+      // failed / rejected (or anything unexpected): show why; the next submit is a brand-new attempt.
       progress.current = { sig: "", key: "", attempt: null };
-      const why = a.verificationMessage || (a.status === "expired" ? "This payment attempt expired." : "We couldn't verify this payment. Check the details and try again.");
+      const rejected = a.status === "rejected";
+      const why =
+        a.verificationMessage ||
+        (rejected
+          ? "The bank has no record of this receipt, or it was already used."
+          : needsNewAttempt(a.status)
+            ? "The receipt doesn't match this order (amount, receiving account or age). Check it and try again."
+            : "We couldn't verify this payment. Check the details and try again.");
       setFailure(why);
-      showFailure(a.status === "expired" ? "Payment expired" : "Payment not verified", why);
+      showFailure(rejected ? "Receipt not accepted" : "Payment not verified", why);
     },
     onError: (e: Error) => {
       setPct(0);
@@ -196,7 +232,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
       ? `Usually confirmed within ${m.estimatedProcessingHours} ${m.estimatedProcessingHours === 1 ? "hour" : "hours"}`
       : null;
 
-  const submit = () => { setFailure(null); setFormOpen(false); pay.mutate(); };
+  const submit = () => { setFailure(null); setFormOpen(false); pay.mutate(undefined); };
   // Methods that collect proof open the form modal first; the rest confirm straight away.
   const onVerifyClick = () => { setFailure(null); if (needsForm) setFormOpen(true); else submit(); };
 
@@ -210,6 +246,27 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
         <p className="mt-2 text-4xl font-medium tracking-tight tabular">{amountLabel}</p>
         <p className="mt-1.5 text-xs text-muted-foreground tabular">Order {orderNumber}</p>
       </div>
+
+      {/* An attempt that still needs a verify call: resume it instead of paying twice. */}
+      {openAttempt && !busy && (
+        <div className="animate-silk-rise space-y-3 rounded-3xl bg-muted p-4">
+          <div>
+            <p className="text-sm font-medium">{openAttempt.status === "pending_review" ? "We're checking your payment" : "Your payment was submitted"}</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              {openAttempt.verificationMessage ||
+                (openAttempt.status === "pending_review"
+                  ? "The bank couldn't confirm it yet. You can check again any time."
+                  : "It hasn't been verified yet.")}
+            </p>
+          </div>
+          <Button size="lg" className="h-12 w-full bg-foreground text-[15px] text-background [background-image:none] hover:bg-foreground/90" onClick={() => pay.mutate(openAttempt)}>
+            {openAttempt.status === "pending_review" ? "Check again" : "Verify now"}
+          </Button>
+          <button type="button" onClick={() => setSkipOpen(true)} className="block w-full min-h-9 text-center text-xs text-muted-foreground hover:text-foreground">
+            Submit a different receipt
+          </button>
+        </div>
+      )}
 
       {/* Methods: a grid of cards; the chosen one grows to full width and carries its own details + action. */}
       <section>

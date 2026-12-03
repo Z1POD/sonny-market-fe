@@ -4,7 +4,7 @@
 //   GET  /payments/orders/{id}/methods/        payment methods for an order
 //   POST /payments/attempts/                   create an attempt (idempotent)
 //   POST /payments/attempts/{id}/receipt/      attach an uploaded receipt asset
-//   POST /payments/attempts/{id}/verify/       verify (owner only)
+//   POST /payments/attempts/{id}/verify/       verify, body {} - synchronous, the answer is final (no polling)
 //   GET  /payments/orders/{id}/attempts/       attempts for an order
 
 import { api } from "@/shared/api/client";
@@ -43,8 +43,33 @@ export interface PaymentMethod {
   display: Record<string, string>;
 }
 
-/** Contract §3.2: pending_review (manual review) · verified · rejected · expired. */
-export type AttemptStatus = "pending_review" | "verified" | "rejected" | "expired" | (string & {});
+/**
+ * Attempt status (payment-verification contract §4):
+ *  initiated / receipt_submitted → not verified yet: call verify
+ *  verified      → money confirmed, final
+ *  failed        → the bank confirmed the receipt but it breaks our rules (amount, receiving account, > 24 h): new attempt
+ *  rejected      → no such receipt / reference already used: new attempt
+ *  pending_review → bank unreachable / unsupported: the SAME attempt can be verified again later
+ */
+export type AttemptStatus =
+  | "initiated"
+  | "receipt_submitted"
+  | "verified"
+  | "failed"
+  | "rejected"
+  | "pending_review"
+  | (string & {});
+
+/** Statuses that still need (another) verify call on the same attempt. */
+export const needsVerify = (s: AttemptStatus) => s === "initiated" || s === "receipt_submitted" || s === "pending_review";
+/** Statuses after which the buyer must submit a brand-new attempt (new idempotency key). */
+export const needsNewAttempt = (s: AttemptStatus) => s === "failed" || s === "rejected";
+
+/** The attempt of an order that is still waiting on a verify call (the latest one), if any. */
+export const openAttemptOf = (attempts: PaymentAttempt[] | undefined): PaymentAttempt | undefined => {
+  if (!attempts || attempts.some((a) => a.status === "verified")) return undefined;
+  return [...attempts].reverse().find((a) => needsVerify(a.status));
+};
 
 export interface PaymentAttempt {
   id: string;
@@ -157,7 +182,7 @@ export const paymentApi = {
       }),
     ),
 
-  /** Alternative input: attach a screenshot to an existing attempt. */
+  /** Attach / replace the screenshot of an attempt that is initiated, receipt_submitted or pending_review. */
   attachReceipt: async (attemptId: string, receiptAssetId: string) =>
     mapAttempt(await api.post<RawAttempt>(`/payments/attempts/${attemptId}/receipt/`, { body: { receipt_asset_id: receiptAssetId } })),
 
