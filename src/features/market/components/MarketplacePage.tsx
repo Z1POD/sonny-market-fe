@@ -394,7 +394,7 @@ export function MarketplacePage() {
                 </div>
               </div>
 
-              <div key={featured.id} className="min-w-0 animate-silk-rise mt-2">
+              <div key={featured.id} className="min-w-0 animate-silk-rise mt-3">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <h1 className="text-2xl font-medium leading-tight tracking-tight">{featured.title}</h1>
@@ -442,7 +442,7 @@ export function MarketplacePage() {
                   to="/product/$slug"
                   params={{ slug: featured.slug }}
                   onClick={() => haptics.impactOccurred("light")}
-                  className={`mt-5 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`}
+                  className={`mt-4 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`}
                 >
                   Shop this piece
                   <span className="grid h-10 w-10 place-items-center rounded-full bg-current/15">

@@ -41,7 +41,10 @@ export function Header() {
   const openSearch = useSearchSheet((s) => s.setOpen);
 
   const heroTone = useHeroTone();
-  const isHome = useRouterState({ select: (s) => s.location.pathname.replace(/\/+$/, "") === "/marketplace" });
+  const pathname = useRouterState({ select: (s) => s.location.pathname.replace(/\/+$/, "") || "/" });
+  const isHome = pathname === "/marketplace";
+  // Large screens: these inner pages use the same airy marketplace header (round icons + centred wordmark), in flow.
+  const isAiryPage = /^\/(orders|order\/|notifications|profile|product\/|p\/)/.test(pathname);
 
   const cartBadge =
     cartCount > 0 ? (
@@ -51,13 +54,14 @@ export function Header() {
     ) : null;
 
   /* Marketplace: transparent, floats over the stage. Round soft icon buttons + centred wordmark (mobile and desktop). */
-  if (isHome) {
+  if (isHome || isAiryPage) {
     // Over the hero the icons follow the stage's readable tone (white on dark, ink on light).
-    const fg = heroTone === "dark" ? "text-white" : heroTone === "light" ? "text-neutral-900" : "text-foreground";
-    const wash = heroTone === "dark" ? "bg-white/15" : heroTone === "light" ? "bg-black/5" : "bg-card/70";
+    const tone = isHome ? heroTone : null;
+    const fg = tone === "dark" ? "text-white" : tone === "light" ? "text-neutral-900" : "text-foreground";
+    const wash = tone === "dark" ? "bg-white/15" : tone === "light" ? "bg-black/5" : "bg-card/70";
     const round = `relative grid h-11 w-11 place-items-center rounded-full ${wash} ${fg} backdrop-blur-xl transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20`;
     return (
-      <header className="pointer-events-none absolute inset-x-0 top-[var(--tg-safe-area-top,0px)] z-50 md:top-0">
+      <header className={isHome ? "pointer-events-none absolute inset-x-0 top-[var(--tg-safe-area-top,0px)] z-50 md:top-0" : "pointer-events-none relative z-50 hidden md:block"}>
         <div className="relative mx-auto flex h-[4.5rem] w-full max-w-[1200px] items-center justify-between px-5 md:h-24 md:px-10">
           <div className="pointer-events-auto flex items-center gap-2">
             
