@@ -12,7 +12,8 @@ import {
 import { Link, Navigate, useNavigate, useSearch } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, ChevronLeft, ChevronRight, Heart, Loader2, Palette } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Heart, Loader2, Palette, Search } from "lucide-react";
+import { useSearchSheet } from "@/features/market/searchStore";
 import { Tip } from "@/components/ui/tip";
 import { ColorDot } from "@/shared/components/ColorDot";
 import { formatPrice } from "@/lib/format";
@@ -36,6 +37,7 @@ type MarketSearch = {
 export function MarketplacePage() {
   const search = useSearch({ strict: false }) as MarketSearch;
   const navigate = useNavigate();
+  const openSearch = useSearchSheet((s) => s.setOpen);
 
   const { data: homepage, isLoading: isHomepageLoading } = useQuery(homepageQuery());
 
@@ -307,14 +309,14 @@ export function MarketplacePage() {
             />
           </AnimatePresence>
           <div className={`${gutter} relative z-10 flex flex-1 flex-col justify-center pb-8 pt-[calc(var(--tg-safe-area-top,0px)+4.25rem)] md:pb-16 md:pt-28`}>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-center md:gap-14">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-center md:gap-14">
               <div className="relative select-none" data-no-swipe>
                 <div className="relative z-10">
                   <div
                     ref={scrollerRef}
                     onScroll={onScrollerScroll}
                     data-no-swipe
-                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden px-[11%] py-12 -my-6 md:mx-0 md:px-[11%] md:py-14"
+                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden px-[11%] pb-20 pt-6 -mb-6 -mt-2 md:mx-0 md:px-[11%] md:pb-24 md:pt-8"
                     style={{ touchAction: "pan-x pan-y" }}
                   >
                     {pool.map((p, i) => {
@@ -342,7 +344,7 @@ export function MarketplacePage() {
                             <img
                               src={p.mockup_url || p.thumbnail_url || ""}
                               alt={p.title}
-                              className={`relative h-full w-full object-contain transition-transform duration-500 ease-[var(--ease-silk)] drop-shadow-[0_24px_28px_rgba(0,0,0,0.16)] ${on ? "scale-[1.4]" : "scale-100"}`}
+                              className={`relative h-full w-full object-contain transition-transform duration-500 ease-[var(--ease-silk)] drop-shadow-[0_24px_28px_rgba(0,0,0,0.16)] origin-[50%_62%] ${on ? "scale-[1.4]" : "scale-100"}`}
                               draggable={false}
                               loading={i === 0 ? "eager" : "lazy"}
                             />
@@ -400,7 +402,7 @@ export function MarketplacePage() {
                       {featured.store.name}
                       {featured.rating > 0 && (
                         <Tip label={`Average rating ${featured.rating.toFixed(1)} out of 5`} className="ml-1">
-                          <span className="tabular">· <span className="text-gold">★</span> {featured.rating.toFixed(1)}</span>
+                          <span className="tabular">· <Heart className="inline h-3 w-3 fill-gold text-gold" strokeWidth={1.5} /> {featured.rating.toFixed(1)}</span>
                         </Tip>
                       )}
                     </p>
@@ -420,8 +422,9 @@ export function MarketplacePage() {
                     navigate({ to: "/marketplace", search: { ...search, category: slug }, hash: "shop-all" });
                   }}
                 />
-                {hasMultipleSlides ? (
-                    <div className="flex gap-1.5 mt-6 justify-center">
+
+                  {hasMultipleSlides ? (
+                    <div className="mt-4 flex justify-center gap-1.5">
                       {pool.map((p, i) => (
                         <button
                           key={p.id}
@@ -434,12 +437,12 @@ export function MarketplacePage() {
                         </button>
                       ))}
                     </div>
-                  ) : <span />}
+                  ) : null}
                 <Link
                   to="/product/$slug"
                   params={{ slug: featured.slug }}
                   onClick={() => haptics.impactOccurred("light")}
-                  className={`mt-4 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`}
+                  className={`mt-5 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`}
                 >
                   Shop this piece
                   <span className="grid h-10 w-10 place-items-center rounded-full bg-current/15">
@@ -449,9 +452,12 @@ export function MarketplacePage() {
 
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <div className="flex gap-1 text-sm">
-                    <a href="#shop-all" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">View all</a>
+                    <a href="#shop-all" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Shop all</a>
                     <a href="#make-your-own" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Make your own</a>
                   </div>
+                  <button type="button" aria-label="Search" onClick={() => openSearch(true)} className={`grid h-11 w-11 place-items-center rounded-full ${wash} backdrop-blur-md transition-all active:scale-95`}>
+                    <Search className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                  </button>
                 </div>
               </div>
             </div>
@@ -511,7 +517,7 @@ export function MarketplacePage() {
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="silk-eyebrow">{isFiltered ? "Results" : "Marketplace"}</p>
-              <h2 className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">{search.q ? `“${search.q}”` : isFiltered ? "Results" : ""}</h2>
+              <h2 className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">{search.q ? `“${search.q}”` : isFiltered ? "Results" : "Shop all"}</h2>
               {total > 0 && <p className="tabular mt-1.5 text-xs text-muted-foreground">{total} products</p>}
             </div>
             {isFiltered && (
@@ -642,7 +648,7 @@ function FeaturedVariants({ product, wash }: { product: ProductListItem; wash: s
   if (!colors.length && !sizes.length && !likes && !sold) return null;
   const pill = `inline-flex h-9 items-center gap-2 rounded-full px-3 text-[12px] ${wash}`;
   return (
-    <div className="mt-8 flex flex-wrap items-center gap-2" aria-label="Available options">
+    <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Available options">
       {colors.length > 0 && (
         <Tip label={`Available colours: ${colors.map((c) => c.name).join(", ")}`}>
           <span className={pill} aria-label={`${colors.length} colours`}>
@@ -712,7 +718,7 @@ function CategoryMarquee({
     ));
   const duration = Math.max(20, categories.length * 4);
   return (
-    <nav aria-label="Browse categories" className="relative -mx-4 mt-10 overflow-hidden px-0 md:mx-0 motion-reduce:overflow-x-auto motion-reduce:no-scrollbar" data-no-swipe>
+    <nav aria-label="Browse categories" className="relative -mx-5 mt-3 overflow-hidden px-0 md:mx-0 motion-reduce:overflow-x-auto motion-reduce:no-scrollbar" data-no-swipe>
       <style>{`@keyframes mimo-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}@media (prefers-reduced-motion:reduce){.mimo-marquee{animation:none!important}}`}</style>
       <div
         className="mimo-marquee flex w-max gap-2 ml-5 pr-2 md:ml-0"
