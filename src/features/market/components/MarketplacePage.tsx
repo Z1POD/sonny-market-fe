@@ -449,7 +449,7 @@ export function MarketplacePage() {
 
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <div className="flex gap-1 text-sm">
-                    <a href="#shop-all" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Shop all</a>
+                    <a href="#shop-all" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">View all</a>
                     <a href="#make-your-own" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Make your own</a>
                   </div>
                 </div>
@@ -511,7 +511,7 @@ export function MarketplacePage() {
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="silk-eyebrow">{isFiltered ? "Results" : "Marketplace"}</p>
-              <h2 className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">{search.q ? `“${search.q}”` : isFiltered ? "Results" : "Shop all"}</h2>
+              <h2 className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">{search.q ? `“${search.q}”` : isFiltered ? "Results" : ""}</h2>
               {total > 0 && <p className="tabular mt-1.5 text-xs text-muted-foreground">{total} products</p>}
             </div>
             {isFiltered && (
