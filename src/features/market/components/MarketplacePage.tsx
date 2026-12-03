@@ -336,7 +336,7 @@ export function MarketplacePage() {
                               haptics.impactOccurred("light");
                               navigate({ to: "/product/$slug", params: { slug: p.slug } });
                             }}
-                            className={`relative block h-[50dvh] max-h-[620px] min-h-[320px] w-full transition-all duration-500 ease-[var(--ease-silk)] ${on ? "scale-100 opacity-100" : "scale-90 opacity-60"}`}
+                            className={`relative block h-[50dvh] max-h-[620px] min-h-[320px] w-full transition-all duration-500 ease-[var(--ease-silk)] ${on ? "scale-110 opacity-100" : "scale-90 opacity-60"}`}
                           >
                             <div className="absolute inset-x-[18%] bottom-[6%] h-6 rounded-[50%] bg-foreground/20 blur-xl" aria-hidden />
                             <img

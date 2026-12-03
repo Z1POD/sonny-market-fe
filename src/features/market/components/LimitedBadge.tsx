@@ -16,7 +16,7 @@ export function LimitedBadge({ editionSize, className }: Props) {
   const showCount = editionSize != null && editionSize > 0 && editionSize < 10;
   const text = editionSize != null && editionSize > 0 ? `Limited edition — only ${editionSize} will ever be made` : "Limited edition — a small, one-time run";
   return (
-    <Tip label={text}>
+    <Tip label={text} side="bottom">
     <span
       aria-label={text}
       role="img"
