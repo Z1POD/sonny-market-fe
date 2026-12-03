@@ -6,7 +6,7 @@ import { closeTopBackLayer, hasBackLayer, useHasBackLayer } from "@/shared/lib/b
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { isPaymentBlocked } from "@/features/payment/blockStore";
-import { previousPageHref, safeBack, trackNavigationTrail } from "@/shared/lib/navigation";
+import { safeBack, trackNavigationTrail } from "@/shared/lib/navigation";
 
 // Types for Telegram WebApp
 
@@ -433,25 +433,6 @@ type BackBtn = NonNullable<TelegramWebApp["BackButton"]>;
 let backRouter: ReturnType<typeof useRouter> | null = null;
 let lastPressAt = 0;
 
-/** `?backdebug=1` (remembered for the session) prints what every Back press did, on screen. */
-function backDebug(msg: string) {
-  try {
-    if (new URLSearchParams(window.location.search).get("backdebug") === "1") sessionStorage.setItem("backdebug", "1");
-    if (sessionStorage.getItem("backdebug") !== "1") return;
-    let el = document.getElementById("back-debug");
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "back-debug";
-      el.style.cssText =
-        "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;pointer-events:none;font:11px/1.4 monospace;color:#fff;background:rgba(0,0,0,.75);padding:6px 8px;border-radius:8px;white-space:pre-wrap";
-      document.body.appendChild(el);
-    }
-    el.textContent = (msg + "\n" + (el.textContent ?? "")).split("\n").slice(0, 4).join("\n");
-  } catch {
-    /* debug only */
-  }
-}
-
 function onBackPressed() {
   const now = Date.now();
   if (now - lastPressAt < 250) return; // the same press can arrive through two registrations
@@ -459,18 +440,15 @@ function onBackPressed() {
   const r = backRouter;
   if (!r) return;
   const path = r.state.location.pathname.replace(/\/+$/, "") || "/";
-  try {
-    if (isPaymentBlocked()) return backDebug(`back @${path}: payment in flight, ignored`);
-    // 1. Topmost dismissible layer (sheet / drawer / modal / menu) closes first, without touching the route.
-    if (closeTopBackLayer()) return backDebug(`back @${path}: closed top layer`);
-    if (path.startsWith("/studio")) { window.dispatchEvent(new Event("studio:request-back")); return backDebug(`back @${path}: studio step`); }
-    if (path.startsWith("/checkout")) { window.dispatchEvent(new Event("checkout:request-back")); return backDebug(`back @${path}: checkout step`); }
-    if (ROOT_PATHS.has(path)) return backDebug(`back @${path}: root, nothing to do`);
-    backDebug(`back @${path}: -> ${previousPageHref(r) ?? backFallbackFor(path)}`);
-    safeBack(r, backFallbackFor(path));
-  } catch (e) {
-    backDebug(`back @${path}: ERROR ${(e as Error).message}`);
-  }
+  if (isPaymentBlocked()) return;
+  // 1. Topmost dismissible layer (sheet / drawer / modal / menu) closes first, without touching the route.
+  if (closeTopBackLayer()) return;
+  // 2. Page wizards.
+  if (path.startsWith("/studio")) return void window.dispatchEvent(new Event("studio:request-back"));
+  if (path.startsWith("/checkout")) return void window.dispatchEvent(new Event("checkout:request-back"));
+  // 3. Root pages have no "up"; everything else goes to the previous page.
+  if (ROOT_PATHS.has(path)) return;
+  safeBack(r, backFallbackFor(path));
 }
 
 /** Attach the handler (idempotent, never double-registered) and make the button's visibility match the app state. */

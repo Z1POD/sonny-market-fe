@@ -354,7 +354,7 @@ function ProductDetailContent({
 
   return (
     <div className="relative pb-32 lg:pb-0">
-      <div className="mx-auto grid max-w-[1200px] lg:grid-cols-[1.2fr_1fr] lg:items-start lg:gap-12 lg:px-10 lg:pt-2">
+      <div className="mx-auto grid max-w-[1200px] lg:grid-cols-[1.2fr_1fr] lg:items-start lg:gap-12 lg:px-10 lg:pt-16">
         {/* Stage — extends to the very top, under the floating buttons */}
         <div className="lg:sticky lg:top-6">
           <div

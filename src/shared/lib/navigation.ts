@@ -61,7 +61,7 @@ export function trackNavigationTrail(router: AnyRouter) {
 }
 
 /** The page Back would land on (null = none known, the fallback is used). */
-export function previousPageHref(router: AnyRouter): string | null {
+function previousPageHref(router: AnyRouter): string | null {
   const cur = here(router);
   for (let i = stack.length - 1; i >= 0; i--) {
     const e = stack[i]!;
