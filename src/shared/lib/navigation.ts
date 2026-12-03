@@ -1,89 +1,97 @@
 import type { AnyRouter } from "@tanstack/react-router";
 
-let pending = false;
+/**
+ * In-app BACK navigation (used by Telegram's native Back button AND every in-page back arrow).
+ *
+ * Why not history.back()/go(-n)? Pages push state for internal changes (variant, tab, checkout step, #hash) and some links
+ * replace entries, so browser-history arithmetic is unreliable inside Telegram's WebViews ("Back does nothing").
+ * Instead we keep our OWN stack of visited pages (one item per distinct pathname) and Back simply navigates to the page
+ * below the current one - or to the logical-parent fallback when there is none. It never depends on history indexes.
+ */
 
-/** Entry points that must never be a back target (they redirect forward again -> loops). */
-const BOOT_PATHS = new Set(["/", "/login"]);
 const norm = (p: string) => p.replace(/\/+$/, "") || "/";
 
-/** Locations that must never be a back target (boot redirects, closed flows). */
+/** Never a back target: boot redirects and the (transient, draft-clearing) checkout page. */
 const SKIP_PREFIXES = ["/checkout", "/login"];
 const skipTarget = (p: string) => p === "/" || SKIP_PREFIXES.some((x) => p === x || p.startsWith(x + "/"));
 
-/**
- * In-app trail: history index -> pathname. Pages push state for internal changes (variant/colour/size in the URL, tabs,
- * checkout steps…), so a plain history.back() often only undoes THAT and the screen looks unchanged ("Back does nothing").
- * With the trail, Back jumps straight to the previous DIFFERENT page (history.go(-n)), skipping those entries.
- */
-const trail = new Map<number, string>();
+interface Entry { path: string; href: string }
+
+let stack: Entry[] = [];
 let tracked: AnyRouter | null = null;
-let unsubTrail: (() => void) | undefined;
-const idxOf = (router: AnyRouter): number => {
-  const st = router.history.location.state as { __TSR_index?: number } | undefined;
-  return typeof st?.__TSR_index === "number" ? st.__TSR_index : -1;
+let unsub: (() => void) | undefined;
+let internal = false; // set while Back itself navigates, so the stack is not double-updated
+let lastBackAt = 0;
+
+const here = (router: AnyRouter): Entry => {
+  const l = router.history.location;
+  return { path: norm(l.pathname), href: l.href };
 };
-const record = (router: AnyRouter) => {
-  const i = idxOf(router);
-  if (i >= 0) trail.set(i, norm(router.history.location.pathname));
-};
+
+function onHistory(router: AnyRouter, type: string) {
+  if (internal) return;
+  const cur = here(router);
+  const top = stack[stack.length - 1];
+  if (type === "PUSH") {
+    if (!top || top.path !== cur.path) stack.push(cur);
+    else stack[stack.length - 1] = cur; // same page, only search/hash changed
+  } else if (type === "REPLACE") {
+    if (!top) stack.push(cur);
+    else if (top.path === cur.path || stack.length === 1) stack[stack.length - 1] = cur;
+    else {
+      // replaced with a different page: it takes the place of the current one (e.g. redirects)
+      stack[stack.length - 1] = cur;
+    }
+  } else {
+    // BACK / FORWARD / GO (browser buttons, swipe): resync to the closest matching entry, else start over
+    const i = stack.map((e) => e.path).lastIndexOf(cur.path);
+    if (i >= 0) { stack = stack.slice(0, i + 1); stack[i] = cur; }
+    else stack = [cur];
+  }
+  if (stack.length > 50) stack = stack.slice(-50);
+}
+
 /** Start recording (idempotent). Call once from the root. */
 export function trackNavigationTrail(router: AnyRouter) {
   if (tracked === router) return;
-  unsubTrail?.();
+  unsub?.();
   tracked = router;
-  record(router);
-  unsubTrail = router.history.subscribe(() => record(router));
+  stack = [here(router)];
+  unsub = router.history.subscribe(({ action }: { action?: { type?: string } }) => onHistory(router, action?.type ?? "PUSH"));
 }
 
-/** How many history steps back is the previous different, allowed page (0 = none known). */
-function stepsToPreviousPage(router: AnyRouter): number {
-  const i = idxOf(router);
-  if (i < 0) return 0;
-  const here = norm(router.history.location.pathname);
-  for (let j = i - 1; j >= 0; j--) {
-    const p = trail.get(j);
-    if (p === undefined) return 0; // unknown entry (before the app started tracking): use the fallback
-    if (p !== here && !skipTarget(p)) return i - j;
+/** The page Back would land on (null = none known, the fallback is used). */
+export function previousPageHref(router: AnyRouter): string | null {
+  const cur = here(router);
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const e = stack[i]!;
+    if (e.path !== cur.path && !skipTarget(e.path)) return e.href;
   }
-  return 0;
+  return null;
 }
 
 /**
- * Back that cannot silently fail or double-fire: goes to the previous different page of the in-app trail, otherwise to
- * the logical-parent fallback. Calls arriving while a back is in flight are ignored.
+ * Go back one page. Calls arriving within 300ms of the previous one are ignored (double taps).
+ * `fallback` is the logical parent, used when the stack has no earlier page.
  */
 export function safeBack(router: AnyRouter, fallback: string) {
-  if (pending) return;
-  const before = router.history.location.href;
-  const beforePath = norm(router.history.location.pathname);
-  const goFallback = () => {
-    if (norm(fallback) === beforePath) return;
-    void router.navigate({ to: fallback, replace: true });
-  };
+  const now = Date.now();
+  if (now - lastBackAt < 300) return;
+  lastBackAt = now;
 
-  const steps = stepsToPreviousPage(router);
-  if (steps === 0) {
-    goFallback();
-    return;
+  const cur = here(router);
+  let target = previousPageHref(router);
+  if (!target) {
+    if (norm(fallback) === cur.path) return;
+    target = fallback;
   }
-
-  pending = true;
-  let timer = 0;
-  let unsub: (() => void) | undefined;
-  const finish = () => {
-    window.clearTimeout(timer);
-    unsub?.();
-    pending = false;
-  };
-  unsub = router.history.subscribe(() => {
-    const now = router.history.location;
-    if (now.href === before) return;
-    finish();
-  });
-  timer = window.setTimeout(() => {
-    const unchanged = router.history.location.href === before;
-    finish();
-    if (unchanged) goFallback();
-  }, 700);
-  router.history.go(-steps);
+  // drop everything above the target from our stack, then navigate there (replace: no history growth, no loops)
+  const targetPath = norm(target.split(/[?#]/)[0] || "/");
+  const i = stack.map((e) => e.path).lastIndexOf(targetPath);
+  stack = i >= 0 ? stack.slice(0, i + 1) : [{ path: targetPath, href: target }];
+  internal = true;
+  void router
+    .navigate({ href: target, replace: true })
+    .catch(() => router.navigate({ to: fallback, replace: true }))
+    .finally(() => { internal = false; });
 }

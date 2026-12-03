@@ -77,9 +77,9 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
   // Escape, the in-page back arrow and Telegram's Back button all step back, or leave from the first step.
   // On the payment step the order already exists, so back is ignored (use the page's own buttons).
   const stepBack = useCallback(() => {
-    // The order already exists on the payment step: leaving goes to the orders list (it can be paid from there).
-    if (step === "payment") { void navigate({ to: "/orders", replace: true }); return; }
-    if (isFirstStep) leave();
+    // Payment step (the order already exists, it stays payable from Orders) and the first step both leave the checkout
+    // page, back to the page it was started from (product page / cart / studio).
+    if (step === "payment" || isFirstStep) leave();
     else goBack();
   }, [step, isFirstStep, leave, goBack]);
 
