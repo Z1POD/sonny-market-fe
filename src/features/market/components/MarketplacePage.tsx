@@ -314,7 +314,7 @@ export function MarketplacePage() {
                     ref={scrollerRef}
                     onScroll={onScrollerScroll}
                     data-no-swipe
-                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[11%] py-4 md:mx-0 md:px-[11%] md:py-6"
+                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden px-[11%] py-12 -my-6 md:mx-0 md:px-[11%] md:py-14"
                     style={{ touchAction: "pan-x pan-y" }}
                   >
                     {pool.map((p, i) => {
@@ -342,7 +342,7 @@ export function MarketplacePage() {
                             <img
                               src={p.mockup_url || p.thumbnail_url || ""}
                               alt={p.title}
-                              className="relative h-full w-full scale-[1.4] object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,0.16)]"
+                              className={`relative h-full w-full object-contain transition-transform duration-500 ease-[var(--ease-silk)] drop-shadow-[0_24px_28px_rgba(0,0,0,0.16)] ${on ? "scale-[1.4]" : "scale-100"}`}
                               draggable={false}
                               loading={i === 0 ? "eager" : "lazy"}
                             />
