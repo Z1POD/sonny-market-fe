@@ -122,13 +122,13 @@ export function CheckOut({ mockupUrls: mockupUrlsProp }: CheckOutProps) {
         }
         title={STEPS[currentStepIdx]?.label}
         right={
-          <Tip label={isFirstStep ? "Close" : "Go back"} side="bottom"><button
+          <button
             onClick={step === "payment" ? handleClose : stepBack}
             aria-label={isFirstStep ? "Close" : "Go back"}
             className="hidden h-11 w-11 place-items-center rounded-full bg-muted text-foreground transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 md:grid"
           >
             {isFirstStep || step === "payment" ? <X className="h-[18px] w-[18px]" strokeWidth={1.5} /> : <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={1.5} />}
-          </button></Tip>
+          </button>
         }
       />
 

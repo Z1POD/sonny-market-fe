@@ -18,7 +18,6 @@ export function LimitedBadge({ editionSize, className }: Props) {
   return (
     <Tip label={text}>
     <span
-      title={text}
       aria-label={text}
       role="img"
       className={cn(

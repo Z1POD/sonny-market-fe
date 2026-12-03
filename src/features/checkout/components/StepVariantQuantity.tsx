@@ -1,7 +1,6 @@
 // src/features/checkout/components/StepVariantQuantity.tsx
 
 import { ColorDot } from "@/shared/components/ColorDot";
-import { Tip } from "@/components/ui/tip";
 import { InkCta } from "@/shared/components/InkCta";
 import { useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -183,24 +182,24 @@ export function StepVariantQuantity({ variants, onContinue }: Props) {
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <Tip label="Decrease quantity"><button
+                        <button
                           aria-label="Decrease quantity"
                           onClick={() => setVariantQuantity(item.variantId, item.quantity - 1)}
                           className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-foreground transition-all duration-300 ease-[var(--ease-silk)] hover:bg-muted/70 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30"
                         >
                           <Minus className="h-4 w-4" strokeWidth={1.5} />
-                        </button></Tip>
+                        </button>
                         <span className="min-w-[1.5rem] text-center text-sm font-medium tabular-nums">
                           {item.quantity}
                         </span>
-                        <Tip label="Increase quantity"><button
+                        <button
                           aria-label="Increase quantity"
                           onClick={() => setVariantQuantity(item.variantId, item.quantity + 1)}
                           disabled={item.quantity >= variant.stockQuantity}
                           className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-foreground transition-all duration-300 ease-[var(--ease-silk)] hover:bg-muted/70 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 disabled:opacity-30"
                         >
                           <Plus className="h-4 w-4" strokeWidth={1.5} />
-                        </button></Tip>
+                        </button>
                       </div>
                     </motion.div>
                   );

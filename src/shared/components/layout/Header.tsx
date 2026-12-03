@@ -14,7 +14,6 @@ import { useAuthStore } from "@/features/auth/store";
 import { useCart } from "@/features/market/store";
 import { useSearchSheet } from "@/features/market/searchStore";
 import { UserMenu } from "./UserMenu";
-import { Tip } from "@/components/ui/tip";
 import { useHeroTone } from "@/features/market/lib/ambient";
 
 /** iPhone-style list icon: two rounded bars, the top one longer. */
@@ -61,16 +60,16 @@ export function Header() {
       <header className="pointer-events-none absolute inset-x-0 top-[var(--tg-safe-area-top,0px)] z-50 md:top-0">
         <div className="relative mx-auto flex h-[4.5rem] w-full max-w-[1200px] items-center justify-between px-5 md:h-24 md:px-10">
           <div className="pointer-events-auto flex items-center gap-2">
-            <Tip label="Account" side="bottom">
+            
               <UserMenu anchor="header" className={round}>
                 <ListIcon className="h-[22px] w-[22px]" />
               </UserMenu>
-            </Tip>
-            <Tip label="Search" side="bottom">
+            
+            
               <button aria-label="Search" onClick={() => openSearch(true)} className={round}>
                 <Search className="h-[18px] w-[18px]" strokeWidth={1.5} />
               </button>
-            </Tip>
+            
           </div>
           <Link
             to="/marketplace"
@@ -83,12 +82,12 @@ export function Header() {
             <Link to="/orders" className={`hidden h-11 items-center rounded-full ${wash} px-5 text-sm ${fg} backdrop-blur-xl md:inline-flex`}>
               Orders
             </Link>
-            <Tip label="Bag" side="bottom">
+            
               <button aria-label="Open cart" onClick={openCart} className={round}>
                 <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
                 {cartBadge}
               </button>
-            </Tip>
+            
           </div>
         </div>
       </header>

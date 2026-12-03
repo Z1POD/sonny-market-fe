@@ -7,6 +7,7 @@ import { ArrowUpRight, Loader2, Palette, Plus, Star } from "lucide-react";
 import { appToast as toast } from "@/lib/toaster";
 import { haptics } from "@/shared/lib/haptics";
 import { useCart } from "../store";
+import { shortSize } from "../lib/size";
 import { useBlankOptions } from "@/shared/lib/blank-options";
 import { LimitedBadge } from "./LimitedBadge";
 import { productQuery } from "../queries";
@@ -55,7 +56,7 @@ function BlankAttributes({ product }: { product: ProductListItem }) {
           {colors.length > 5 && <span className="ml-0.5 text-[10px] font-medium">+{colors.length - 5}</span>}
         </div>
       )}
-      {sizes.length > 0 && <p className="truncate">{sizes.join(" · ")}</p>}
+      {sizes.length > 0 && <p className="truncate">{[...new Set(sizes.map(shortSize))].join(" · ")}</p>}
     </div>
   );
 }
@@ -136,13 +137,18 @@ export function ProductCard({ product, size = "default", page }: Props) {
   if (product.kind === "blank") {
     return (
       <div className="group flex flex-col">
-        <Link to="/studio" search={{ blank: product.slug }} className={tile} style={tileStyle} aria-label={`Customize ${product.title}`}>
-          <div className={imgWrap}>{photo}</div>
-          <Tip label="Customize in studio" className="absolute bottom-3 right-3">
+        <Link to="/studio" search={{ blank: product.slug }} className={`${tile} bg-muted`} aria-label={`Customize ${product.title}`}>
+          {/* Blank photos are opaque (own studio background) — fill the tile edge to edge instead of floating on a tint. */}
+          {image ? (
+            <img src={image} alt={product.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.04]" />
+          ) : (
+            <div className={imgWrap}>{photo}</div>
+          )}
+          <span className="absolute bottom-3 right-3">
             <span className="grid h-11 w-11 place-items-center rounded-full bg-foreground text-background transition-all duration-300 ease-[var(--ease-silk)] group-active:scale-95" aria-hidden>
               <Palette className="h-[18px] w-[18px]" strokeWidth={1.5} />
             </span>
-          </Tip>
+          </span>
         </Link>
         <div className="mt-3 flex min-w-0 flex-col gap-2 px-1">
           <div className="min-w-0">
@@ -193,7 +199,7 @@ export function ProductCard({ product, size = "default", page }: Props) {
             </Tip>
           )}
         </div>
-        <Tip label="Add to bag" className="absolute bottom-3 right-3">
+        <span className="absolute bottom-3 right-3">
         <button
           type="button"
           onClick={quickAdd}
@@ -203,7 +209,7 @@ export function ProductCard({ product, size = "default", page }: Props) {
         >
           {adding ? <Loader2 className="h-[18px] w-[18px] animate-spin" strokeWidth={1.5} /> : <Plus className="h-[18px] w-[18px]" strokeWidth={1.5} />}
         </button>
-        </Tip>
+        </span>
       </div>
       <div className="mt-3 min-w-0 px-1">
         <h3 className="truncate text-sm font-medium tracking-tight">{product.title}</h3>

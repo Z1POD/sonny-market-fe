@@ -301,10 +301,10 @@ export function ProfilePage() {
                   )}
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  <Tip label="Edit address"><button aria-label="Edit address" className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted" onClick={() => openForm(a)}>
+                  <button aria-label="Edit address" className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted" onClick={() => openForm(a)}>
                     <Pencil className="h-3.5 w-3.5" />
-                  </button></Tip>
-                  <Tip label="Delete address"><button
+                  </button>
+                  <button
                     aria-label="Delete address"
                     className="grid h-8 w-8 place-items-center rounded-full text-destructive hover:bg-destructive/10"
                     disabled={removeAddress.isPending}
@@ -313,7 +313,7 @@ export function ProfilePage() {
                     }}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button></Tip>
+                  </button>
                 </div>
               </li>
             ))}

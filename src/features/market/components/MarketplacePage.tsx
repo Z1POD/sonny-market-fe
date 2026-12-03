@@ -22,6 +22,7 @@ import { LimitedBadge } from "./LimitedBadge";
 import { SearchSuggestions } from "./SearchSuggestions";
 import { ProductCard } from "./ProductCard";
 import { getStockBadge } from "../stock";
+import { shortSize } from "../lib/size";
 import { ambientOf, stageBackground, onColor, setHeroTone } from "../lib/ambient";
 import type { ProductListItem, ProductListParams } from "../types";
 
@@ -199,15 +200,14 @@ export function MarketplacePage() {
               {selectedBlank && (
                 <div className="min-w-0">
                   <div
-                    className="relative overflow-hidden rounded-[28px] p-4"
-                    style={{ background: stageBackground(ambientOf(selectedBlank)) }}
+                    className="relative overflow-hidden rounded-[28px] bg-muted"
                   >
-                    <div key={selectedBlank.id} className="animate-silk-rise relative mx-auto aspect-[4/3] w-full max-w-[360px]">
-                      <div className="absolute inset-x-[20%] bottom-[4%] h-5 rounded-[50%] bg-foreground/20 blur-xl" aria-hidden />
+                    {/* Blank photos are opaque (own studio background): show them edge to edge, no tint/shadow. */}
+                    <div key={selectedBlank.id} className="animate-silk-rise relative aspect-[4/3] w-full">
                       <img
                         src={selectedBlank.mockup_url || selectedBlank.thumbnail_url}
                         alt={selectedBlank.title}
-                        className="relative h-full w-full object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.18)]"
+                        className="absolute inset-0 h-full w-full object-cover"
                         draggable={false}
                       />
                     </div>
@@ -221,7 +221,7 @@ export function MarketplacePage() {
                           <ColorDot key={c.name + c.hex} hex={c.hex} size={16} title={c.name} />
                         ))}
                         {selectedBlank.blank_sizes && selectedBlank.blank_sizes.length > 0 && (
-                          <span className="text-[11px] text-background/55">{selectedBlank.blank_sizes.join(" · ")}</span>
+                          <span className="text-[11px] text-background/55">{[...new Set(selectedBlank.blank_sizes.map(shortSize))].join(" · ")}</span>
                         )}
                       </div>
                     </div>
@@ -250,10 +250,9 @@ export function MarketplacePage() {
                               haptics.impactOccurred("light");
                               setSelectedBlankId(b.id);
                             }}
-                            className={`grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full p-1 transition-all duration-300 ease-[var(--ease-silk)] active:scale-95 ${on ? "ring-2 ring-primary" : "opacity-70"}`}
-                            style={{ background: stageBackground(ambientOf(b)) }}
+                            className={`grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-muted transition-all duration-300 ease-[var(--ease-silk)] active:scale-95 ${on ? "ring-2 ring-background" : "opacity-70"}`}
                           >
-                            <img src={b.thumbnail_url || b.mockup_url || ""} alt="" className="h-full w-full object-contain" draggable={false} />
+                            <img src={b.thumbnail_url || b.mockup_url || ""} alt="" className="h-full w-full object-cover" draggable={false} />
                           </button>
                         );
                       })}
@@ -294,7 +293,7 @@ export function MarketplacePage() {
     <div className="pb-10 md:pb-28">
       {/* STAGE: swipe carousel of featured pieces, header floats over it */}
       {!isFiltered && homepage && featured && (
-        <section className={`relative -mt-[var(--tg-safe-area-top,0px)] overflow-hidden md:mt-0 ${fg}`} style={stageBg} data-no-swipe>
+        <section className={`relative -mt-[var(--tg-safe-area-top,0px)] flex min-h-[100dvh] flex-col overflow-hidden md:mt-0 ${fg}`} style={stageBg} data-no-swipe>
           <AnimatePresence initial={false}>
             <motion.div
               key={stageAmbient ?? "neutral"}
@@ -307,7 +306,7 @@ export function MarketplacePage() {
               aria-hidden
             />
           </AnimatePresence>
-          <div className={`${gutter} relative z-10 pb-6 pt-[calc(var(--tg-safe-area-top,0px)+4.25rem)] md:pb-16 md:pt-28`}>
+          <div className={`${gutter} relative z-10 flex flex-1 flex-col justify-center pb-8 pt-[calc(var(--tg-safe-area-top,0px)+4.25rem)] md:pb-16 md:pt-28`}>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-center md:gap-14">
               <div className="relative select-none" data-no-swipe>
                 <div className="relative z-10">
@@ -366,7 +365,7 @@ export function MarketplacePage() {
                   </div>
                   {hasMultipleSlides && (
                     <>
-                      <Tip label="Previous piece" className="absolute left-0 top-1/2 hidden -translate-y-1/2 md:inline-flex">
+                      <span className="absolute left-0 top-1/2 hidden -translate-y-1/2 md:inline-flex">
                       <button
                         type="button"
                         aria-label="Previous piece"
@@ -376,8 +375,8 @@ export function MarketplacePage() {
                       >
                         <ChevronLeft className="h-5 w-5" strokeWidth={1.5} />
                       </button>
-                      </Tip>
-                      <Tip label="Next piece" className="absolute right-0 top-1/2 hidden -translate-y-1/2 md:inline-flex">
+                      </span>
+                      <span className="absolute right-0 top-1/2 hidden -translate-y-1/2 md:inline-flex">
                       <button
                         type="button"
                         aria-label="Next piece"
@@ -387,7 +386,7 @@ export function MarketplacePage() {
                       >
                         <ChevronRight className="h-5 w-5" strokeWidth={1.5} />
                       </button>
-                      </Tip>
+                      </span>
                     </>
                   )}
                 </div>
@@ -396,7 +395,7 @@ export function MarketplacePage() {
               <div key={featured.id} className="min-w-0 animate-silk-rise">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <h1 className="text-[28px] font-medium leading-tight tracking-tight md:text-4xl">{featured.title}</h1>
+                    <h1 className="text-2xl font-medium leading-tight tracking-tight">{featured.title}</h1>
                     <p className="mt-1.5 truncate text-sm font-normal opacity-70">
                       {featured.store.name}
                       {featured.rating > 0 && (
@@ -637,7 +636,7 @@ function FeaturedVariants({ product, wash }: { product: ProductListItem; wash: s
   const colors = (data?.colors ?? product.blank_colors?.map((c) => ({ id: c.name, name: c.name, hex: c.hex })) ?? []).filter((c) => !!c.hex);
   const sizeSet: string[] = [];
   for (const c of data?.colors ?? []) for (const z of c.sizes) if (!sizeSet.includes(z.label)) sizeSet.push(z.label);
-  const sizes = sizeSet.length ? sizeSet : product.blank_sizes ?? [];
+  const sizes = [...new Set((sizeSet.length ? sizeSet : product.blank_sizes ?? []).map(shortSize))];
   // BACKEND ASSUMPTION: `like_count` on list rows (see BACKEND_NOTES).
   const likes = (product as ProductListItem & { like_count?: number }).like_count;
   const sold = data?.stats?.sold_quantity ?? product.sold_quantity;
@@ -737,3 +736,4 @@ function CategoryMarquee({
     </nav>
   );
 }
+

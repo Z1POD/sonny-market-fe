@@ -44,7 +44,7 @@ function Copyable({ value, name }: { value: string; name: string }) {
   return (
     <span className="flex items-center gap-1 font-mono">
       {value}
-      <Tip label={`Copy ${name}`}>
+      
       <button
         type="button"
         aria-label={`Copy ${name}`}
@@ -53,7 +53,7 @@ function Copyable({ value, name }: { value: string; name: string }) {
       >
         <Copy className="h-3.5 w-3.5" />
       </button>
-      </Tip>
+      
     </span>
   );
 }
@@ -239,9 +239,9 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                     )}
                     <span className="min-w-0 flex-1 truncate text-[13px] font-medium leading-tight">{m.name}</span>
                     {(methodsQ.data?.length ?? 0) > 1 && (
-                      <Tip label="Pick a different payment method"><button type="button" onClick={() => { setMethodId(""); setFailure(null); }} className="shrink-0 rounded-full px-2.5 py-1 min-h-9 text-xs font-medium text-foreground hover:bg-background">
+                      <button type="button" onClick={() => { setMethodId(""); setFailure(null); }} className="shrink-0 rounded-full px-2.5 py-1 min-h-9 text-xs font-medium text-foreground hover:bg-background">
                         Change
-                      </button></Tip>
+                      </button>
                     )}
                   </div>
                 ) : (
@@ -343,9 +343,9 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                 <div className="flex items-center gap-3 rounded-2xl bg-muted/50 p-2">
                   <img src={preview} alt="Receipt preview" className="h-14 w-14 rounded-lg object-cover" />
                   <span className="min-w-0 flex-1 truncate text-xs">{file?.name}</span>
-                  <Tip label="Remove screenshot"><button type="button" aria-label="Remove screenshot" onClick={() => { setFile(null); setPreview(null); }} className="grid h-8 w-8 place-items-center rounded-full hover:bg-background">
+                  <button type="button" aria-label="Remove screenshot" onClick={() => { setFile(null); setPreview(null); }} className="grid h-8 w-8 place-items-center rounded-full hover:bg-background">
                     <X className="h-4 w-4" />
-                  </button></Tip>
+                  </button>
                 </div>
               ) : (
                 <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-sm font-normal text-muted-foreground hover:bg-muted/40">

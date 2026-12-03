@@ -156,13 +156,13 @@ export function OrderDetailSheet({
               <p className="mt-1 text-base font-medium tracking-tight tabular">{order?.order_number ?? "—"}</p>
             </div>
 
-            <Tip label="Close"><button
+            <button
               onClick={onClose}
               aria-label="Close"
               className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-all duration-300 ease-[var(--ease-silk)] hover:bg-muted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30"
             >
               <X strokeWidth={1.5} className="h-5 w-5" />
-            </button></Tip>
+            </button>
           </div>
 
           {/* Scrollable body */}

@@ -297,6 +297,8 @@ function ProductDetailContent({
 
   const sizeLabel = sizes.find((z) => z.id === sizeId)?.label;
   const priceText = formatPrice(total, product.pricing.currency);
+  // Drop ".00" in the button so 4+ digit prices always fit on ONE line.
+  const ctaPrice = priceText.replace(/\.00(?!\d)/, "");
   const ctaLabel =
     soldOutAll || (variant && !variant.available) ? (
       "Out of stock"
@@ -308,23 +310,23 @@ function ProductDetailContent({
       </>
     ) : (
       <>
-        Add to bag <span className="opacity-50">·</span> <span className="tabular">{priceText}</span>
+        Add to bag <span className="opacity-50">·</span> <span className="tabular">{ctaPrice}</span>
       </>
     );
-  const ctaClass = `flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
+  const ctaClass = `flex h-14 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[15px] font-semibold transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 ${
     !canBuy ? "cursor-not-allowed bg-muted text-muted-foreground" : isAdded ? "bg-emerald/15 text-emerald" : "bg-foreground text-background"
   }`;
   const stepBtn = "grid h-11 w-11 place-items-center rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 active:scale-[0.96] disabled:opacity-30";
   const purchaseBar = (
-    <div className="flex items-center gap-3">
-      <div className="flex shrink-0 items-center gap-1">
-        <Tip label="Decrease quantity"><button type="button" aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} className={`${stepBtn} text-foreground`}>
+    <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center">
+        <button type="button" aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} className={`${stepBtn} text-foreground`}>
           <Minus className="h-[18px] w-[18px]" strokeWidth={1.5} />
-        </button></Tip>
-        <span className="w-6 text-center text-base font-medium tabular" aria-live="polite">{qty}</span>
-        <Tip label="Increase quantity"><button type="button" aria-label="Increase quantity" disabled={!canBuy || qty >= maxQty} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} className={`${stepBtn} bg-foreground text-background`}>
+        </button>
+        <span className="w-5 text-center text-base font-medium tabular" aria-live="polite">{qty}</span>
+        <button type="button" aria-label="Increase quantity" disabled={!canBuy || qty >= maxQty} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} className={`${stepBtn} bg-foreground text-background`}>
           <Plus className="h-[18px] w-[18px]" strokeWidth={1.5} />
-        </button></Tip>
+        </button>
       </div>
       <button
         onClick={onAdd}
@@ -410,20 +412,21 @@ function ProductDetailContent({
 
             {/* floating round controls */}
             <div className={`absolute left-4 z-20 flex items-center gap-2 ${safeTop}`}>
-              <Tip label="Back" side="bottom"><button type="button" aria-label="Back" onClick={onBack} className={floatBtn}>
+              <button type="button" aria-label="Back" onClick={onBack} className={floatBtn}>
                 <ChevronLeft className="h-5 w-5" strokeWidth={1.5} />
-              </button></Tip>
+              </button>
               {product.is_limited_edition && <LimitedBadge editionSize={product.edition_size} className="h-9 min-w-9 px-3 text-xs" />}
             </div>
             <div className={`absolute right-4 z-20 flex items-start gap-2 ${safeTop}`}>
-              <Tip label="Share this piece" side="bottom"><button type="button" aria-label="Share" onClick={onShare} className={floatBtn}>
+              <button type="button" aria-label="Share" onClick={onShare} className={floatBtn}>
                 <Share2 className="h-[18px] w-[18px]" strokeWidth={1.5} />
-              </button></Tip>
-              {canPersonalize && <PersonalizeMenu onPersonalize={onCustomize} btnClass={floatBtn} />}
-              <Tip label="Open bag" side="bottom"><button type="button" aria-label={`Bag, ${cartCount} items`} onClick={openCart} className={`${floatBtn} relative`}>
+              </button>
+                            <button type="button" aria-label={`Bag, ${cartCount} items`} onClick={openCart} className={`${floatBtn} relative`}>
                 <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
-                {cartCount > 0 && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-gold" />}
-              </button></Tip>
+                {cartCount > 0 && (
+                  <span className="tabular absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{cartCount > 99 ? "99+" : cartCount}</span>
+                )}
+              </button>
             </div>
 
             {(soldOutAll || lowStock != null) && (
@@ -447,7 +450,7 @@ function ProductDetailContent({
             )}
 
             {has3D && (
-              <Tip label={is3D ? "Back to photos" : "Spin the product in 3D"} className="absolute bottom-12 right-4 lg:bottom-5">
+              <span className="absolute bottom-12 right-4 lg:bottom-5">
               <button
                 onClick={() => {
                   haptics.impactOccurred("light");
@@ -466,7 +469,7 @@ function ProductDetailContent({
                   </>
                 )}
               </button>
-              </Tip>
+              </span>
             )}
 
             {!is3D && gallery.length > 1 && (
@@ -584,6 +587,20 @@ function ProductDetailContent({
             </section>
           )}
 
+          {canPersonalize && (
+            <button
+              type="button"
+              onClick={() => { haptics.impactOccurred("light"); onCustomize(); }}
+              className="flex h-12 w-full items-center justify-between gap-3 rounded-full bg-muted px-5 text-left text-sm font-medium transition-all duration-300 ease-[var(--ease-silk)] hover:bg-surface-elevated active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <Palette className="h-[18px] w-[18px] shrink-0" strokeWidth={1.5} />
+                <span className="truncate">Customize this design</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 opacity-60" strokeWidth={1.5} />
+            </button>
+          )}
+
           {rings.length > 0 && (
             <section className="grid grid-cols-3 gap-2" aria-label="Key facts">
               {rings.map((r) => (
@@ -609,7 +626,7 @@ function ProductDetailContent({
       {product.related_products.length > 0 && (
         <section className="mx-auto max-w-[1200px] px-5 pb-12 pt-16 lg:px-10">
           <div className="mb-6 flex items-end justify-between">
-            <h2 className="silk-display text-[32px] leading-none tracking-tight">You might also like</h2>
+            <h2 className="text-xl font-medium tracking-tight">You might also like</h2>
             <button
               onClick={() => navigate({ to: "/marketplace", hash: "shop-all" })}
               className="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm text-muted-foreground bg-muted transition-all duration-300 ease-[var(--ease-silk)] hover:text-foreground active:scale-[0.98]"
@@ -669,62 +686,5 @@ function ProductDetailsTable({ product }: { product: ProductDetail }) {
       </details>
       <div className="border-t border-border" />
     </section>
-  );
-}
-
-/**
- * Secondary action, kept out of the main decision path: the page's one primary action is "Add to bag".
- * A "⋯" button on the image opens a one-item menu for buyers who want to make the design their own.
- */
-function PersonalizeMenu({ onPersonalize, btnClass }: { onPersonalize: () => void; btnClass: string }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent) { if (e.key === "Escape") setOpen(false); return; }
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
-
-  return (
-    <div ref={ref} className="relative">
-      <Tip label="More options" side="bottom"><button
-        type="button"
-        aria-label="More options"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => { haptics.impactOccurred("light"); setOpen((v) => !v); }}
-        className={btnClass}
-      >
-        <MoreHorizontal className="h-5 w-5" strokeWidth={1.5} />
-      </button></Tip>
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-12 w-60 overflow-hidden rounded-3xl bg-card p-1.5 silk-card"
-        >
-          <button
-            role="menuitem"
-            autoFocus
-            onClick={() => { setOpen(false); onPersonalize(); }}
-            className="flex w-full items-start gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-          >
-            <Palette className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" strokeWidth={1.5} />
-            <span>
-              <span className="block text-sm font-medium">Personalize this design</span>
-              <span className="block text-xs text-muted-foreground">Add your own artwork in the 3D studio</span>
-            </span>
-          </button>
-        </div>
-      )}
-    </div>
   );
 }
