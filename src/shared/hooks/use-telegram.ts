@@ -2,11 +2,11 @@
 
 
 
-import { closeTopBackLayer, useHasBackLayer } from "@/shared/lib/back-stack";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { closeTopBackLayer, hasBackLayer, useHasBackLayer } from "@/shared/lib/back-stack";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { isPaymentBlocked } from "@/features/payment/blockStore";
-import { safeBack, trackNavigationTrail } from "@/shared/lib/navigation";
+import { previousPageHref, safeBack, trackNavigationTrail } from "@/shared/lib/navigation";
 
 // Types for Telegram WebApp
 
@@ -424,70 +424,106 @@ function backFallbackFor(path: string): string {
   return "/marketplace"; // store / product / orders / checkout / anything else
 }
 
+// ── Controller ────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Module-level (not tied to a React effect) so nothing in the React tree can leave the button unbound or out of sync:
+// ONE stable handler is (re)attached to Telegram's BackButton on every sync, and the visibility is re-asserted from the
+// live router + back-stack state on every route change, layer change, Telegram event and once per second.
+
+type BackBtn = NonNullable<TelegramWebApp["BackButton"]>;
+let backRouter: ReturnType<typeof useRouter> | null = null;
+let lastPressAt = 0;
+
+/** `?backdebug=1` (remembered for the session) prints what every Back press did, on screen. */
+function backDebug(msg: string) {
+  try {
+    if (new URLSearchParams(window.location.search).get("backdebug") === "1") sessionStorage.setItem("backdebug", "1");
+    if (sessionStorage.getItem("backdebug") !== "1") return;
+    let el = document.getElementById("back-debug");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "back-debug";
+      el.style.cssText =
+        "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;pointer-events:none;font:11px/1.4 monospace;color:#fff;background:rgba(0,0,0,.75);padding:6px 8px;border-radius:8px;white-space:pre-wrap";
+      document.body.appendChild(el);
+    }
+    el.textContent = (msg + "\n" + (el.textContent ?? "")).split("\n").slice(0, 4).join("\n");
+  } catch {
+    /* debug only */
+  }
+}
+
+function onBackPressed() {
+  const now = Date.now();
+  if (now - lastPressAt < 250) return; // the same press can arrive through two registrations
+  lastPressAt = now;
+  const r = backRouter;
+  if (!r) return;
+  const path = r.state.location.pathname.replace(/\/+$/, "") || "/";
+  try {
+    if (isPaymentBlocked()) return backDebug(`back @${path}: payment in flight, ignored`);
+    // 1. Topmost dismissible layer (sheet / drawer / modal / menu) closes first, without touching the route.
+    if (closeTopBackLayer()) return backDebug(`back @${path}: closed top layer`);
+    if (path.startsWith("/studio")) { window.dispatchEvent(new Event("studio:request-back")); return backDebug(`back @${path}: studio step`); }
+    if (path.startsWith("/checkout")) { window.dispatchEvent(new Event("checkout:request-back")); return backDebug(`back @${path}: checkout step`); }
+    if (ROOT_PATHS.has(path)) return backDebug(`back @${path}: root, nothing to do`);
+    backDebug(`back @${path}: -> ${previousPageHref(r) ?? backFallbackFor(path)}`);
+    safeBack(r, backFallbackFor(path));
+  } catch (e) {
+    backDebug(`back @${path}: ERROR ${(e as Error).message}`);
+  }
+}
+
+/** Attach the handler (idempotent, never double-registered) and make the button's visibility match the app state. */
+function syncBackButton(force = false) {
+  const tg = getTelegramWebApp();
+  const bb: BackBtn | undefined = tg?.BackButton;
+  if (!tg || !bb || !backRouter) return;
+  bb.offClick(onBackPressed);
+  bb.onClick(onBackPressed);
+  const path = backRouter.state.location.pathname.replace(/\/+$/, "") || "/";
+  if (hasBackLayer() || !ROOT_PATHS.has(path)) {
+    // Telegram's script skips a show() it believes is a no-op; after a route change the client may have dropped its
+    // state, so hide→show in the same tick forces the visibility to be re-sent.
+    if (force) bb.hide();
+    bb.show();
+  } else bb.hide();
+}
+
 /**
- * Mount once (root route). One stable handler is registered with onClick and removed with offClick on cleanup;
- * it reads the live path from the router at tap time (ref-free of stale closures), so it is never re-registered
- * when the route changes - only the button's visibility follows the route.
+ * Mount once (root route). Keeps the native Back button attached and in sync; see the controller above. The tap itself
+ * is handled by onBackPressed (priority: payment lock → top layer → studio/checkout step → root → previous page).
  */
 export function useTelegramBackButton() {
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const routerRef = useRef(router);
-  routerRef.current = router;
+  const layerOpen = useHasBackLayer();
+  backRouter = router;
   trackNavigationTrail(router);
 
-  const handlerRef = useRef<() => void>(() => {});
-  handlerRef.current = () => {
-    if (isPaymentBlocked()) return; // a payment request is in flight
-    // 1. Topmost dismissible layer (sheet / drawer / modal / menu) closes first, without touching the route.
-    if (closeTopBackLayer()) return;
-    const r = routerRef.current;
-    const path = r.state.location.pathname.replace(/\/+$/, "") || "/";
-    if (path.startsWith("/studio")) { window.dispatchEvent(new Event("studio:request-back")); return; }
-    if (path.startsWith("/checkout")) { window.dispatchEvent(new Event("checkout:request-back")); return; }
-    if (ROOT_PATHS.has(path)) return;
-    safeBack(r, backFallbackFor(path));
-  };
-
-  // The click handler is bound to whatever BackButton object exists. Telegram's script can finish loading AFTER React
-  // mounts (the button then showed but never answered taps), so binding is idempotent, retried until the object exists,
-  // and re-checked every time visibility is synced.
-  const boundRef = useRef<{ onClick: (cb: () => void) => void; offClick: (cb: () => void) => void } | null>(null);
-  const stableRef = useRef<() => void>(() => handlerRef.current());
-  const bind = () => {
-    const bb = getTelegramWebApp()?.BackButton;
-    if (!bb) return null;
-    if (boundRef.current !== bb) {
-      boundRef.current?.offClick(stableRef.current);
-      bb.offClick(stableRef.current); // never double-register
-      bb.onClick(stableRef.current);
-      boundRef.current = bb;
-    }
-    return bb;
-  };
+  // Re-sync on every route / layer change.
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (bind()) window.clearInterval(timer);
-    }, 250);
-    bind();
-    const stable = stableRef.current;
-    return () => {
-      window.clearInterval(timer);
-      boundRef.current?.offClick(stable);
-      boundRef.current = null;
-      getTelegramWebApp()?.BackButton?.hide();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Visible whenever there is somewhere to go back to: an open layer OR a non-root route.
-  const layerOpen = useHasBackLayer();
-  useEffect(() => {
-    const bb = bind(); // (re)binds the click handler if it was missed, then syncs visibility
-    if (!bb) return;
-    const path = pathname.replace(/\/+$/, "") || "/";
-    if (layerOpen || !ROOT_PATHS.has(path)) bb.show();
-    else bb.hide();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    syncBackButton(true);
   }, [pathname, layerOpen]);
+
+  // Telegram's script can load after React mounts, and its state can be reset by the client: keep re-asserting.
+  useEffect(() => {
+    const events = ["viewportChanged", "safeAreaChanged", "contentSafeAreaChanged", "fullscreenChanged", "activated"];
+    const tg = getTelegramWebApp();
+    const onSync = () => syncBackButton();
+    events.forEach((e) => tg?.onEvent?.(e, onSync));
+    const timer = window.setInterval(onSync, 1000);
+    const onVisible = onSync;
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    syncBackButton();
+    return () => {
+      events.forEach((e) => tg?.offEvent?.(e, onSync));
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+      const bb = getTelegramWebApp()?.BackButton;
+      bb?.offClick(onBackPressed);
+      bb?.hide();
+    };
+  }, []);
 }

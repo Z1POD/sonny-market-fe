@@ -36,6 +36,11 @@ export function closeTopBackLayer(): boolean {
   return true;
 }
 
+/** Non-reactive: is any layer open right now? */
+export function hasBackLayer(): boolean {
+  return layers.length > 0;
+}
+
 function subscribe(cb: () => void) {
   subs.add(cb);
   return () => subs.delete(cb);

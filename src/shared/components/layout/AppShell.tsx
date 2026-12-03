@@ -66,8 +66,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         applySafeAreaTop && "pt-[var(--tg-safe-area-top)] md:pt-0"
       )}
     >
-      {/* Mobile: the global Header is only the marketplace home bar (inner pages draw a PageHeader). md+: full bar everywhere but the studio. */}
-      {!isStudio && <Header />}
+      {/* Mobile: the global Header is only the marketplace home bar (inner pages draw a PageHeader). md+: the same header everywhere but the studio and the product page (which has its own back/bag controls). */}
+      {!isStudio && !isProductDetail && <Header />}
 
       <main className="flex-1">{children}</main>
 
