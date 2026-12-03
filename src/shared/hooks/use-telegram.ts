@@ -432,24 +432,45 @@ export function useTelegramBackButton() {
     safeBack(r, backFallbackFor(path));
   };
 
-  useEffect(() => {
+  // The click handler is bound to whatever BackButton object exists. Telegram's script can finish loading AFTER React
+  // mounts (the button then showed but never answered taps), so binding is idempotent, retried until the object exists,
+  // and re-checked every time visibility is synced.
+  const boundRef = useRef<{ onClick: (cb: () => void) => void; offClick: (cb: () => void) => void } | null>(null);
+  const stableRef = useRef<() => void>(() => handlerRef.current());
+  const bind = () => {
     const bb = getTelegramWebApp()?.BackButton;
-    if (!bb) return;
-    const stable = () => handlerRef.current();
-    bb.onClick(stable);
+    if (!bb) return null;
+    if (boundRef.current !== bb) {
+      boundRef.current?.offClick(stableRef.current);
+      bb.offClick(stableRef.current); // never double-register
+      bb.onClick(stableRef.current);
+      boundRef.current = bb;
+    }
+    return bb;
+  };
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (bind()) window.clearInterval(timer);
+    }, 250);
+    bind();
+    const stable = stableRef.current;
     return () => {
-      bb.offClick(stable);
-      bb.hide();
+      window.clearInterval(timer);
+      boundRef.current?.offClick(stable);
+      boundRef.current = null;
+      getTelegramWebApp()?.BackButton?.hide();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Visible whenever there is somewhere to go back to: an open layer OR a non-root route.
   const layerOpen = useHasBackLayer();
   useEffect(() => {
-    const bb = getTelegramWebApp()?.BackButton;
+    const bb = bind(); // (re)binds the click handler if it was missed, then syncs visibility
     if (!bb) return;
     const path = pathname.replace(/\/+$/, "") || "/";
     if (layerOpen || !ROOT_PATHS.has(path)) bb.show();
     else bb.hide();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, layerOpen]);
 }
