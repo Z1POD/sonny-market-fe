@@ -6,7 +6,8 @@ import { UserAvatar } from "@/shared/components/UserAvatar";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bell, LogOut, Receipt, Store as StoreIcon, User as UserIcon } from "lucide-react";
+import { Bell, LogOut, Search, Receipt, Store as StoreIcon, User as UserIcon } from "lucide-react";
+import { useSearchSheet } from "@/features/market/searchStore";
 import { useAuthStore } from "@/features/auth/store";
 import { useTelegram } from "@/shared/hooks/use-telegram";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,7 @@ export function UserMenu({ anchor = "header", className, children }: UserMenuPro
 
   const { isTelegram } = useTelegram();
   const unread = useUnreadNotifications();
+  const openSearch = useSearchSheet((s) => s.setOpen);
   const [open, setOpen] = useState(false);
   useBackLayer(open, () => setOpen(false));
   const ref = useRef<HTMLDivElement>(null);
@@ -122,6 +124,15 @@ export function UserMenu({ anchor = "header", className, children }: UserMenuPro
           </div>
 
             <div className="border-b border-border p-1.5">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { setOpen(false); openSearch(true); }}
+                className="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-normal text-muted-foreground transition-colors duration-300 hover:bg-muted hover:text-foreground md:hidden"
+              >
+                <Search className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                Search
+              </button>
               {ACCOUNT_NAV.map(({ to, label, icon: Icon }) => (
                 <Link
                   key={to}

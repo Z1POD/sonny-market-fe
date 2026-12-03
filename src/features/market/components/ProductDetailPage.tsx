@@ -419,9 +419,6 @@ function ProductDetailContent({
               {product.is_limited_edition && <LimitedBadge editionSize={product.edition_size} className="h-9 min-w-9 px-3 text-xs" />}
             </div>
             <div className={`absolute right-4 z-20 flex items-start gap-2 ${safeTop}`}>
-              <button type="button" aria-label="Share" onClick={onShare} className={floatBtn}>
-                <Share2 className="h-[18px] w-[18px]" strokeWidth={1.5} />
-              </button>
                             <button type="button" aria-label={`Bag, ${cartCount} items`} onClick={openCart} className={`${floatBtn} relative`}>
                 <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
                 {cartCount > 0 && (
@@ -512,8 +509,8 @@ function ProductDetailContent({
           style={{ animationDelay: "60ms" }}
         >
           <div>
-            <div className="flex items-start justify-between gap-4">
-              <h1 className="text-[28px] font-medium leading-tight tracking-tight lg:text-[34px]">{product.title}</h1>
+            <div className="flex items-start gap-3">
+              <h1 className="min-w-0 flex-1 text-[28px] font-medium leading-tight tracking-tight lg:text-[34px]">{product.title}</h1>
               {rating != null && (
                 <Tip label={`Average rating ${rating.toFixed(1)} out of 5${product.review_count ? ` from ${product.review_count} reviews` : ""}`} className="mt-2 shrink-0">
                   <p className="inline-flex items-center gap-1 text-sm font-medium tabular">
@@ -523,6 +520,9 @@ function ProductDetailContent({
                   </p>
                 </Tip>
               )}
+              <button type="button" aria-label="Share" onClick={onShare} className="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-foreground transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20">
+                <Share2 className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              </button>
             </div>
             <Link
               to="/store/$storeId"

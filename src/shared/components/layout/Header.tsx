@@ -66,7 +66,7 @@ export function Header() {
               </UserMenu>
             
             
-              <button aria-label="Search" onClick={() => openSearch(true)} className={round}>
+              <button aria-label="Search" onClick={() => openSearch(true)} className={`${round} !hidden md:!grid`}>
                 <Search className="h-[18px] w-[18px]" strokeWidth={1.5} />
               </button>
             
