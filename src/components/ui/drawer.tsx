@@ -1,3 +1,4 @@
+import { BackLayer } from "@/shared/components/BackLayer";
 import * as React from "react";
 import { Drawer as DrawerPrimitive } from "vaul";
 
@@ -44,6 +45,7 @@ const DrawerContent = React.forwardRef<
       {...props}
     >
       <div className="mx-auto mt-3 h-1 w-10 rounded-full bg-border-strong" />
+      <BackLayer />
       {children}
     </DrawerPrimitive.Content>
   </DrawerPortal>

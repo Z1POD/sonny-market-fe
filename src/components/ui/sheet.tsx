@@ -1,5 +1,6 @@
 "use client";
 
+import { BackLayer } from "@/shared/components/BackLayer";
 import * as React from "react";
 import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -65,6 +66,7 @@ const SheetContent = React.forwardRef<
         <X className="h-4 w-4" />
         <span className="sr-only">Close</span>
       </SheetPrimitive.Close>
+      <BackLayer />
       {children}
     </SheetPrimitive.Content>
   </SheetPortal>

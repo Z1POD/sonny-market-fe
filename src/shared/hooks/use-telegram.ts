@@ -2,11 +2,10 @@
 
 
 
+import { closeTopBackLayer, useHasBackLayer } from "@/shared/lib/back-stack";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { isPaymentBlocked } from "@/features/payment/blockStore";
-import { useCart } from "@/features/market/store";
-import { useSearchSheet } from "@/features/market/searchStore";
 import { safeBack } from "@/shared/lib/navigation";
 
 // Types for Telegram WebApp
@@ -423,9 +422,8 @@ export function useTelegramBackButton() {
   const handlerRef = useRef<() => void>(() => {});
   handlerRef.current = () => {
     if (isPaymentBlocked()) return; // a payment request is in flight
-    // Back closes an open drawer / search sheet before it leaves the page.
-    if (useCart.getState().drawerOpen) { useCart.setState({ drawerOpen: false }); return; }
-    if (useSearchSheet.getState().open) { useSearchSheet.getState().setOpen(false); return; }
+    // 1. Topmost dismissible layer (sheet / drawer / modal / menu) closes first, without touching the route.
+    if (closeTopBackLayer()) return;
     const r = routerRef.current;
     const path = r.state.location.pathname.replace(/\/+$/, "") || "/";
     if (path.startsWith("/studio")) { window.dispatchEvent(new Event("studio:request-back")); return; }
@@ -445,11 +443,13 @@ export function useTelegramBackButton() {
     };
   }, []);
 
+  // Visible whenever there is somewhere to go back to: an open layer OR a non-root route.
+  const layerOpen = useHasBackLayer();
   useEffect(() => {
     const bb = getTelegramWebApp()?.BackButton;
     if (!bb) return;
     const path = pathname.replace(/\/+$/, "") || "/";
-    if (ROOT_PATHS.has(path)) bb.hide();
-    else bb.show();
-  }, [pathname]);
+    if (layerOpen || !ROOT_PATHS.has(path)) bb.show();
+    else bb.hide();
+  }, [pathname, layerOpen]);
 }

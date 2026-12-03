@@ -1,6 +1,7 @@
 // src/components/layout/UserMenu.tsx
 "use client";
 
+import { useBackLayer } from "@/shared/lib/back-stack";
 import { UserAvatar } from "@/shared/components/UserAvatar";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -35,6 +36,7 @@ export function UserMenu({ anchor = "header", className, children }: UserMenuPro
   const { isTelegram } = useTelegram();
   const unread = useUnreadNotifications();
   const [open, setOpen] = useState(false);
+  useBackLayer(open, () => setOpen(false));
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   // Edge-aware: open toward the side that has room, and never wider than the viewport.
