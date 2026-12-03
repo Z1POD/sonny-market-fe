@@ -314,7 +314,7 @@ export function MarketplacePage() {
                   <div
                     ref={scrollerRef}
                     onScroll={onScrollerScroll}
-                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden px-[11%] pb-34 pt-0 -mb-6 -mt-2 md:mx-0 md:px-[11%] md:pb-24 md:pt-8"
+                    className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden px-[11%] pb-24 pt-0 -mb-2 -mt-2 md:mx-0 md:px-[11%] md:pb-24 md:pt-8"
                     style={{ touchAction: "pan-x pan-y" }}
                   >
                     {pool.map((p, i) => {

@@ -52,9 +52,9 @@ export function Header() {
               </UserMenu>
             
             
-              <button aria-label="Search" onClick={() => openSearch(true)} className={`${round} !hidden md:!grid`}>
+              {/* <button aria-label="Search" onClick={() => openSearch(true)} className={`${round} !hidden md:!grid`}>
                 <Search className="h-[18px] w-[18px]" strokeWidth={1.5} />
-              </button>
+              </button> */}
             
           </div>
           <Link
@@ -65,9 +65,9 @@ export function Header() {
             M I M O
           </Link>
           <div className="pointer-events-auto flex items-center gap-2">
-            <Link to="/orders" className={`hidden h-11 items-center rounded-full ${wash} px-5 text-sm ${fg} backdrop-blur-xl md:inline-flex`}>
+            {/* <Link to="/orders" className={`hidden h-11 items-center rounded-full ${wash} px-5 text-sm ${fg} backdrop-blur-xl md:inline-flex`}>
               Orders
-            </Link>
+            </Link> */}
             
               <button aria-label="Open cart" onClick={openCart} className={round}>
                 <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
