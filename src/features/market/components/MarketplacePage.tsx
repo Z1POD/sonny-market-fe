@@ -420,22 +420,8 @@ export function MarketplacePage() {
                     navigate({ to: "/marketplace", search: { ...search, category: slug }, hash: "shop-all" });
                   }}
                 />
-
-                <Link
-                  to="/product/$slug"
-                  params={{ slug: featured.slug }}
-                  onClick={() => haptics.impactOccurred("light")}
-                  className={`mt-8 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`}
-                >
-                  Shop this piece
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-current/15">
-                    <ArrowRight className="h-[18px] w-[18px]" strokeWidth={1.5} />
-                  </span>
-                </Link>
-
-                <div className="mt-4 flex items-center justify-between gap-3">
-                  {hasMultipleSlides ? (
-                    <div className="flex gap-1.5">
+                {hasMultipleSlides ? (
+                    <div className="flex gap-1.5 mt-8 justify-center">
                       {pool.map((p, i) => (
                         <button
                           key={p.id}
@@ -449,6 +435,19 @@ export function MarketplacePage() {
                       ))}
                     </div>
                   ) : <span />}
+                <Link
+                  to="/product/$slug"
+                  params={{ slug: featured.slug }}
+                  onClick={() => haptics.impactOccurred("light")}
+                  className={`mt-4 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`}
+                >
+                  Shop this piece
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-current/15">
+                    <ArrowRight className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                  </span>
+                </Link>
+
+                <div className="mt-4 flex items-center justify-between gap-3">
                   <div className="flex gap-1 text-sm">
                     <a href="#shop-all" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Shop all</a>
                     <a href="#make-your-own" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Make your own</a>
@@ -643,7 +642,7 @@ function FeaturedVariants({ product, wash }: { product: ProductListItem; wash: s
   if (!colors.length && !sizes.length && !likes && !sold) return null;
   const pill = `inline-flex h-9 items-center gap-2 rounded-full px-3 text-[12px] ${wash}`;
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Available options">
+    <div className="mt-8 flex flex-wrap items-center gap-2" aria-label="Available options">
       {colors.length > 0 && (
         <Tip label={`Available colours: ${colors.map((c) => c.name).join(", ")}`}>
           <span className={pill} aria-label={`${colors.length} colours`}>
