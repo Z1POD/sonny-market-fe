@@ -338,11 +338,11 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                   <div className="space-y-3 border-t border-border px-3 pb-3 pt-3">
                     {payTo.length > 0 || displayRows.length > 0 || m.instructions || amountLabel ? (
                       <div className="space-y-2.5">
-                        <p className="silk-eyebrow text-emerald">Transfer Exactly <b>{amountLabel}</b> to</p>
+                        <p className="silk-eyebrow !text-emerald">Transfer Exactly <b className="text-[12px]">{amountLabel}</b> to</p>
                         {payTo.length > 0 ? (
                           payTo.map((a, i) => (
                             <div key={i} className="space-y-1.5 text-sm">
-                              <div className="space-y-1.5 rounded-2xl bg-background/70 px-4 py-2.5">
+                              <div className="space-y-1.5 rounded-2xl bg-emerald/10 px-4 py-2.5">
                                 {a.accountName && (
                                   <p className="font-medium">
                                     {a.accountName}
