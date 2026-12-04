@@ -25,6 +25,11 @@ const ROUTE_PARAMS: Record<string, string> = {
   marketplace: "/marketplace",
 };
 
+/** start_param that opens a product ("p_<slug>"); null when the slug has characters Telegram does not allow. */
+export function productStartParam(slug: string): string | null {
+  return /^[A-Za-z0-9_-]+$/.test(slug) ? PRODUCT_PREFIX + slug : null;
+}
+
 export function parseStartParam(raw: string | null | undefined): StartParamTarget | null {
   if (!raw) return null;
   const value = raw.trim();

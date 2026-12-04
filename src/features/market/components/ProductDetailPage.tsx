@@ -3,7 +3,9 @@
 "use client";
 
 import { safeBack } from "@/shared/lib/navigation";
-import { useShowWebBack } from "@/shared/hooks/use-telegram";
+import { useShowWebBack, useTelegram } from "@/shared/hooks/use-telegram";
+import { getMiniAppDeepLink } from "@/features/auth/lib/miniapp";
+import { productStartParam } from "@/lib/telegram-start-param";
 import { useMemo, useState, useEffect } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -235,6 +237,7 @@ function ProductDetailContent({
   const router = useRouter();
 
   const showWebBack = useShowWebBack();
+  const { tg, isTelegram } = useTelegram();
   const onBack = () => {
     haptics.impactOccurred("light");
     safeBack(router, "/marketplace");
@@ -259,10 +262,17 @@ function ProductDetailContent({
     navigate({ to: "/studio", search });
   };
 
+  // Always shares the Mini App deep link (t.me/<bot>?startapp=p_<slug>), never the web URL. Inside Telegram it opens
+  // Telegram's own share sheet; in a browser it uses the system share sheet, or copies the link.
   const onShare = async () => {
     haptics.impactOccurred("light");
-    const url = typeof window !== "undefined" ? window.location.href : "";
+    const param = productStartParam(product.slug);
+    const url = (param && getMiniAppDeepLink(param)) || (typeof window !== "undefined" ? window.location.href : "");
     try {
+      if (isTelegram && tg?.openTelegramLink) {
+        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(product.title)}`);
+        return;
+      }
       if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
         await navigator.share({ title: product.title, url });
         return;

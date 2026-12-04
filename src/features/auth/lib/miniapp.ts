@@ -15,3 +15,12 @@ export function getMiniAppUrl(): string | null {
     : `https://t.me/${MINIAPP_HANDLE.replace(/^@/, "")}`;
 }
 
+/**
+ * Deep link that opens the Mini App straight on something: `https://t.me/<handle>?startapp=<start_param>`
+ * (Telegram hands the value back as `initDataUnsafe.start_param`, parsed by lib/telegram-start-param.ts).
+ * Null when VITE_MINIAPP_HANDLE is not configured.
+ */
+export function getMiniAppDeepLink(startParam: string): string | null {
+  const base = getMiniAppUrl();
+  return base ? `${base}?startapp=${encodeURIComponent(startParam)}` : null;
+}
