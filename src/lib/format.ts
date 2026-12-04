@@ -24,8 +24,10 @@ export const formatPrice = (
   if (n == null || Number.isNaN(n)) return "—";
   const sym = currency?.symbol ?? currency?.code ?? "";
   const d = currency?.decimal_places ?? 0;
+  // const d = 0;
   const formatted = n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
   return sym === "$" ? `${sym}${formatted}` : `${sym} ${formatted}`.trim();
+  // return sym === "$" ? `${sym}${formatted}` : `${formatted} ${sym}`.trim();
 };
 
 export const formatDate = (iso: string) =>

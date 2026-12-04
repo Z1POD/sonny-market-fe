@@ -20,6 +20,7 @@ import { uploadAsset } from "@/shared/api/assets";
 import { cn } from "@/lib/utils";
 import { needsNewAttempt, needsVerify, openAttemptOf, paymentApi, type PaymentAttempt, type PaymentMethod } from "../api";
 import { PaymentVerifyingOverlay, type OverlayAction, type OverlayResult, type VerifyStep } from "./PaymentVerifyingOverlay";
+import { formatPrice } from "@/lib/format";
 
 const label = (k: string) => k.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
@@ -51,13 +52,13 @@ function Copyable({
   name: string;
 }) {
   return (
-    <span className="flex items-center gap-1 font-mono">
+    <span className="flex items-center gap-1 font-mono font-bold text-lg">
       {value}
       <button
         type="button"
         aria-label={`Copy ${name}`}
-        onClick={() => navigator.clipboard?.writeText(copyValue).then(() => toast.success("Copied"))}
-        className="grid h-8 w-8 place-items-center rounded-full hover:bg-background"
+        onClick={() => navigator.clipboard?.writeText(copyValue).then(() => toast.success(`${copyValue} Copied`))}
+        className="grid h-8 w-8 place-items-center rounded-full hover:bg-emerald/30"
       >
         <Copy className="h-3.5 w-3.5" />
       </button>
@@ -338,7 +339,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                   <div className="space-y-3 border-t border-border px-3 pb-3 pt-3">
                     {payTo.length > 0 || displayRows.length > 0 || m.instructions || amountLabel ? (
                       <div className="space-y-2.5">
-                        <p className="silk-eyebrow !text-emerald">Transfer Exactly <b className="text-[12px]">{amountLabel}</b> to</p>
+                        <p className="silk-eyebrow">Transfer Exactly <b className="text-[12px] text-emerald/90">{amountLabel}</b> to</p>
                         {payTo.length > 0 ? (
                           payTo.map((a, i) => (
                             <div key={i} className="space-y-1.5 text-sm">
@@ -363,7 +364,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                                   <div className="flex items-center justify-between">
                                     <span className="text-xs text-muted-foreground">Amount</span>
                                     <Copyable
-                                      value={amountLabel}
+                                      value={formatPrice(amountLabel, undefined, true)}
                                       name="amount"
                                     />
                                   </div>
@@ -385,35 +386,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                             </div>
                           )
                         )}
-                        {displayRows.length > 0 && (
-                          <div className="space-y-2 pt-0.5">
-                            <button
-                              type="button"
-                              aria-expanded={detailsOpen}
-                              onClick={() => setDetailsOpen((prev) => !prev)}
-                              className="flex w-full items-center justify-between rounded-xl px-1 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-                            >
-                              <span>Additional details ({displayRows.length})</span>
-                              <ChevronDown
-                                className={cn(
-                                  "h-4 w-4 transition-transform duration-200",
-                                  detailsOpen && "rotate-180",
-                                )}
-                              />
-                            </button>
-                            {detailsOpen && (
-                              <div className="space-y-1.5 rounded-2xl bg-background/50 px-3.5 py-2.5">
-                                {displayRows.map(([k, v]) => (
-                                  <div key={k} className="flex items-center justify-between gap-3 text-sm">
-                                    <span className="text-muted-foreground">{label(k)}</span>
-                                    <span className="text-right">{v}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                        {m.instructions && <p className="text-xs leading-relaxed text-emerald">{m.instructions}</p>}
+                        {m.instructions && <p className="text-xs text-muted-foreground leading-relaxed">{m.instructions}</p>}
                         {Number(m.feeAmount) > 0 && (
                           <p className="text-xs text-muted-foreground">Method fee: {m.feeIsPercentage ? `${m.feeAmount}%` : `${m.currencyCode} ${m.feeAmount}`}</p>
                         )}
@@ -492,7 +465,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                     onChange={(e) => {
                       const f = e.target.files?.[0];
                       if (!f) return;
-                      if (f.size > MAX_RECEIPT_BYTES) return void toast.error("Image must be under 10 MB");
+                      if (f.size > MAX_RECEIPT_BYTES) return void toast.error("Image must be under 5 MB");
                       setFile(f);
                       setPreview(URL.createObjectURL(f));
                     }}

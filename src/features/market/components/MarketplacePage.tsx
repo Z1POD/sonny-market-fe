@@ -283,7 +283,7 @@ export function MarketplacePage() {
         <div className={railScroll}>
           {items.slice(0, 10).map((p, i) => (
             <div key={p.id} className={`${railItem} animate-silk-rise`} style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}>
-              <ProductCard product={p} />
+              <ProductCard product={p} size="compact"/>
             </div>
           ))}
         </div>
@@ -486,21 +486,15 @@ export function MarketplacePage() {
       <div className={`space-y-14 md:space-y-20 ${isFiltered ? "pt-[calc(var(--tg-safe-area-top,0px)+5.25rem)] md:pt-28" : "pt-10 md:pt-16"}`}>
         {!isFiltered && makeYourOwn}
 
-        {!isFiltered && homepage && (
-          <AutoSlideProductRail
-            eyebrow={homepage.trending.title || "Trending"}
-            title="In rotation now"
-            items={homepage.trending.products}
-            direction="left"
-          />
+        {!isFiltered && homepage && productRail(
+            homepage.trending.title || "Trending",
+            "In rotation now",
+            homepage.trending.products
         )}
-        {!isFiltered && homepage && (
-          <AutoSlideProductRail
-            eyebrow={homepage.new_arrivals.title || "New arrivals"}
-            title="Fresh from the studio"
-            items={homepage.new_arrivals.products}
-            direction="right"
-          />
+        {!isFiltered && homepage && productRail(
+            homepage.new_arrivals.title || "New arrivals",
+            "Fresh from the studio",
+            homepage.new_arrivals.products
         )}
         
         {/* TOP CREATORS */}
@@ -735,10 +729,10 @@ function CategoryMarquee({
   const duration = Math.max(20, categories.length * 4);
   return (
     <nav aria-label="Browse categories" className="relative -mx-5 mt-3 overflow-hidden px-0 md:mx-0 motion-reduce:overflow-x-auto motion-reduce:no-scrollbar">
-      <style>{`@keyframes mimo-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}@media (prefers-reduced-motion:reduce){.mimo-marquee{animation:none!important}}`}</style>
+      <style>{`@keyframes m-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}@media (prefers-reduced-motion:reduce){.m-marquee{animation:none!important}}`}</style>
       <div
-        className="mimo-marquee flex w-max gap-2 ml-5 pr-2 md:ml-0"
-        style={{ animation: `mimo-marquee ${duration}s linear infinite`, animationPlayState: paused ? "paused" : "running" }}
+        className="m-marquee flex w-max gap-2 ml-5 pr-2 md:ml-0"
+        style={{ animation: `m-marquee ${duration}s linear infinite`, animationPlayState: paused ? "paused" : "running" }}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onTouchStart={() => {
@@ -755,108 +749,5 @@ function CategoryMarquee({
         {renderSet(true)}
       </div>
     </nav>
-  );
-}
-
-function AutoSlideProductRail({
-  eyebrow,
-  title,
-  items,
-  href = "#explor",
-  direction = "left",
-}: {
-  eyebrow: string;
-  title: string;
-  items: ProductListItem[];
-  href?: string;
-  direction?: "left" | "right";
-}) {
-  const sectionRef = useRef<HTMLElement>(null);
-  const [inView, setInView] = useState(false);
-  const [paused, setPaused] = useState(false);
-  const resume = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setInView(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => setInView(Boolean(entry?.isIntersecting)),
-      { threshold: 0.15 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(
-    () => () => {
-      if (resume.current) clearTimeout(resume.current);
-    },
-    [],
-  );
-
-  const slice = items.slice(0, 10);
-  if (slice.length === 0) return null;
-
-  const duration = Math.max(24, slice.length * 4);
-  const animName = direction === "right" ? "rail-marquee-right" : "rail-marquee-left";
-  const isRunning = inView && !paused;
-  const itemCls = "w-[72vw] min-w-[230px] max-w-[280px] shrink-0 md:w-[270px]";
-
-  const renderSet = (dup: boolean) =>
-    slice.map((p, i) => (
-      <div
-        key={(dup ? "d-" : "") + p.id}
-        aria-hidden={dup || undefined}
-        className={`${itemCls} ${dup ? "" : "animate-silk-rise"}`}
-        style={dup ? undefined : { animationDelay: `${Math.min(i, 5) * 60}ms` }}
-      >
-        <ProductCard product={p} size="compact" />
-      </div>
-    ));
-
-  return (
-    <section ref={sectionRef} className="mx-auto max-w-[1200px] px-5 md:px-10">
-      <style>{`@keyframes rail-marquee-left{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}@keyframes rail-marquee-right{from{transform:translate3d(-50%,0,0)}to{transform:translate3d(0,0,0)}}@media (prefers-reduced-motion:reduce){.rail-marquee{animation:none!important}}`}</style>
-      <div className="mb-6 flex items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="silk-eyebrow">{eyebrow}</p>
-          <h2 className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">{title}</h2>
-        </div>
-        {href && (
-          <a
-            href={href}
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            See all <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-          </a>
-        )}
-      </div>
-      <div className="relative -mx-5 overflow-hidden px-0 md:mx-0 motion-reduce:overflow-x-auto motion-reduce:no-scrollbar">
-        <div
-          className="rail-marquee ml-5 flex w-max gap-3 pr-3 will-change-transform md:ml-0 md:gap-4 md:pr-4"
-          style={{
-            animation: `${animName} ${duration}s linear infinite`,
-            animationPlayState: isRunning ? "running" : "paused",
-          }}
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-          onTouchStart={() => {
-            if (resume.current) clearTimeout(resume.current);
-            setPaused(true);
-          }}
-          onTouchEnd={() => {
-            resume.current = setTimeout(() => setPaused(false), 1800);
-          }}
-          onFocusCapture={() => setPaused(true)}
-          onBlurCapture={() => setPaused(false)}
-        >
-          {renderSet(false)}
-          {renderSet(true)}
-        </div>
-      </div>
-    </section>
   );
 }
