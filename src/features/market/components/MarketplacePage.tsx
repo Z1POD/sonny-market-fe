@@ -394,13 +394,17 @@ export function MarketplacePage() {
 
               <div key={featured.id} className="min-w-0 animate-silk-rise">
                 <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <h1 className="text-2xl font-medium leading-tight tracking-tight">{featured.title}</h1>
+                  <div className="min-w-0 flex-1">
+                    <h1 className="truncate text-2xl font-medium leading-tight tracking-tight">
+                      {featured.title}
+                    </h1>
                     <p className="mt-1.5 truncate text-sm font-normal opacity-70">
                       {featured.store.name}
                       {featured.rating > 0 && (
                         <Tip label={`Average rating ${featured.rating.toFixed(1)} out of 5`} className="ml-1">
-                          <span className="tabular">· <Heart className="inline h-3 w-3 fill-gold text-gold" strokeWidth={1.5} /> {featured.rating.toFixed(1)}</span>
+                          <span className="tabular">
+                            · <Heart className="inline h-3 w-3 fill-gold text-gold" strokeWidth={1.5} /> {featured.rating.toFixed(1)}
+                          </span>
                         </Tip>
                       )}
                     </p>
