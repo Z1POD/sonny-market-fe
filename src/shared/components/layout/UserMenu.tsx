@@ -81,7 +81,7 @@ export function UserMenu({ anchor = "header", className, children }: UserMenuPro
       >
         {children}
         {user && unread > 0 && (
-          <span title={`${unread} unread notifications`} aria-label={`${unread} unread notifications`} className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-gold ring-2 ring-background" />
+          <span title={`${unread} unread notifications`} aria-label={`${unread} unread notifications`} className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-background" />
         )}
       </button>
 
