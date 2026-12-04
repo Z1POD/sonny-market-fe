@@ -271,7 +271,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
       {/* Methods: a grid of cards; the chosen one grows to full width and carries its own details + action. */}
       <section>
         <h3 className="silk-eyebrow mb-3">{methodId ? "Paying with" : "Pay with"}</h3>
-        <div role="radiogroup" aria-label="Pay with" className="grid grid-cols-2 gap-2.5">
+        <div role="radiogroup" aria-label="Pay with" className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           {methodsQ.data.filter((m) => !methodId || m.id === methodId).map((m) => {
             const active = methodId === m.id;
             const payTo = m.merchantAccounts.filter((a) => a.accountNumber || a.accountName || a.shortCode);
@@ -288,9 +288,9 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                 {active ? (
                   <div className="flex items-center gap-2 p-3">
                     {m.logoUrl ? (
-                      <img src={m.logoUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg object-contain" loading="lazy" />
+                      <img src={m.logoUrl} alt="" className="h-24 w-24 shrink-0 rounded-lg object-contain" loading="lazy" />
                     ) : (
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Landmark className="h-4 w-4" /></span>
+                      <span className="grid h-24 w-24 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Landmark className="h-4 w-4" /></span>
                     )}
                     <span className="min-w-0 flex-1 truncate text-[13px] font-medium leading-tight">{m.name}</span>
                     {(methodsQ.data?.length ?? 0) > 1 && (
@@ -308,9 +308,9 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                     className="flex min-h-[84px] w-full flex-col items-center justify-between gap-2 p-3 text-left"
                   >
                     {m.logoUrl ? (
-                      <img src={m.logoUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg object-contain" loading="lazy" />
+                      <img src={m.logoUrl} alt="" className="h-24 w-24 shrink-0 rounded-lg object-contain" loading="lazy" />
                     ) : (
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Landmark className="h-4 w-4" /></span>
+                      <span className="grid h-24 w-24 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Landmark className="h-4 w-4" /></span>
                     )}
                     <Tip label={`Pay with ${m.name}`}><span className="line-clamp-2 text-[13px] font-medium leading-tight">{m.name}</span></Tip>
                   </button>
