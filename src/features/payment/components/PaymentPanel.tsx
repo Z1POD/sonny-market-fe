@@ -41,20 +41,26 @@ interface Props {
   failureActions?: OverlayAction[];
 }
 
-function Copyable({ value, name }: { value: string; name: string }) {
+function Copyable({
+  value,
+  copyValue = value,
+  name,
+}: {
+  value: string;
+  copyValue?: string;
+  name: string;
+}) {
   return (
     <span className="flex items-center gap-1 font-mono">
       {value}
-      
       <button
         type="button"
         aria-label={`Copy ${name}`}
-        onClick={() => navigator.clipboard?.writeText(value).then(() => toast.success("Copied"))}
+        onClick={() => navigator.clipboard?.writeText(copyValue).then(() => toast.success("Copied"))}
         className="grid h-8 w-8 place-items-center rounded-full hover:bg-background"
       >
         <Copy className="h-3.5 w-3.5" />
       </button>
-      
     </span>
   );
 }
@@ -84,8 +90,20 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
   const [failure, setFailure] = useState<string | null>(null);
   const [result, setResult] = useState<OverlayResult | null>(null);
   const [formOpen, setFormOpen] = useState(false); // the reference / receipt modal
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
+
+  
 
   const progress = useRef<{ sig: string; key: string; attempt: PaymentAttempt | null }>({ sig: "", key: "", attempt: null });
+
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  useEffect(() => {
+    if (!methodId && methodsQ.data?.length === 1) setMethodId(methodsQ.data[0]!.id);
+  }, [methodsQ.data, methodId]);
+  useEffect(() => {
+    setDetailsOpen(false);
+  }, [methodId]);
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   useEffect(() => {
@@ -318,22 +336,83 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
 
                 {active && (
                   <div className="space-y-3 border-t border-border px-3 pb-3 pt-3">
-                    {payTo.length > 0 || displayRows.length > 0 || m.instructions ? (
+                    {payTo.length > 0 || displayRows.length > 0 || m.instructions || amountLabel ? (
                       <div className="space-y-2.5">
                         <p className="silk-eyebrow text-emerald">Transfer Exactly <b>{amountLabel}</b> to</p>
-                        {payTo.map((a, i) => (
-                          <div key={i} className="space-y-1.5 text-sm">
-                            {a.accountName && <p className="font-medium">{a.accountName}{a.accountType ? <span className="ml-1.5 text-xs font-normal text-muted-foreground">{a.accountType}</span> : null}</p>}
-                            {a.accountNumber && <div className="flex items-center justify-between rounded-2xl bg-background/70 px-4 py-2"><span className="text-xs text-muted-foreground">Account</span><Copyable value={a.accountNumber} name="account number" /></div>}
-                            {a.shortCode && <div className="flex items-center justify-between rounded-2xl bg-background/70 px-4 py-2"><span className="text-xs text-muted-foreground">Code</span><Copyable value={a.shortCode} name="short code" /></div>}
+                        {payTo.length > 0 ? (
+                          payTo.map((a, i) => (
+                            <div key={i} className="space-y-1.5 text-sm">
+                              <div className="space-y-1.5 rounded-2xl bg-background/70 px-4 py-2.5">
+                                {a.accountName && (
+                                  <p className="font-medium">
+                                    {a.accountName}
+                                    {a.accountType ? (
+                                      <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                                        {a.accountType}
+                                      </span>
+                                    ) : null}
+                                  </p>
+                                )}
+                                {a.accountNumber && (
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-xs text-muted-foreground">Account</span>
+                                    <Copyable value={a.accountNumber} name="account number" />
+                                  </div>
+                                )}
+                                {amountLabel && (
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-xs text-muted-foreground">Amount</span>
+                                    <Copyable
+                                      value={amountLabel}
+                                      name="amount"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                              {a.shortCode && (
+                                <div className="flex items-center justify-between rounded-2xl bg-background/70 px-4 py-2">
+                                  <span className="text-xs text-muted-foreground">Code</span>
+                                  <Copyable value={a.shortCode} name="short code" />
+                                </div>
+                              )}
+                            </div>
+                          ))
+                        ) : (
+                          amountLabel && (
+                            <div className="flex items-center justify-between rounded-2xl bg-background/70 px-4 py-2 text-sm">
+                              <span className="text-xs text-muted-foreground">Amount</span>
+                              <Copyable value={amountLabel} name="amount" />
+                            </div>
+                          )
+                        )}
+                        {displayRows.length > 0 && (
+                          <div className="space-y-2 pt-0.5">
+                            <button
+                              type="button"
+                              aria-expanded={detailsOpen}
+                              onClick={() => setDetailsOpen((prev) => !prev)}
+                              className="flex w-full items-center justify-between rounded-xl px-1 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                            >
+                              <span>Additional details ({displayRows.length})</span>
+                              <ChevronDown
+                                className={cn(
+                                  "h-4 w-4 transition-transform duration-200",
+                                  detailsOpen && "rotate-180",
+                                )}
+                              />
+                            </button>
+                            {detailsOpen && (
+                              <div className="space-y-1.5 rounded-2xl bg-background/50 px-3.5 py-2.5">
+                                {displayRows.map(([k, v]) => (
+                                  <div key={k} className="flex items-center justify-between gap-3 text-sm">
+                                    <span className="text-muted-foreground">{label(k)}</span>
+                                    <span className="text-right">{v}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
-                        ))}
-                        {displayRows.map(([k, v]) => (
-                          <div key={k} className="flex items-center justify-between gap-3 text-sm">
-                            <span className="text-muted-foreground">{label(k)}</span>
-                            <span className="text-right">{v}</span>
-                          </div>
-                        ))}
+                        )}
                         {m.instructions && <p className="text-xs leading-relaxed text-emerald">{m.instructions}</p>}
                         {Number(m.feeAmount) > 0 && (
                           <p className="text-xs text-muted-foreground">Method fee: {m.feeIsPercentage ? `${m.feeAmount}%` : `${m.currencyCode} ${m.feeAmount}`}</p>

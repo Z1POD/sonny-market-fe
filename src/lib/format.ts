@@ -6,7 +6,20 @@ import type { Currency } from "@/shared/api/types";
  * Renders a server-provided amount with the server-provided symbol and decimal places.
  * Display only — money is never computed client-side.
  */
-export const formatPrice = (amount: number | string | null | undefined, currency?: Currency) => {
+export const formatPrice = (
+  amount: number | string | null | undefined,
+  currency?: Currency,
+  reverse = false,
+): string => {
+  if (reverse) {
+    if (amount == null) return "";
+    const cleaned = String(amount).replace(/[^\d.-]/g, "");
+    const n = parseFloat(cleaned);
+    if (Number.isNaN(n)) return "";
+    const d = currency?.decimal_places;
+    return typeof d === "number" ? n.toFixed(d) : String(n);
+  }
+
   const n = typeof amount === "string" ? parseFloat(amount) : amount;
   if (n == null || Number.isNaN(n)) return "—";
   const sym = currency?.symbol ?? currency?.code ?? "";
