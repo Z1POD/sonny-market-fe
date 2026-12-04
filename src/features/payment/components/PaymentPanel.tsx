@@ -13,7 +13,7 @@
 import { Tip } from "@/components/ui/tip";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, ImageUp, Landmark, Loader2, RotateCw, X } from "lucide-react";
+import { ChevronDown, Copy, ImageUp, Landmark, Loader2, RotateCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { appToast as toast } from "@/lib/toaster";
 import { uploadAsset } from "@/shared/api/assets";
@@ -271,7 +271,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
       {/* Methods: a grid of cards; the chosen one grows to full width and carries its own details + action. */}
       <section>
         <h3 className="silk-eyebrow mb-3">{methodId ? "Paying with" : "Pay with"}</h3>
-        <div role="radiogroup" aria-label="Pay with" className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <div role="radiogroup" aria-label="Pay with" className="grid grid-cols-3 gap-2.5 lg:grid-cols-6">
           {methodsQ.data.filter((m) => !methodId || m.id === methodId).map((m) => {
             const active = methodId === m.id;
             const payTo = m.merchantAccounts.filter((a) => a.accountNumber || a.accountName || a.shortCode);
@@ -282,20 +282,20 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                 key={m.id}
                 className={cn(
                   "relative overflow-hidden rounded-3xl border transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98]",
-                  active ? "col-span-2 border-transparent bg-muted" : "border-border bg-card hover:bg-muted/60",
+                  active ? "col-span-3 lg:col-span-6 border-transparent bg-muted" : "border-border bg-card hover:bg-muted/60",
                 )}
               >
                 {active ? (
                   <div className="flex items-center gap-2 p-3">
                     {m.logoUrl ? (
-                      <img src={m.logoUrl} alt="" className="h-24 w-24 shrink-0 rounded-lg object-contain" loading="lazy" />
+                      <img src={m.logoUrl} alt="" className="h-18 w-18 shrink-0 rounded-lg object-contain" loading="lazy" />
                     ) : (
-                      <span className="grid h-24 w-24 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Landmark className="h-4 w-4" /></span>
+                      <span className="grid h-18 w-18 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Landmark className="h-4 w-4" /></span>
                     )}
                     <span className="min-w-0 flex-1 truncate text-[13px] font-medium leading-tight">{m.name}</span>
-                    {(methodsQ.data?.length ?? 0) > 1 && (
-                      <button type="button" onClick={() => { setMethodId(""); setFailure(null); }} className="shrink-0 rounded-full px-2.5 py-1 min-h-9 text-xs font-medium text-gold hover:bg-background">
-                        Change
+                    {(methodsQ.data?.length ?? 0) > 1 && (                        
+                      <button type="button" onClick={() => { setMethodId(""); setFailure(null); }} className="flex justify-between shrink-0 rounded-full px-2.5 py-1 min-h-9 text-xs font-medium text-gold hover:bg-background">
+                        Change <ChevronDown className="h-4 w-4" /> 
                       </button>
                     )}
                   </div>
@@ -308,9 +308,9 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                     className="flex min-h-[84px] w-full flex-col items-center justify-between gap-2 p-3 text-left"
                   >
                     {m.logoUrl ? (
-                      <img src={m.logoUrl} alt="" className="h-24 w-24 shrink-0 rounded-lg object-contain" loading="lazy" />
+                      <img src={m.logoUrl} alt="" className="h-18 w-18 shrink-0 rounded-lg object-contain" loading="lazy" />
                     ) : (
-                      <span className="grid h-24 w-24 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Landmark className="h-4 w-4" /></span>
+                      <span className="grid h-18 w-18 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Landmark className="h-4 w-4" /></span>
                     )}
                     <Tip label={`Pay with ${m.name}`}><span className="line-clamp-2 text-[13px] font-medium leading-tight">{m.name}</span></Tip>
                   </button>
