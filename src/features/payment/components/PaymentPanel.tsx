@@ -271,7 +271,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
       {/* Methods: a grid of cards; the chosen one grows to full width and carries its own details + action. */}
       <section>
         <h3 className="silk-eyebrow mb-3">{methodId ? "Paying with" : "Pay with"}</h3>
-        <div role="radiogroup" aria-label="Pay with" className="grid grid-cols-3 gap-2.5 lg:grid-cols-6">
+        <div role="radiogroup" aria-label="Pay with" className="grid grid-cols-2 gap-2.5 lg:grid-cols-6">
           {methodsQ.data.filter((m) => !methodId || m.id === methodId).map((m) => {
             const active = methodId === m.id;
             const payTo = m.merchantAccounts.filter((a) => a.accountNumber || a.accountName || a.shortCode);
@@ -282,7 +282,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                 key={m.id}
                 className={cn(
                   "relative overflow-hidden rounded-3xl border transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98]",
-                  active ? "col-span-3 lg:col-span-6 border-transparent bg-muted" : "border-border bg-card hover:bg-muted/60",
+                  active ? "col-span-2 lg:col-span-6 border-transparent bg-muted" : "border-border bg-card hover:bg-muted/60",
                 )}
               >
                 {active ? (
