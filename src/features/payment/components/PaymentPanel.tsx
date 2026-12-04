@@ -243,7 +243,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
       {/* Amount */}
       <div className="animate-silk-rise py-2 text-center">
         <p className="silk-eyebrow">Amount due</p>
-        <p className="mt-2 text-4xl font-medium tracking-tight tabular">{amountLabel}</p>
+        <p className="mt-2 text-3xl font-medium tracking-tight tabular">{amountLabel}</p>
         <p className="mt-1.5 text-xs text-muted-foreground tabular">Order {orderNumber}</p>
       </div>
 
@@ -294,7 +294,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                     )}
                     <span className="min-w-0 flex-1 truncate text-[13px] font-medium leading-tight">{m.name}</span>
                     {(methodsQ.data?.length ?? 0) > 1 && (
-                      <button type="button" onClick={() => { setMethodId(""); setFailure(null); }} className="shrink-0 rounded-full px-2.5 py-1 min-h-9 text-xs font-medium text-foreground hover:bg-background">
+                      <button type="button" onClick={() => { setMethodId(""); setFailure(null); }} className="shrink-0 rounded-full px-2.5 py-1 min-h-9 text-xs font-medium text-gold hover:bg-background">
                         Change
                       </button>
                     )}

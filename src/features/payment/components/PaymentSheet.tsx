@@ -43,7 +43,7 @@ export function PaymentSheet({ open, onOpenChange, orderId, orderNumber, amountL
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <SheetHeader className="mb-6">
-          <SheetTitle className="silk-display text-[30px] font-normal leading-tight tracking-tight">Pay for order {orderNumber}</SheetTitle>
+          <SheetTitle className="silk-display text-[30px] font-normal leading-tight tracking-tight">Pay for order</SheetTitle>
           <SheetDescription className="text-sm font-normal text-muted-foreground">Choose how you'd like to pay and submit your proof of payment.</SheetDescription>
         </SheetHeader>
         <PaymentPanel
