@@ -229,7 +229,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
   const inputCls = "mt-1.5 h-12 w-full rounded-2xl border border-border bg-background px-4 text-sm font-normal outline-none transition-all duration-300 focus:border-primary/50 focus-visible:ring-4 focus-visible:ring-ring/30";
   const hoursOf = (m: PaymentMethod) =>
     m.estimatedProcessingHours != null && m.estimatedProcessingHours > 0
-      ? `Usually confirmed within ${m.estimatedProcessingHours} ${m.estimatedProcessingHours === 1 ? "hour" : "hours"}`
+      ? `Usually confirmed within ${m.estimatedProcessingHours} ${m.estimatedProcessingHours === 1 ? "minute" : "minutes"}`
       : null;
 
   const submit = () => { setFailure(null); setFormOpen(false); pay.mutate(undefined); };
