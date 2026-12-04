@@ -34,17 +34,44 @@ export function cleanBackground(v: unknown): string | null {
   if (!/^[a-z0-9#%.,()\s/+-]+$/i.test(s)) return null;
   return s;
 }
+const FALLBACK_AMBIENT_COLORS = [
+  "#0B3B2E", // Deep Emerald
+  "#5C1628", // Rich Maroon
+  "#163A5F", // Midnight Navy
+  "#4A2E1B", // Warm Espresso
+  "#0B3B2E", // Deep Emerald
+  "#5C1628", // Rich Maroon
+  "#163A5F", // Midnight Navy
+  "#2D3A2E", // Moss Slate
+  "#FFFFFF",     // Crisp White
+  "transparent", // Transparent
+] as const;
+
+function pickAmbientFallback(seed: unknown): string {
+  const key = String(seed ?? "");
+  if (!key) {
+    return FALLBACK_AMBIENT_COLORS[Math.floor(Math.random() * FALLBACK_AMBIENT_COLORS.length)]!;
+  }
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return FALLBACK_AMBIENT_COLORS[hash % FALLBACK_AMBIENT_COLORS.length]!;
+}
 
 export function ambientOf(p: unknown): string | null {
   const o = p as Record<string, any> | null | undefined; // eslint-disable-line @typescript-eslint/no-explicit-any
   if (!o) return null;
-  return (
+
+  const detected =
     cleanBackground(o.background_color) ??
     cleanBackground(o.scene?.background_color) ??
     cleanBackground(o.viewer3d?.background) ??
-    cleanBackground(o.mockups?.[0]?.background_color) ??
-    null
-  );
+    cleanBackground(o.mockups?.[0]?.background_color);
+
+  if (detected) return detected;
+
+  return cleanBackground(pickAmbientFallback(o.id ?? o.slug ?? o.title)) ?? null;
 }
 
 const NEUTRAL = "var(--color-muted)";

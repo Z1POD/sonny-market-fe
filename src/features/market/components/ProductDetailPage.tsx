@@ -649,9 +649,9 @@ function ProductDetailContent({
               See more <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {product.related_products.map((p) => (
-              <ProductCard key={p.id} product={p} />
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {product.related_products.slice(0, 4).map((p) => (
+              <ProductCard key={p.id} product={p} size="compact" />
             ))}
           </div>
         </section>
