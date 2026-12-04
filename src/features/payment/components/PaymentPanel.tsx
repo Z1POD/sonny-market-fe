@@ -320,7 +320,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                   <div className="space-y-3 border-t border-border px-3 pb-3 pt-3">
                     {payTo.length > 0 || displayRows.length > 0 || m.instructions ? (
                       <div className="space-y-2.5">
-                        <p className="silk-eyebrow">Send {amountLabel} to</p>
+                        <p className="silk-eyebrow text-emerald">Transfer Exactly <b>{amountLabel}</b> to</p>
                         {payTo.map((a, i) => (
                           <div key={i} className="space-y-1.5 text-sm">
                             {a.accountName && <p className="font-medium">{a.accountName}{a.accountType ? <span className="ml-1.5 text-xs font-normal text-muted-foreground">{a.accountType}</span> : null}</p>}
@@ -334,7 +334,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                             <span className="text-right">{v}</span>
                           </div>
                         ))}
-                        {m.instructions && <p className="text-xs leading-relaxed text-muted-foreground">{m.instructions}</p>}
+                        {m.instructions && <p className="text-xs leading-relaxed text-emerald">{m.instructions}</p>}
                         {Number(m.feeAmount) > 0 && (
                           <p className="text-xs text-muted-foreground">Method fee: {m.feeIsPercentage ? `${m.feeAmount}%` : `${m.currencyCode} ${m.feeAmount}`}</p>
                         )}
