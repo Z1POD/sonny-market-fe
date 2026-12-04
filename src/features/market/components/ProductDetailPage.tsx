@@ -644,7 +644,7 @@ function ProductDetailContent({
             <h2 className="text-xl font-medium tracking-tight">You might also like</h2>
             <button
               onClick={() => navigate({ to: "/marketplace", hash: "shop-all" })}
-              className="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm text-muted-foreground bg-muted transition-all duration-300 ease-[var(--ease-silk)] hover:text-foreground active:scale-[0.98]"
+              className="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm text-muted-foreground ransition-all duration-300 ease-[var(--ease-silk)] hover:text-foreground active:scale-[0.98]"
             >
               See more <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
             </button>

@@ -279,7 +279,7 @@ export function MarketplacePage() {
   const productRail = (eyebrow: string, title: string, items: ProductListItem[]) =>
     items.length > 0 ? (
       <section className={gutter}>
-        {sectionHead(eyebrow, title, "#shop-all")}
+        {sectionHead(eyebrow, title, "#explor")}
         <div className={railScroll}>
           {items.slice(0, 10).map((p, i) => (
             <div key={p.id} className={`${railItem} animate-silk-rise`} style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}>
@@ -421,7 +421,7 @@ export function MarketplacePage() {
                   wash={wash}
                   onPick={(slug) => {
                     haptics.impactOccurred("light");
-                    navigate({ to: "/marketplace", search: { ...search, category: slug }, hash: "shop-all" });
+                    navigate({ to: "/marketplace", search: { ...search, category: slug }, hash: "explor" });
                   }}
                 />
 
@@ -454,8 +454,8 @@ export function MarketplacePage() {
 
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <div className="flex gap-1 text-sm">
-                    <a href="#shop-all" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Shop all</a>
-                    <a href="#make-your-own" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Make your own</a>
+                    <a href="#explor" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Explor <ArrowRight className="h-3 w-3" /></a>
+                    <a href="#make-your-own" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Make your own <ArrowRight className="h-3 w-3" /></a>
                   </div>
                   <button type="button" aria-label="Search" onClick={() => openSearch(true)} className={`grid h-11 w-11 place-items-center rounded-full ${wash} backdrop-blur-md transition-all active:scale-95`}>
                     <Search className="h-[18px] w-[18px]" strokeWidth={1.5} />
@@ -486,9 +486,23 @@ export function MarketplacePage() {
       <div className={`space-y-14 md:space-y-20 ${isFiltered ? "pt-[calc(var(--tg-safe-area-top,0px)+5.25rem)] md:pt-28" : "pt-10 md:pt-16"}`}>
         {!isFiltered && makeYourOwn}
 
-        {!isFiltered && homepage && productRail(homepage.trending.title || "Trending", "In rotation now", homepage.trending.products)}
-        {!isFiltered && homepage && productRail(homepage.new_arrivals.title || "New arrivals", "Fresh from the studio", homepage.new_arrivals.products)}
-
+        {!isFiltered && homepage && (
+          <AutoSlideProductRail
+            eyebrow={homepage.trending.title || "Trending"}
+            title="In rotation now"
+            items={homepage.trending.products}
+            direction="left"
+          />
+        )}
+        {!isFiltered && homepage && (
+          <AutoSlideProductRail
+            eyebrow={homepage.new_arrivals.title || "New arrivals"}
+            title="Fresh from the studio"
+            items={homepage.new_arrivals.products}
+            direction="right"
+          />
+        )}
+        
         {/* TOP CREATORS */}
         {!isFiltered && homepage && homepage.top_stores.length > 0 && (
           <section className={gutter}>
@@ -514,12 +528,12 @@ export function MarketplacePage() {
           </section>
         )}
 
-        {/* SHOP ALL */}
-        <section id="shop-all" className={`${gutter} scroll-mt-24`}>
+        {/* EXPLOR ALL */}
+        <section id="explor" className={`${gutter} scroll-mt-24`}>
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="silk-eyebrow">{isFiltered ? "Results" : "Marketplace"}</p>
-              <h2 className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">{search.q ? `“${search.q}”` : isFiltered ? "Results" : "Shop all"}</h2>
+              <h2 className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">{search.q ? `“${search.q}”` : isFiltered ? "Results" : null}</h2>
               {total > 0 && <p className="tabular mt-1.5 text-xs text-muted-foreground">{total} products</p>}
             </div>
             {isFiltered && (
@@ -546,7 +560,7 @@ export function MarketplacePage() {
                         aria-selected={active}
                         onClick={() => {
                           haptics.impactOccurred("light");
-                          navigate({ to: "/marketplace", search: { ...search, category: c.slug || undefined }, hash: "shop-all" });
+                          navigate({ to: "/marketplace", search: { ...search, category: c.slug || undefined }, hash: "explor" });
                         }}
                         className={`${pillBase} ${active ? pillOn : pillOff}`}
                       >
@@ -567,7 +581,7 @@ export function MarketplacePage() {
                     aria-pressed={active}
                     onClick={() => {
                       haptics.impactOccurred("light");
-                      navigate({ to: "/marketplace", search: { ...search, sort: o.value === "popular" ? undefined : o.value }, hash: "shop-all" });
+                      navigate({ to: "/marketplace", search: { ...search, sort: o.value === "popular" ? undefined : o.value }, hash: "explor" });
                     }}
                     className={`${pillBase} h-9 px-4 text-xs ${active ? pillOn : pillOff}`}
                   >
@@ -592,7 +606,7 @@ export function MarketplacePage() {
             search.q ? (
               <SearchSuggestions
                 query={search.q}
-                onSearch={(t) => navigate({ to: "/marketplace", search: { ...search, q: t }, hash: "shop-all" })}
+                onSearch={(t) => navigate({ to: "/marketplace", search: { ...search, q: t }, hash: "explor" })}
               />
             ) : (
               <div className="flex flex-col items-center py-20 text-center">
@@ -744,3 +758,105 @@ function CategoryMarquee({
   );
 }
 
+function AutoSlideProductRail({
+  eyebrow,
+  title,
+  items,
+  href = "#explor",
+  direction = "left",
+}: {
+  eyebrow: string;
+  title: string;
+  items: ProductListItem[];
+  href?: string;
+  direction?: "left" | "right";
+}) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [inView, setInView] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const resume = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(Boolean(entry?.isIntersecting)),
+      { threshold: 0.15 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (resume.current) clearTimeout(resume.current);
+    },
+    [],
+  );
+
+  const slice = items.slice(0, 10);
+  if (slice.length === 0) return null;
+
+  const duration = Math.max(24, slice.length * 4);
+  const animName = direction === "right" ? "rail-marquee-right" : "rail-marquee-left";
+  const isRunning = inView && !paused;
+  const itemCls = "w-[72vw] min-w-[230px] max-w-[280px] shrink-0 md:w-[270px]";
+
+  const renderSet = (dup: boolean) =>
+    slice.map((p, i) => (
+      <div
+        key={(dup ? "d-" : "") + p.id}
+        aria-hidden={dup || undefined}
+        className={`${itemCls} ${dup ? "" : "animate-silk-rise"}`}
+        style={dup ? undefined : { animationDelay: `${Math.min(i, 5) * 60}ms` }}
+      >
+        <ProductCard product={p} size="compact" />
+      </div>
+    ));
+
+  return (
+    <section ref={sectionRef} className="mx-auto max-w-[1200px] px-5 md:px-10">
+      <style>{`@keyframes rail-marquee-left{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}@keyframes rail-marquee-right{from{transform:translate3d(-50%,0,0)}to{transform:translate3d(0,0,0)}}@media (prefers-reduced-motion:reduce){.rail-marquee{animation:none!important}}`}</style>
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="silk-eyebrow">{eyebrow}</p>
+          <h2 className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">{title}</h2>
+        </div>
+        {href && (
+          <a
+            href={href}
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            See all <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+          </a>
+        )}
+      </div>
+      <div className="relative -mx-5 overflow-hidden px-0 md:mx-0 motion-reduce:overflow-x-auto motion-reduce:no-scrollbar">
+        <div
+          className="rail-marquee ml-5 flex w-max gap-3 pr-3 will-change-transform md:ml-0 md:gap-4 md:pr-4"
+          style={{
+            animation: `${animName} ${duration}s linear infinite`,
+            animationPlayState: isRunning ? "running" : "paused",
+          }}
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onTouchStart={() => {
+            if (resume.current) clearTimeout(resume.current);
+            setPaused(true);
+          }}
+          onTouchEnd={() => {
+            resume.current = setTimeout(() => setPaused(false), 1800);
+          }}
+          onFocusCapture={() => setPaused(true)}
+          onBlurCapture={() => setPaused(false)}
+        >
+          {renderSet(false)}
+          {renderSet(true)}
+        </div>
+      </div>
+    </section>
+  );
+}
