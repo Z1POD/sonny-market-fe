@@ -12,8 +12,15 @@ function str(v: unknown): string | undefined {
   return typeof v === "string" && v.length > 0 ? v : undefined;
 }
 
-export function parseProductSearch(search: Record<string, unknown>): ProductDetailParams {
+/** URL search of a product page: API attribution plus `view=3d` (open straight in the 3D viewer; never sent to the API). */
+export type ProductSearch = ProductDetailParams & { view?: "3d" };
+
+/** The part of the search that goes to the API (cache key + request). */
+export const apiParamsOf = ({ view: _view, ...rest }: ProductSearch): ProductDetailParams => rest;
+
+export function parseProductSearch(search: Record<string, unknown>): ProductSearch {
   return {
+    view: search.view === "3d" ? "3d" : undefined,
     ref: str(search.ref),
     utm_source: str(search.utm_source),
     utm_medium: str(search.utm_medium),

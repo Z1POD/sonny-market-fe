@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { RotateCw, Maximize2, X, Trash2, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useStudio } from "../store";
+import { luminance, useStudio } from "../store";
 import type { Layer, PrintZone } from "../types";
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -138,51 +138,65 @@ function ZoneBoard({ zone }: { zone: PrintZone }) {
   const ref = useRef<HTMLDivElement>(null);
   const zoneLayers = layers.filter((l) => l.zoneId === zone.id);
   const aspect = zone.size[0] / zone.size[1];
+  // Guides must read on any garment colour: light lines on dark fabric, dark lines on light fabric.
+  const dark = luminance(colorHex ?? "#ffffff") < 0.5;
+  const line = dark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.14)";
+  const strong = dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.4)";
 
   return (
     <div className="flex h-full min-h-0 items-center justify-center">
       <div
         ref={ref}
         onPointerDown={() => select(null)}
-        className="relative h-full max-w-full overflow-visible rounded-[14px] border-[1.5px] border-dashed border-ring shadow-elevated [container-type:size]"
-        style={{ aspectRatio: String(aspect), backgroundColor: colorHex }}
+        className="relative h-full max-w-full overflow-visible rounded-[14px] border-[1.5px] border-dashed shadow-elevated [container-type:size]"
+        style={{ aspectRatio: String(aspect), backgroundColor: colorHex, borderColor: strong }}
       >
-        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[13px] bg-[linear-gradient(to_right,var(--color-border)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-border)_1px,transparent_1px)] bg-[size:10%_10%]" />
-        <span className="pointer-events-none absolute left-1/2 top-0 h-full w-px bg-ring/30" />
-        <span className="pointer-events-none absolute left-0 top-1/2 h-px w-full bg-ring/30" />
+        <div
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[13px]"
+          style={{
+            backgroundImage: `linear-gradient(to right, ${line} 1px, transparent 1px), linear-gradient(to bottom, ${line} 1px, transparent 1px)`,
+            backgroundSize: "10% 10%",
+          }}
+        />
+        <span className="pointer-events-none absolute left-1/2 top-0 h-full w-px" style={{ background: strong, opacity: 0.6 }} />
+        <span className="pointer-events-none absolute left-0 top-1/2 h-px w-full" style={{ background: strong, opacity: 0.6 }} />
         {zoneLayers.map((l) => (
           <BoardLayer key={l.id} layer={l} selected={l.id === selectedId} boardRef={ref} />
         ))}
         {zoneLayers.length === 0 && (
-          <p className="absolute inset-0 flex items-center justify-center px-4 text-center text-xs text-muted-foreground">
-            Add artwork or text to this zone
-          </p>
+          <div className="absolute inset-0 flex items-center justify-center px-3">
+            <button
+              onClick={(e) => { e.stopPropagation(); useStudio.getState().setPanel("artwork"); }}
+              className="rounded-full px-3 py-1.5 text-[11px] font-medium underline underline-offset-2"
+              style={{ color: dark ? "rgba(255,255,255,0.85)" : "rgba(0,0,0,0.7)" }}
+            >
+              + Add design or text
+            </button>
+          </div>
         )}
       </div>
     </div>
   );
 }
 
-export function AdjustSheet() {
+/** Zone chips + the true-to-size placement board. Used inside the floating sheet (desktop) and the bottom dock (phones). */
+export function AdjustBody({ compact = false, onClose }: { compact?: boolean; onClose?: () => void }) {
   const product = useStudio((s) => s.product);
   const activeZone = useStudio((s) => s.activeZone);
   const setZone = useStudio((s) => s.setZone);
-  const setPanel = useStudio((s) => s.setPanel);
   const selectedId = useStudio((s) => s.selectedId);
   const layers = useStudio((s) => s.layers);
   const { removeLayer, duplicateLayer } = useStudio.getState();
   const zone = product?.printZones.find((z) => z.id === activeZone) ?? product?.printZones[0];
   if (!product || !zone) return null;
   const selected = layers.find((l) => l.id === selectedId && l.zoneId === zone.id);
+  // The board is the print area at true proportions, so a layer's height maps straight to centimetres.
+  const heightCm = selected ? (selected.transform.scale * zone.printAreaCm[1]).toFixed(1) : null;
 
   return (
-    <section
-      aria-label="Adjust design"
-      className="glass animate-studio-rise pointer-events-auto absolute inset-x-0 bottom-0 z-30 flex h-[50dvh] flex-col rounded-t-[28px] border-t border-border shadow-glass safe-bottom md:inset-x-auto md:left-1/2 md:h-[65dvh] md:max-h-[calc(100dvh-110px)] md:w-[min(760px,calc(100vw-220px))] md:-translate-x-1/2"
-    >
-      <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-border-strong" />
-      <div className="flex items-center gap-2 px-4 pb-2 pt-2.5">
-        <div className="no-scrollbar flex flex-1 gap-1 overflow-x-auto">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className={cn("flex shrink-0 items-center gap-2", compact ? "pb-1.5" : "px-4 pb-2 pt-2.5")}>
+        <div className="no-scrollbar flex flex-1 gap-1 overflow-x-auto" data-no-swipe>
           {product.printZones.map((z) => (
             <button
               key={z.id}
@@ -207,16 +221,33 @@ export function AdjustSheet() {
             </button>
           </>
         )}
-        <button aria-label="Close adjust" onClick={() => setPanel(null)} className="flex h-8 w-8 items-center justify-center rounded-full bg-muted/70 text-muted-foreground hover:text-foreground">
-          <X className="h-3.5 w-3.5" />
-        </button>
+        {onClose && (
+          <button aria-label="Close adjust" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full bg-muted/70 text-muted-foreground hover:text-foreground">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
-      <div className="min-h-0 flex-1 px-10 pb-6 pt-8">
+      <div className={cn("min-h-0 flex-1", compact ? "py-1" : "px-10 pb-6 pt-8")}>
         <ZoneBoard zone={zone} />
       </div>
-      <p className="pb-3 text-center text-[11px] text-muted-foreground">
-        {zone.printAreaCm[0]} × {zone.printAreaCm[1]} cm · drag to move · corner to resize · top handle to rotate
+      <p className={cn("shrink-0 text-center text-muted-foreground", compact ? "pt-1 text-[10px]" : "pb-3 text-[11px]")}>
+        Print area {zone.printAreaCm[0]} × {zone.printAreaCm[1]} cm
+        {heightCm ? ` · selected ≈ ${heightCm} cm tall` : ""}
+        {compact ? "" : " · drag to move · corner to resize · top handle to rotate"}
       </p>
+    </div>
+  );
+}
+
+export function AdjustSheet() {
+  const setPanel = useStudio((s) => s.setPanel);
+  return (
+    <section
+      aria-label="Adjust design"
+      className="glass animate-studio-rise pointer-events-auto absolute inset-x-0 bottom-0 z-30 flex h-[50dvh] flex-col rounded-t-[28px] border-t border-border shadow-glass safe-bottom md:inset-x-auto md:left-1/2 md:h-[65dvh] md:max-h-[calc(100dvh-110px)] md:w-[min(760px,calc(100vw-220px))] md:-translate-x-1/2"
+    >
+      <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong" />
+      <AdjustBody onClose={() => setPanel(null)} />
     </section>
   );
 }

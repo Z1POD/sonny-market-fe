@@ -80,7 +80,7 @@ export function SearchSheet() {
           <span className="block truncate text-sm font-medium tracking-tight text-foreground">{item.title}</span>
           <span className="block truncate text-xs text-muted-foreground">{hint ?? item.store?.name}</span>
         </span>
-        <span className="shrink-0 tabular text-sm font-medium text-foreground">{formatPrice(item.retail_price, item.currency)}</span>
+        <span className="shrink-0 tabular text-sm font-medium text-foreground">{item.kind === "blank" && item.retail_price ? "From " : ""}{formatPrice(item.retail_price, item.currency)}</span>
       </button>
     </li>
   );

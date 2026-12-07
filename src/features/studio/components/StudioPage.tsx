@@ -9,7 +9,7 @@ import {
   Loader2,
   Moon,
   Palette,
-  Sparkles,
+  ImagePlus,
   Sun,
   Type,
   X,
@@ -39,10 +39,10 @@ import { resolveAllZoneMethods } from "../lib/zone-method";
 import { studioConfigQuery } from "../queries";
 import { useStudio } from "../store";
 import type { MockupCapture, PanelId, SaveDesignResult } from "../types";
-import { ArtworkPanel, ColorPanel, LayersPanel, TextPanel, ZonesPanel } from "./panels";
+import { ArtworkPanel, ColorPanel, LayersPanel, TextPanel, UploadButton, ZonesPanel } from "./panels";
 import { StudioCanvas } from "./StudioCanvas";
 import { StudioOverlay, type OverlayStep } from "./StudioOverlay";
-import { AdjustSheet } from "./AdjustSheet";
+import { AdjustBody, AdjustSheet } from "./AdjustSheet";
 
 const SAVE_STEPS: { id: NonNullable<ReturnType<typeof useStudio.getState>["saveStep"]>; label: string }[] = [
   { id: "validate", label: "Checking your design" },
@@ -53,42 +53,19 @@ const SAVE_STEPS: { id: NonNullable<ReturnType<typeof useStudio.getState>["saveS
 
 type SheetPanel = Exclude<PanelId, null | "adjust">;
 
+/** Quick-access tools, in the order a buyer needs them: put a design on, fine-tune its placement, then colour. */
 const TOOLS: { id: Exclude<PanelId, null>; label: string; icon: typeof Type }[] = [
-  { id: "artwork", label: "Add", icon: Sparkles },
+  { id: "artwork", label: "Design", icon: ImagePlus },
+  { id: "text", label: "Text", icon: Type },
+  { id: "adjust", label: "Adjust", icon: Move },
   { id: "color", label: "Color", icon: Palette },
   { id: "zones", label: "Zone", icon: Shirt },
   { id: "layers", label: "Layers", icon: LayersIcon },
-  { id: "adjust", label: "Adjust", icon: Move },
 ];
 
-/** Merged tools: one rail button covers related panels. */
-const TOOL_GROUP: Record<Exclude<PanelId, null>, Exclude<PanelId, null>> = {
-  adjust: "adjust", artwork: "artwork", text: "artwork", color: "color", layers: "layers", zones: "zones",
-};
-
-function AddSwitch({ panel }: { panel: "artwork" | "text" }) {
-  const setPanel = useStudio((s) => s.setPanel);
-  const allow = useStudio((s) => s.product?.editor.artworkAllowed);
-  const hasArtwork = !allow || allow.tied || allow.library || allow.uploads;
-  const hasText = !allow || allow.text;
-  const options = ([["artwork", "Artwork", Sparkles], ["text", "Text", Type]] as const).filter(([id]) => (id === "artwork" ? hasArtwork : hasText));
-  if (options.length < 2) return null; // a single source needs no switch
-  return (
-    <div className="mb-4 flex rounded-full bg-muted p-0.5">
-      {options.map(([id, label, Icon]) => (
-        <button key={id} onClick={() => setPanel(id)} aria-pressed={panel === id}
-          className={cn("flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-[12px] font-medium transition-all",
-            panel === id ? "bg-background text-foreground shadow-elevated" : "text-muted-foreground")}>
-          <Icon className="h-3.5 w-3.5" /> {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 const PANEL_TITLES: Record<SheetPanel, string> = {
-  artwork: "Add design",
-  text: "Add design",
+  artwork: "Design",
+  text: "Text",
   color: "Color & print",
   zones: "Print areas",
   layers: "Layers",
@@ -97,9 +74,9 @@ const PANEL_TITLES: Record<SheetPanel, string> = {
 function PanelBody({ panel }: { panel: SheetPanel }) {
   switch (panel) {
     case "artwork":
-      return <ArtworkPanel header={<AddSwitch panel="artwork" />} />;
+      return <ArtworkPanel />;
     case "text":
-      return <><AddSwitch panel="text" /><TextPanel /></>;
+      return <TextPanel />;
     case "color":
       return <ColorPanel />;
     case "layers":
@@ -107,6 +84,23 @@ function PanelBody({ panel }: { panel: SheetPanel }) {
     case "zones":
       return <ZonesPanel />;
   }
+}
+
+/** Title on the left; panel actions (Upload for designs, Close on desktop) on the right, always at the panel's edge. */
+function PanelHeader({ panel, onClose, className }: { panel: SheetPanel; onClose?: () => void; className?: string }) {
+  return (
+    <div className={cn("flex shrink-0 items-center justify-between gap-2", className)}>
+      <h2 className="text-[17px] font-semibold tracking-tight text-foreground">{PANEL_TITLES[panel]}</h2>
+      <div className="flex items-center gap-2">
+        {panel === "artwork" && <UploadButton />}
+        {onClose && (
+          <button aria-label="Close panel" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function ThemeToggle() {
@@ -209,11 +203,11 @@ function TopBar({ onSave, onBack }: { onSave: () => void; onBack: () => void }) 
 }
 
 /** Phones only: title in one corner, theme + Continue in the other, sitting on top of the tool tabs. */
-function DockHeader({ onSave }: { onSave: () => void }) {
+function DockHeader({ onSave, className }: { onSave: () => void; className?: string }) {
   const product = useStudio((s) => s.product!);
   const estimate = useLiveEstimate();
   return (
-    <div className="flex items-center justify-between gap-3 px-1.5 pb-1.5 pt-0.5">
+    <div className={cn("flex shrink-0 items-center justify-between gap-3 px-4 pb-1.5 pt-3", className)}>
       <div className="min-w-0 pl-1 leading-tight">
         <p className="truncate text-[13px] font-semibold tracking-tight text-foreground">{product.name}</p>
         <p className="truncate text-[11px] tabular-nums text-muted-foreground">{estimate}</p>
@@ -226,25 +220,47 @@ function DockHeader({ onSave }: { onSave: () => void }) {
   );
 }
 
-function ToolRail({ flat = false }: { flat?: boolean }) {
+/** Tools this product actually offers (e.g. no Text tab when text is switched off by policy). */
+function useTools() {
+  const allow = useStudio((s) => s.product?.editor.artworkAllowed);
+  return TOOLS.filter(({ id }) => {
+    if (!allow) return true;
+    if (id === "artwork") return allow.tied || allow.library || allow.uploads;
+    if (id === "text") return allow.text;
+    return true;
+  });
+}
+
+/** `rail` = floating vertical bar (desktop); `dock` = bottom tab row of the phone layout. */
+function ToolRail({ variant = "rail" }: { variant?: "rail" | "dock" }) {
   const panel = useStudio((s) => s.panel);
   const setPanel = useStudio((s) => s.setPanel);
-  const current = panel ? TOOL_GROUP[panel] : null;
+  const tools = useTools();
+  const dock = variant === "dock";
+  // On phones Adjust is the home view: no panel picked means Adjust.
+  const current = panel ?? (dock ? "adjust" : null);
   return (
-    <nav className={cn("pointer-events-auto flex gap-1 md:flex-col border border-border rounded-[28px] bg-background", flat ? "justify-between" : "glass rounded-[22px] border border-border p-1.5 shadow-glass")}>
-      {TOOLS.map(({ id, label, icon: Icon }) => (
+    <nav
+      className={cn(
+        "pointer-events-auto flex gap-1",
+        dock
+          ? "justify-between border-t border-border px-2 pb-[calc(max(env(safe-area-inset-bottom),var(--tg-safe-area-bottom,0px))+0.5rem)] pt-1.5"
+          : "glass flex-col rounded-[22px] border border-border p-1.5 shadow-glass",
+      )}
+    >
+      {tools.map(({ id, label, icon: Icon }) => (
         <button
           key={id}
-          onClick={() => setPanel(current === id ? null : id)}
+          onClick={() => setPanel(dock ? id : current === id ? null : id)}
           aria-pressed={current === id}
           className={cn(
-            "group flex h-[68px] flex-col items-center justify-center gap-1.5 rounded-[18px] transition-all duration-200 md:h-[60px] md:w-[60px]",
-            flat ? "flex-1" : "w-14",
+            "group flex flex-col items-center justify-center gap-1 rounded-[16px] transition-all duration-200",
+            dock ? "h-12 flex-1" : "h-[60px] w-[60px] gap-1.5",
             current === id ? "bg-primary text-primary-foreground shadow-elevated" : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
         >
-          <Icon className="h-6 w-6 md:h-[19px] md:w-[19px]" strokeWidth={1.8} />
-          <span className="text-[11px] font-medium leading-none">{label.split(" ")[0]}</span>
+          <Icon className={dock ? "h-5 w-5" : "h-[19px] w-[19px]"} strokeWidth={1.8} />
+          <span className={cn("font-medium leading-none", dock ? "text-[10px]" : "text-[11px]")}>{label}</span>
         </button>
       ))}
     </nav>
@@ -260,12 +276,7 @@ function DesktopPanel() {
       key={panel}
       className="glass-strong animate-studio-rise pointer-events-auto absolute bottom-5 right-5 z-20 flex max-h-[calc(100dvh-110px)] w-[340px] flex-col overflow-hidden rounded-[28px] border border-border shadow-glass"
     >
-      <div className="flex items-center justify-between px-5 pb-2 pt-5">
-        <h2 className="text-[17px] font-semibold tracking-tight text-foreground">{PANEL_TITLES[panel]}</h2>
-        <button aria-label="Close panel" onClick={() => setPanel(null)} className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground">
-          <X className="h-3.5 w-3.5" />
-        </button>
-      </div>
+      <PanelHeader panel={panel} onClose={() => setPanel(null)} className="px-5 pb-2 pt-5" />
       <div className="no-scrollbar flex-1 overflow-y-auto px-5 pb-6 pt-2">
         <PanelBody panel={panel} />
       </div>
@@ -273,27 +284,33 @@ function DesktopPanel() {
   );
 }
 
-/** A floating sheet that sits just above the tool dock (plain fixed layer: no drawer, so the dock stays usable). */
-function MobilePanel({ dockHeight }: { dockHeight: number }) {
+/**
+ * Phones, edit mode: the studio is split — 3D preview on top (60%), this panel below (40%).
+ * Adjust (the true-size placement board) is the home view; the tab row at the bottom switches tools.
+ */
+function MobileDock({ onSave }: { onSave: () => void }) {
   const panel = useStudio((s) => s.panel);
-  const setPanel = useStudio((s) => s.setPanel);
-  if (!panel || panel === "adjust") return null;
+  const active = panel ?? "adjust";
   return (
     <section
-      key={panel}
-      aria-label={PANEL_TITLES[panel]}
-      className="animate-studio-rise pointer-events-auto absolute inset-x-4 z-20 mx-auto flex max-w-md flex-col overflow-hidden rounded-[28px] border border-border bg-background shadow-glass"
-      style={{ bottom: dockHeight + 8, maxHeight: `calc(100dvh - ${dockHeight}px - 7rem)` }}
+      aria-label="Design tools"
+      className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col rounded-t-[28px] border-t border-border bg-background shadow-glass"
+      style={{ height: "var(--dock-h)" }}
     >
-      <div className="flex shrink-0 items-center justify-between px-5 pb-1 pt-4">
-        <h2 className="text-[17px] font-semibold tracking-tight">{PANEL_TITLES[panel]}</h2>
-        <button aria-label="Close panel" onClick={() => setPanel(null)} className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground">
-          <X className="h-3.5 w-3.5" />
-        </button>
+      <DockHeader onSave={onSave} />
+      <div className="flex min-h-0 flex-1 flex-col px-4">
+        {active === "adjust" ? (
+          <AdjustBody compact />
+        ) : (
+          <>
+            <PanelHeader panel={active} className="pb-2" />
+            <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-3">
+              <PanelBody panel={active} />
+            </div>
+          </>
+        )}
       </div>
-      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-2">
-        <PanelBody panel={panel} />
-      </div>
+      <ToolRail variant="dock" />
     </section>
   );
 }
@@ -417,17 +434,7 @@ export function StudioPage() {
   const canvasError = useStudio((s) => s.canvasError);
   const saveIndex = SAVE_STEPS.findIndex((st) => st.id === saveStep);
   const isMobile = useIsMobile();
-  // Height of the floating tool dock, so the panel sheet can float right above it.
-  const dockRef = useRef<HTMLDivElement>(null);
-  const [dockHeight, setDockHeight] = useState(150);
-  useEffect(() => {
-    const el = dockRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setDockHeight(el.offsetHeight));
-    ro.observe(el);
-    setDockHeight(el.offsetHeight);
-    return () => ro.disconnect();
-  });
+  const splitView = isMobile && mode === "edit";
   const [captures, setCaptures] = useState<MockupCapture[]>([]);
   const [result, setResult] = useState<SaveDesignResult | null>(null);
   const [savedOpen, setSavedOpen] = useState(false);
@@ -588,7 +595,11 @@ export function StudioPage() {
   return (
     <main
       className="fixed inset-0 overflow-hidden font-ui transition-[background] duration-500"
-      style={{ background: bgColor ?? product?.background ?? DEFAULT_STUDIO_BACKGROUND }}
+      style={{
+        background: bgColor ?? product?.background ?? DEFAULT_STUDIO_BACKGROUND,
+        // Height of the phone tool dock (the bottom 40%); the 3D canvas takes the rest.
+        ["--dock-h" as string]: "max(40dvh, 300px)",
+      }}
       {...dropHandlers}
     >
       {!blank ? (
@@ -622,7 +633,8 @@ export function StudioPage() {
         </div>
       ) : (
         <>
-          <div className="absolute inset-0">
+          {/* Phones in edit mode: canvas gets the top 60%, the tool dock the bottom 40%. Preview and desktop: full screen. */}
+          <div className="absolute inset-x-0 top-0" style={{ bottom: splitView ? "var(--dock-h)" : 0 }}>
             <StudioCanvas />
           </div>
           <TopBar onSave={handleSave} onBack={() => void requestBack()} />
@@ -630,25 +642,20 @@ export function StudioPage() {
           {mode === "edit" ? (
             <>
               {isMobile ? (
-                <div ref={dockRef} className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-4 pb-[calc(max(env(safe-area-inset-bottom),var(--tg-safe-area-bottom,0px))+1.25rem)]">
-                  <div className="glass pointer-events-auto w-full max-w-md rounded-[28px] border border-border p-2 shadow-glass">
-                    {!panel && <DockHeader onSave={handleSave} />}
-                    <ToolRail flat />
-                  </div>
-                </div>
+                <MobileDock onSave={handleSave} />
               ) : (
                 <div className="pointer-events-none absolute left-5 top-1/2 z-20 -translate-y-1/2">
                   <ToolRail />
                 </div>
               )}
-              {isMobile ? <MobilePanel dockHeight={dockHeight} /> : <DesktopPanel />}
-              {panel === "adjust" && <AdjustSheet />}
+              {!isMobile && <DesktopPanel />}
+              {!isMobile && panel === "adjust" && <AdjustSheet />}
             </>
           ) : (
             <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-4 pb-[calc(max(env(safe-area-inset-bottom),var(--tg-safe-area-bottom,0px))+1.25rem)] sm:px-5">
               {isMobile && (
                 <div className="glass pointer-events-auto w-full max-w-md rounded-[22px] border border-border p-1.5 shadow-glass">
-                  <DockHeader onSave={handleSave} />
+                  <DockHeader onSave={handleSave} className="px-1.5 pb-1.5 pt-0.5" />
                 </div>
               )}
               <PreviewDock />

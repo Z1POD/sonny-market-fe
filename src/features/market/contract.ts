@@ -22,9 +22,21 @@ export interface RawMoney {
   currency_decimal_places: number;
 }
 
+/** Public store detail (`owner.store`, null when the owner has no store). Social links are intentionally not read. */
+export interface RawStore {
+  name: string;
+  bio?: string;
+  logo_url?: string | null;
+  banner_url?: string | null;
+  is_verified?: boolean;
+  is_accepting_orders?: boolean;
+}
+
 export interface RawOwner {
   id: string | number;
+  /** Buyer-facing name: the store name, falling back to full name, then username. */
   display_name: string;
+  store?: RawStore | null;
   avatar_url?: string | null;
   /** Optional store branding (sent when the creator set a store profile). */
   store_name?: string | null;
@@ -134,6 +146,8 @@ export interface RawBlankListItem {
   background_color?: string | null;
   scene?: { background_color?: string | null } | null;
   currency_code: string;
+  /** "From" price: cheapest purchasable variant + minimum production cost (a floor, never a lie). */
+  price_from?: RawMoney | null;
   available_colors?: RawAvailableColor[];
   available_sizes?: RawAvailableSize[];
   is_active?: boolean;
@@ -170,6 +184,18 @@ const optionSizes = (v: RawAvailableSize[] | undefined) => (Array.isArray(v) ? v
 const hasNoOptions = (r: { available_colors?: unknown[]; available_sizes?: unknown[] }) =>
   Array.isArray(r.available_colors) && Array.isArray(r.available_sizes) && (r.available_colors.length === 0 || r.available_sizes.length === 0);
 
+/** Store summary for a product row; id-based slug stays the `owner` filter key. */
+function storeOfOwner(owner: RawOwner | undefined) {
+  const logo = owner?.store?.logo_url || owner?.logo_url || owner?.avatar_url;
+  const banner = owner?.store?.banner_url || owner?.banner_url || owner?.store_banner_url;
+  return {
+    name: owner?.store?.name || owner?.store_name || owner?.display_name || "Creator",
+    slug: String(owner?.id ?? ""),
+    ...(logo ? { logo_url: logo } : {}),
+    ...(banner ? { banner_url: banner } : {}),
+  };
+}
+
 export function mapPublishedListItem(r: RawPublishedListItem): ProductListItem {
   const colors = optionColors(r.available_colors);
   const sizes = optionSizes(r.available_sizes);
@@ -181,12 +207,7 @@ export function mapPublishedListItem(r: RawPublishedListItem): ProductListItem {
     mockup_url: r.mockup_url,
     retail_price: r.price?.amount ?? "0",
     currency: r.price ? currencyOfMoney(r.price) : { code: "", symbol: "", decimal_places: 2 },
-    store: {
-      name: r.owner?.store_name || r.owner?.display_name || "Creator",
-      slug: String(r.owner?.id ?? ""),
-      ...(r.owner?.logo_url || r.owner?.avatar_url ? { logo_url: (r.owner.logo_url || r.owner.avatar_url)! } : {}),
-      ...(r.owner?.banner_url || r.owner?.store_banner_url ? { banner_url: (r.owner.banner_url || r.owner.store_banner_url)! } : {}),
-    },
+    store: storeOfOwner(r.owner),
     // The contract has no ratings; zero keeps that badge hidden. Limited edition shows only when the backend flags it.
     rating: 0,
     review_count: 0,
@@ -215,8 +236,8 @@ export function mapBlankListItem(r: RawBlankListItem): ProductListItem {
     slug: r.slug,
     thumbnail_url: r.thumbnail_url || r.mockup_url || "",
     mockup_url: r.thumbnail_url || r.mockup_url,
-    retail_price: "",
-    currency: { code: r.currency_code, symbol: r.currency_code },
+    retail_price: r.price_from?.amount ?? "",
+    currency: r.price_from ? currencyOfMoney(r.price_from) : { code: r.currency_code, symbol: r.currency_code },
     store: { name: r.brand?.name ?? "Blank", slug: r.brand?.slug ?? "" },
     rating: 0,
     review_count: 0,
@@ -319,6 +340,7 @@ export function mapPublishedDetail(r: RawPublishedDetail): ProductDetail {
   const primaryUrl = mockups.find((m) => m.is_primary)?.url ?? mockups[0]?.url ?? r.mockup_url ?? "";
 
   const ownerId = String(r.owner?.id ?? "");
+  const ownerStore = storeOfOwner(r.owner);
   return {
     id: r.id,
     title: r.title,
@@ -326,10 +348,10 @@ export function mapPublishedDetail(r: RawPublishedDetail): ProductDetail {
     description: r.description,
     store: {
       id: ownerId,
-      name: r.owner?.store_name || r.owner?.display_name || "Creator",
+      name: ownerStore.name,
       slug: ownerId,
-      ...(r.owner?.logo_url || r.owner?.avatar_url ? { logo_url: (r.owner.logo_url || r.owner.avatar_url)! } : {}),
-      ...(r.owner?.banner_url || r.owner?.store_banner_url ? { banner_url: (r.owner.banner_url || r.owner.store_banner_url)! } : {}),
+      ...(ownerStore.logo_url ? { logo_url: ownerStore.logo_url } : {}),
+      ...(ownerStore.banner_url ? { banner_url: ownerStore.banner_url } : {}),
       rating: 0,
       review_count: 0,
       product_count: 0,

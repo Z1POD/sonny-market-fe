@@ -1,4 +1,5 @@
 import { Billboard, Decal, useGLTF } from "@react-three/drei";
+import { cachedModelUrl } from "@/shared/lib/model-cache";
 import { createPortal, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -187,7 +188,7 @@ function ZoneGuide({ zone }: { zone: PrintZone }) {
 export function ProductModelView({ model, printZones, layers, colorHex, mode = "preview", activeZone, selectedId = null, onPickLayer }: ModelViewProps) {
   const product = { model, printZones };
   const color = colorHex ? { hex: colorHex } : undefined;
-  const { scene: source } = useGLTF(product.model.url);
+  const { scene: source } = useGLTF(cachedModelUrl(product.model.url));
   const instance = useMemo(() => prepareProductModel(source, product.model), [source, product.model]);
   const surfaces = useMemo(() => instance.printable.map((mesh) => {
     const standard = (Array.isArray(mesh.material) ? mesh.material : [mesh.material])

@@ -95,6 +95,40 @@ const iconBtn =
 
 /* ── Artwork ─────────────────────────────────────────────────────────── */
 
+/** Compact "Upload" action that lives in the panel header, next to the close button (always reachable, never scrolled away). */
+export function UploadButton() {
+  const upload0 = useStudio((s) => s.product?.editor.upload);
+  const allowed = useStudio((s) => s.product?.editor.artworkAllowed.uploads);
+  const { upload } = useArtworkUpload();
+  const fileRef = useRef<HTMLInputElement>(null);
+  if (!allowed || !upload0) return null;
+  const types = upload0.acceptedMimeTypes.map((m) => m.split("/")[1]!.replace("svg+xml", "svg").replace("jpeg", "jpg").toUpperCase()).join(", ");
+  return (
+    <>
+      <button
+        onClick={() => fileRef.current?.click()}
+        aria-label="Upload artwork"
+        title={`${types} · up to ${Math.round(upload0.maxBytes / 1024 / 1024)} MB`}
+        className="flex h-8 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground transition-transform active:scale-95"
+      >
+        <Upload className="h-3.5 w-3.5" /> Upload
+      </button>
+      <input
+        ref={fileRef}
+        type="file"
+        multiple
+        accept={upload0.acceptedMimeTypes.join(",")}
+        className="hidden"
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          if (files.length) void upload(files);
+          e.target.value = "";
+        }}
+      />
+    </>
+  );
+}
+
 export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
   const product0 = useStudio((s) => s.product!);
   const allow = product0.editor.artworkAllowed;
@@ -107,9 +141,7 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
   const tab: ArtworkItem["category"] = tabs.includes(tab0) ? tab0 : (tabs[0] ?? "artwork");
   const addImage = useStudio((s) => s.addImage);
   const product = useStudio((s) => s.product!);
-  const fileRef = useRef<HTMLInputElement>(null);
   const premiumOk = tierAllows(product.userTier, product.editor.premiumArtworkMinTier);
-  const { accepted, maxBytes } = { accepted: product.editor.upload.acceptedMimeTypes, maxBytes: product.editor.upload.maxBytes };
   const isMobile = useIsMobile();
   const [confirm, confirmModal] = useConfirm();
   const [recent, setRecent] = useState<ArtworkItem[]>(() => loadRecent());
@@ -143,8 +175,8 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
     if (item.assetId) addImage({ name: item.name, src: item.src, category: "upload", assetId: item.assetId });
     else addImage({ name: item.name, src: item.src, category: item.category as "artwork" | "sticker" | "shape", artworkId: item.id });
     setRecent(pushRecent(item));
-    // Small screens: the panel covers the model, so close it once the artwork is placed.
-    if (isMobile) useStudio.getState().setPanel(null);
+    // Small screens: jump to Adjust so the buyer sees where the artwork landed on the print area.
+    if (isMobile) useStudio.getState().setPanel("adjust");
   }
 
   /** Only the user's own uploads can be deleted — never platform artwork (library, stickers, shapes, tied art). */
@@ -176,8 +208,6 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
       }
     }
   }
-
-  const { upload } = useArtworkUpload();
 
   const tile = (item: ArtworkItem, canDelete = false) => {
     const locked = item.premium && !premiumOk;
@@ -215,19 +245,6 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
       </button>
     );
   };
-
-  const uploadTile = allow.uploads && (
-    <button
-      key="upload"
-      onClick={() => fileRef.current?.click()}
-      aria-label="Upload artwork"
-      title={`${accepted.map((m) => m.split("/")[1]!.replace("svg+xml", "svg").replace("jpeg", "jpg").toUpperCase()).join(", ")} · up to ${Math.round(maxBytes / 1024 / 1024)} MB`}
-      className="flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-border-strong text-muted-foreground transition hover:bg-muted active:scale-95"
-    >
-      <Upload className="h-5 w-5" />
-      <span className="text-[11px] font-medium">Upload</span>
-    </button>
-  );
 
   const active = tab === "mine" ? mineQuery : library;
   const loading = tab === "mine" ? mineQuery.isLoading : library.isLoading;
@@ -280,12 +297,11 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
             </div>
           ) : (
             <div className="grid grid-cols-3 gap-2">
-              {tab === "mine" && uploadTile}
               {items.map((i) => tile(i, tab === "mine"))}
             </div>
           )}
           {!loading && items.length === 0 && tab === "mine" && (
-            <p className="pt-1 text-center text-xs text-muted-foreground">Your uploads will appear here.</p>
+            <p className="pt-1 text-center text-xs text-muted-foreground">Tap Upload (top right) to add your own artwork.</p>
           )}
           {!loading && items.length === 0 && tab !== "mine" && tied.length === 0 && !library.isError && (
             <p className="py-6 text-center text-sm text-muted-foreground">Nothing here yet.</p>
@@ -304,18 +320,6 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
         </button>
       )}
 
-      <input
-        ref={fileRef}
-        type="file"
-        multiple
-        accept={accepted.join(",")}
-        className="hidden"
-        onChange={(e) => {
-          const files = Array.from(e.target.files ?? []);
-          if (files.length) void upload(files);
-          e.target.value = "";
-        }}
-      />
       {confirmModal}
     </div>
   );
@@ -647,7 +651,10 @@ export function LayersPanel() {
   return (
     <div className="space-y-6">
       {ordered.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">No layers yet. Add artwork or text.</p>
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          No layers yet.{" "}
+          <button onClick={() => useStudio.getState().setPanel("artwork")} className="font-medium text-foreground underline underline-offset-2">Add a design</button>
+        </p>
       ) : (
         <ul className="space-y-1">
           {ordered.map((l) => {

@@ -3,6 +3,7 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useRef } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import { forgetModel } from "@/shared/lib/model-cache";
 import { registerCapture } from "../lib/capture";
 import { orbitLimits } from "../lib/orbit-limits";
 import { zoneCameraPosition } from "../lib/zone-camera";
@@ -159,7 +160,7 @@ export function StudioCanvas() {
   if (!product) return null;
   const { light, camera, environment } = product;
   return (
-    <CanvasErrorBoundary onError={(e) => useStudio.getState().setCanvasError(e.message || "The 3D model or canvas couldn't load.")}>
+    <CanvasErrorBoundary onError={(e) => { void forgetModel(product.model.url); useStudio.getState().setCanvasError(e.message || "The 3D model or canvas couldn't load."); }}>
       <Canvas
         shadows
         dpr={[1, 2]}

@@ -106,7 +106,7 @@ export function SearchSuggestions({ query, onSearch, onNavigate }: Props) {
                     <span className="block truncate text-sm font-medium tracking-tight">{p.title}</span>
                     <span className="block truncate text-xs text-muted-foreground">{p.store.name}</span>
                   </span>
-                  <span className="tabular shrink-0 text-sm font-medium">{formatPrice(p.retail_price, p.currency)}</span>
+                  <span className="tabular shrink-0 text-sm font-medium">{p.kind === "blank" && p.retail_price ? "From " : ""}{formatPrice(p.retail_price, p.currency)}</span>
                 </Link>
               </li>
             ))}

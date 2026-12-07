@@ -20,6 +20,7 @@ import type { ProductDetail, ProductDetailParams } from "../api";
 import { productQuery } from "../queries";
 import { ProductCard, ADDED_TOAST_CLASSES, SOLD_OUT_TOAST_CLASSES } from "./ProductCard";
 import { LimitedBadge } from "./LimitedBadge";
+import { forgetModel } from "@/shared/lib/model-cache";
 import { ProductViewer3D } from "./ProductViewer3D";
 import { ambientOf, stageBackground, onColor } from "../lib/ambient";
 import { ColorDot } from "@/shared/components/ColorDot";
@@ -31,8 +32,11 @@ import { getStoredToken } from "@/shared/api/client";
 export function ProductDetailPage({
   slug,
   attribution,
+  open3D = false,
 }: {
   slug: string;
+  /** Open straight in the 3D viewer (when the product ships one). */
+  open3D?: boolean;
   /** Coupon code + ref/UTM lifted off the URL by the route — forwarded
    *  straight through to the API call, see productSearch.ts. */
   attribution?: ProductDetailParams;
@@ -73,7 +77,7 @@ export function ProductDetailPage({
     );
   }
 
-  return <ProductDetailContent product={product} addToCart={addToCart} openCart={openCart} />;
+  return <ProductDetailContent product={product} addToCart={addToCart} openCart={openCart} open3D={open3D} />;
 }
 
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "")}k` : String(n));
@@ -114,10 +118,12 @@ function ProductDetailContent({
   product: baseProduct,
   addToCart,
   openCart,
+  open3D,
 }: {
   product: ProductDetail;
   addToCart: ReturnType<typeof useCart.getState>["add"];
   openCart: () => void;
+  open3D: boolean;
 }) {
   const product = baseProduct as DetailExt;
   // Opening state: the colour / size of the suggested variant (the mapper already puts that colour first).
@@ -133,7 +139,7 @@ function ProductDetailContent({
   const [imageDirection, setImageDirection] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
   // 3D / photo toggle — offered only when the product ships a 3D bundle (`viewer_3d`).
-  const [is3D, setIs3D] = useState(false);
+  const [is3D, setIs3D] = useState(open3D && !!product.viewer3d);
   const [viewerLoading, setViewerLoading] = useState(true);
   const has3D = !!product.viewer3d;
   const cartCount = useCart((s) => s.items.reduce((n, i) => n + i.quantity, 0));
@@ -379,6 +385,7 @@ function ProductDetailContent({
                   colorHex={color?.hex ?? "#ffffff"}
                   onLoadingChange={setViewerLoading}
                   onError={() => {
+                    void forgetModel(product.viewer3d!.model.url);
                     setIs3D(false);
                     toast.error("3D preview isn't available on this device");
                   }}

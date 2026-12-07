@@ -31,7 +31,7 @@ export function useArtworkUpload() {
     const id = st.addImage({ name: file.name.replace(/\.[^.]+$/, ""), src: preview, category: "upload", uploading: true });
     // Small screens: the panel covers the model, so close it and say where the artwork landed.
     if (isMobile) {
-      st.setPanel(null);
+      st.setPanel("adjust");
       const zone = product.printZones.find((z) => z.id === st.activeZone);
       toast.success(zone ? `Artwork added to ${zone.label}` : "Artwork added");
     }

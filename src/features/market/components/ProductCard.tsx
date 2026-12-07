@@ -176,7 +176,7 @@ export function ProductCard({ product, size = "default", page: _page }: Props) {
           {!compact && <BlankAttributes product={product} />}
           <div className="flex items-center justify-between gap-2">
             {product.retail_price ? (
-              <p className={compact ? "tabular text-[11px] font-medium text-muted-foreground" : "tabular text-sm font-medium"}>{formatPrice(product.retail_price, product.currency)}</p>
+              <p className={compact ? "tabular text-[11px] font-medium text-muted-foreground" : "tabular text-sm font-medium"}><span className="font-normal opacity-70">From </span>{formatPrice(product.retail_price, product.currency, false, { hideDecimals: true })}</p>
             ) : compact ? (
               <p className="text-[11px] font-medium text-muted-foreground">Customize</p>
             ) : (
@@ -251,7 +251,6 @@ export function ProductCard({ product, size = "default", page: _page }: Props) {
       </div>
       <div className={compact ? "mt-1 min-w-0 px-0.5" : "mt-3 min-w-0 px-1"}>
         <h3 className={compact ? "truncate text-[11px] font-medium leading-tight tracking-tight" : "truncate text-sm font-medium tracking-tight"}>{product.title}</h3>
-        {!compact && <p className="mt-0.5 truncate text-xs font-normal text-muted-foreground">{product.store.name}</p>}
         <div className={compact ? "mt-0.5 flex items-center justify-between gap-1" : "mt-1.5 flex items-center justify-between gap-2"}>
           <p className={compact ? "tabular text-[11px] font-medium text-muted-foreground" : "tabular text-sm font-medium"}>{formatPrice(product.retail_price, product.currency)}</p>
           {hasRating && (

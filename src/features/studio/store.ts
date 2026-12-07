@@ -16,7 +16,7 @@ import type {
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 /** Perceived brightness 0..1 of a #rrggbb colour. */
-function luminance(hex: string) {
+export function luminance(hex: string) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) return 1;
   const n = parseInt(m[1]!, 16);

@@ -12,7 +12,7 @@ import {
 import { Link, Navigate, useNavigate, useSearch } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, ChevronLeft, ChevronRight, Heart, Loader2, Palette, Search } from "lucide-react";
+import { ArrowRight, Box, ChevronLeft, ChevronRight, Heart, Loader2, Palette, Search } from "lucide-react";
 import { useSearchSheet } from "@/features/market/searchStore";
 import { Tip } from "@/components/ui/tip";
 import { ColorDot } from "@/shared/components/ColorDot";
@@ -446,6 +446,7 @@ export function MarketplacePage() {
                   </div>
                   {featured.retail_price ? (
                     <p className="tabular shrink-0 text-xl font-semibold tracking-tight md:text-2xl">
+                      {isBlankFeatured && <span className="mr-1 text-xs font-normal opacity-70 md:text-sm">From</span>}
                       {formatPrice(featured.retail_price, featured.currency, false, { hideDecimals: true })}
                     </p>
                   ) : null}
@@ -698,8 +699,21 @@ function FeaturedVariants({ product, wash }: { product: ProductListItem; wash: s
   // BACKEND ASSUMPTION: `like_count` on list rows (see BACKEND_NOTES).
   const likes = (product as ProductListItem & { like_count?: number }).like_count;
   const sold = product.sold_quantity;
-  if (!colors.length && !sizes.length && !likes && !sold) return null;
   const pill = `inline-flex h-9 items-center gap-2 rounded-full px-3 text-[12px] ${wash}`;
+  // 3D pill: a published piece opens its page straight in the 3D viewer; a blank opens the 3D studio.
+  const threeD = (
+    <Tip label="See it in 3D">
+      {product.kind === "blank" ? (
+        <Link to="/studio" search={{ blank: product.slug }} className={`${pill} transition-opacity hover:opacity-70 active:scale-[0.98]`} aria-label={`View ${product.title} in 3D`}>
+          <Box className="h-3.5 w-3.5" strokeWidth={1.5} /> 3D view
+        </Link>
+      ) : (
+        <Link to="/product/$slug" params={{ slug: product.slug }} search={{ view: "3d" }} className={`${pill} transition-opacity hover:opacity-70 active:scale-[0.98]`} aria-label={`View ${product.title} in 3D`}>
+          <Box className="h-3.5 w-3.5" strokeWidth={1.5} /> 3D view
+        </Link>
+      )}
+    </Tip>
+  );
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Available options">
       {colors.length > 0 && (
@@ -728,6 +742,7 @@ function FeaturedVariants({ product, wash }: { product: ProductListItem; wash: s
           </span>
         </Tip>
       )}
+      {threeD}
       {likes ? (
         <Tip label={`${likes} people like this`}>
           <span className={`${pill} tabular`}><Heart className="h-3.5 w-3.5" strokeWidth={1.5} /> {likes}</span>
