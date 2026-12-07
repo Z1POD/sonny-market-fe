@@ -91,7 +91,7 @@ export function EscrowPanel({ orderId, money }: { orderId: string; money: (v: st
             onChange={(e) => setReason(e.target.value)}
             maxLength={2000}
             rows={3}
-            placeholder="What went wrong? (e.g. print quality poor)"
+            placeholder="What went wrong? (e.g. the finished item doesn't match my design)"
             className="w-full rounded-2xl border border-border bg-background p-4 text-sm outline-none transition-all duration-300 focus-visible:ring-4 focus-visible:ring-primary/15 focus:border-primary/50"
           />
           <div className="flex gap-2">

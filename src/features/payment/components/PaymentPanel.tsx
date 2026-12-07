@@ -180,7 +180,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
           title: o === "verified" ? "Payment successful" : "Payment in review",
           message:
             o === "verified"
-              ? `Order ${orderNumber} is confirmed and on its way to the printer.`
+              ? `Order ${orderNumber} is confirmed and has been passed to production.`
               : a.verificationMessage || `We couldn't confirm your payment for order ${orderNumber} just yet. Check again in a little while.`,
           actions:
             o === "verified"

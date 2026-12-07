@@ -206,7 +206,7 @@ export function StepReview({ mockupUrl, mockupUrls = [], onContinue }: Props) {
                   {activePrintAreas.length > 0 && !isCartOrigin && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {activePrintAreas.map((area) => (
-                        <Tip key={area.id} label="Print area that will be printed"><span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
+                        <Tip key={area.id} label="Area of the item where your design is produced"><span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
                           <Palette className="h-3 w-3" strokeWidth={1.5} />
                           {area.name}
                         </span></Tip>

@@ -674,6 +674,8 @@ export function StudioPage() {
               detail={canvasError}
               onRetry={() => window.location.reload()}
               retryLabel="Reload studio"
+              onSecondary={goBack}
+              secondaryLabel="Go back"
             />
           )}
           {dragging && !saveStep && (

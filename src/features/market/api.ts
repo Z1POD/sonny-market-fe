@@ -8,8 +8,10 @@ import {
   mapBlankListItem,
   mapCategories,
   mapPublishedDetail,
+  mapFeaturedRows,
   mapPublishedListItem,
   pageOf,
+  type RawFeaturedRow,
   type RawBlankListItem,
   type RawCategoryNode,
   type RawPublishedDetail,
@@ -238,12 +240,17 @@ export const marketApi = {
   suggestionTerms,
   /** Synthesised from the newest published products + the category tree. */
   getHomepage: async (): Promise<Homepage> => {
-    const [list, tree] = await Promise.all([
+    const [list, tree, featured] = await Promise.all([
       listPublished({ page_size: 12 }),
       api.get<RawCategoryNode[]>("/catalog/categories/tree/", PUBLIC).catch(() => [] as RawCategoryNode[]),
+      marketApi.getFeatured().catch(() => [] as ProductListItem[]),
     ]);
-    return buildHomepage(list.products, mapCategories(tree));
+    return buildHomepage(list.products, mapCategories(tree), featured);
   },
+
+  /** Admin-curated shelf: platform blanks and custom published products in one bare array (not paginated). */
+  getFeatured: async (): Promise<ProductListItem[]> =>
+    mapFeaturedRows(await api.get<RawFeaturedRow[]>("/products/featured/", PUBLIC)),
 
   listProducts: (params: ProductListParams = {}) => listPublished(params),
 

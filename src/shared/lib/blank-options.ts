@@ -1,11 +1,7 @@
 // src/shared/lib/blank-options.ts
 //
-// Colours and sizes shown on blank-product cards. The list endpoint may send them under several shapes (or not at
-// all), so they are normalised here; when the row carries none, the studio config of that blank is read once
-// (cached) to fill them in.
-
-import { useQuery } from "@tanstack/react-query";
-import { api } from "@/shared/api/client";
+// Colours and sizes shown on blank-product cards. Every list row carries `available_colors` / `available_sizes`;
+// they are normalised here (older shapes are still accepted). No extra request is made for them.
 
 export interface BlankColor { name: string; hex: string }
 export interface BlankOptions { colors: BlankColor[]; sizes: string[] }
@@ -44,35 +40,5 @@ export function pickBlankOptions(row: object): BlankOptions {
   return {
     colors: normalizeColors(r.colors ?? r.available_colors ?? r.color_options ?? r.colours),
     sizes: normalizeSizes(r.sizes ?? r.available_sizes ?? r.size_options),
-  };
-}
-
-interface ConfigLike {
-  colors?: { name?: string; hex?: string; in_stock?: boolean }[];
-  variants?: { options?: { id?: string; label?: string; values?: string[] }[] };
-}
-
-async function fetchFromStudio(slug: string): Promise<BlankOptions> {
-  const cfg = await api.get<ConfigLike>(`/studio/products/${encodeURIComponent(slug)}/config/`);
-  const sizeOpt = cfg.variants?.options?.find((o) => /size/i.test(`${o.id ?? ""} ${o.label ?? ""}`));
-  return {
-    colors: normalizeColors((cfg.colors ?? []).filter((c) => c.in_stock !== false)),
-    sizes: normalizeSizes(sizeOpt?.values ?? []),
-  };
-}
-
-/** The row's own data when present, else the studio config of the blank (signed-in users; fails quietly). */
-export function useBlankOptions(slug: string, initial: BlankOptions): BlankOptions {
-  const missing = initial.colors.length === 0 || initial.sizes.length === 0;
-  const q = useQuery({
-    queryKey: ["blank-options", slug],
-    queryFn: () => fetchFromStudio(slug),
-    enabled: missing && !!slug,
-    staleTime: 10 * 60_000,
-    retry: false,
-  });
-  return {
-    colors: initial.colors.length ? initial.colors : q.data?.colors ?? [],
-    sizes: initial.sizes.length ? initial.sizes : q.data?.sizes ?? [],
   };
 }

@@ -3,11 +3,13 @@ import { appToast as toast } from "@/lib/toaster";
 import { uploadArtworkFile } from "../api";
 import { useStudio } from "../store";
 import type { Layer } from "../types";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 /** Adds image files to the active zone straight away, then registers them in the background (used by the panel and drag & drop). */
 export function useArtworkUpload() {
   const qc = useQueryClient();
   const product = useStudio((s) => s.product);
+  const isMobile = useIsMobile();
 
   async function uploadOne(file: File) {
     if (!product) return;
@@ -27,6 +29,12 @@ export function useArtworkUpload() {
     const st = useStudio.getState();
     const preview = URL.createObjectURL(file);
     const id = st.addImage({ name: file.name.replace(/\.[^.]+$/, ""), src: preview, category: "upload", uploading: true });
+    // Small screens: the panel covers the model, so close it and say where the artwork landed.
+    if (isMobile) {
+      st.setPanel(null);
+      const zone = product.printZones.find((z) => z.id === st.activeZone);
+      toast.success(zone ? `Artwork added to ${zone.label}` : "Artwork added");
+    }
     try {
       const { assetId } = await uploadArtworkFile(file);
       useStudio.getState().updateLayer(id, { assetId, uploading: false } as Partial<Layer>);

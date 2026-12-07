@@ -80,7 +80,7 @@ export function CartDrawer() {
                 <ShoppingBag className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
               </span>
               <p className="text-xl font-medium tracking-tight">Your bag is empty</p>
-              <p className="text-sm text-muted-foreground">Pieces you add will wait for you here.</p>
+              <p className="text-sm text-muted-foreground">Pieces you add will wait here until you order.</p>
             </div>
           ) : (
             <ul className="space-y-5">

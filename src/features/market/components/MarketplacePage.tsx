@@ -18,7 +18,7 @@ import { Tip } from "@/components/ui/tip";
 import { ColorDot } from "@/shared/components/ColorDot";
 import { formatPrice } from "@/lib/format";
 import { haptics } from "@/shared/lib/haptics";
-import { blanksInfiniteQuery, categoriesQuery, homepageQuery, productQuery, productsInfiniteQuery } from "../queries";
+import { blanksInfiniteQuery, categoriesQuery, homepageQuery, productsInfiniteQuery } from "../queries";
 import { LimitedBadge } from "./LimitedBadge";
 import { SearchSuggestions } from "./SearchSuggestions";
 import { ProductCard } from "./ProductCard";
@@ -71,11 +71,13 @@ export function MarketplacePage() {
   const heroCollection = homepage?.hero[0];
 
   const carouselProducts: ProductListItem[] = useMemo(() => {
+    // The admin-curated shelf (blanks + custom published). Without one, fall back to the best-selling pieces.
     const pools = [
+      homepage?.featured ?? [],
       heroCollection?.products ?? [],
-      homepage?.trending.products ?? [],
     ];
-    if ((heroCollection?.products.length ?? 0) + (homepage?.trending.products.length ?? 0) < 3) {
+    if ((homepage?.featured.length ?? 0) === 0) pools.push(homepage?.trending.products ?? []);
+    if (pools.reduce((n, p) => n + p.length, 0) < 3) {
       pools.push(homepage?.new_arrivals.products ?? [], products.slice(0, 8));
     }
     const seen = new Set<string>();
@@ -89,7 +91,7 @@ export function MarketplacePage() {
       }
     }
     return combined.slice(0, 8);
-  }, [heroCollection, homepage?.trending.products, homepage?.new_arrivals.products, products]);
+  }, [heroCollection, homepage?.featured, homepage?.trending.products, homepage?.new_arrivals.products, products]);
 
   const pool = carouselProducts;
   const [activeIndex, setActiveIndex] = useState(0);
@@ -100,6 +102,7 @@ export function MarketplacePage() {
   }, [pool.length]);
 
   const featured = pool.length > 0 ? pool[activeIndex] : undefined;
+  const isBlankFeatured = featured?.kind === "blank";
   const hasMultipleSlides = pool.length > 1;
 
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -196,7 +199,7 @@ export function MarketplacePage() {
                   <Palette className="h-4 w-4" strokeWidth={1.5} /> Blank products
                 </p>
                 <h2 className="mt-3 text-3xl font-medium tracking-tight md:text-5xl">Make your own</h2>
-                <p className="mt-3 text-sm font-normal text-background/65">Pick a blank, open the studio and design something only you will wear.</p>
+                <p className="mt-3 text-sm font-normal text-background/65">Pick a blank, open the studio and design something only you will wear. We take it from there: production and delivery.</p>
               </div>
               {selectedBlank && (
                 <div className="min-w-0">
@@ -216,7 +219,9 @@ export function MarketplacePage() {
                   <div className="mt-4 flex items-end justify-between gap-4">
                     <div className="min-w-0">
                       <p className="truncate text-lg font-medium tracking-tight">{selectedBlank.title}</p>
-                      <p className="tabular mt-0.5 text-sm text-background/65">from {formatPrice(selectedBlank.retail_price, selectedBlank.currency)}</p>
+                      {selectedBlank.retail_price ? (
+                        <p className="tabular mt-0.5 text-sm text-background/65">from {formatPrice(selectedBlank.retail_price, selectedBlank.currency)}</p>
+                      ) : null}
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         {selectedBlank.blank_colors?.slice(0, 6).map((c) => (
                           <ColorDot key={c.name + c.hex} hex={c.hex} size={16} title={c.name} />
@@ -279,7 +284,7 @@ export function MarketplacePage() {
   const productRail = (eyebrow: string, title: string, items: ProductListItem[]) =>
     items.length > 0 ? (
       <section className={gutter}>
-        {sectionHead(eyebrow, title, "#explor")}
+        {sectionHead(eyebrow, title, "#explore")}
         <div className={railScroll}>
           {items.slice(0, 10).map((p, i) => (
             <div key={p.id} className={`${railItem} animate-silk-rise`} style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}>
@@ -330,22 +335,25 @@ export function MarketplacePage() {
                         >
                           <button
                             type="button"
-                            aria-label={`Open ${p.title}`}
+                            aria-label={p.kind === "blank" ? `Customize ${p.title}` : `Open ${p.title}`}
                             onClick={() => {
                               if (!on) return scrollToIndex(i);
                               haptics.impactOccurred("light");
-                              navigate({ to: "/product/$slug", params: { slug: p.slug } });
+                              if (p.kind === "blank") navigate({ to: "/studio", search: { blank: p.slug } });
+                              else navigate({ to: "/product/$slug", params: { slug: p.slug } });
                             }}
                             className={`relative block h-[clamp(220px,calc(100dvh_-_29rem_-_var(--tg-safe-area-top,0px)),620px)] w-full md:h-[min(62dvh,620px)] transition-all duration-500 ease-[var(--ease-silk)] ${on ? "scale-[1.15] opacity-100" : "scale-90 opacity-60"}`}
                           >
                             <div className="absolute inset-x-[18%] bottom-[6%] h-6 rounded-[50%] bg-foreground/20 blur-xl" aria-hidden />
-                            <img
+                            {(p.mockup_url || p.thumbnail_url) ? <img
                               src={p.mockup_url || p.thumbnail_url || ""}
                               alt={p.title}
                               className={`relative h-full w-full object-contain transition-transform duration-500 ease-[var(--ease-silk)] drop-shadow-[0_24px_28px_rgba(0,0,0,0.16)] origin-[50%_62%] ${on ? "scale-[1.4]" : "scale-100"}`}
                               draggable={false}
                               loading={i === 0 ? "eager" : "lazy"}
-                            />
+                            /> : (
+                              <span className="relative grid h-full w-full place-items-center opacity-60"><Palette className="h-16 w-16" strokeWidth={1} /></span>
+                            )}
                             {on && (
                               <span className="absolute left-0 top-0 z-20 flex flex-col items-start gap-1.5">
                                 {p.is_limited_edition && <LimitedBadge editionSize={p.edition_size} />}
@@ -387,6 +395,33 @@ export function MarketplacePage() {
                         <ChevronRight className="h-5 w-5" strokeWidth={1.5} />
                       </button>
                       </span>
+                      {/* Small screens: a gentle nudge on the first and last slide only, so it's clear the stage swipes. */}
+                      {activeIndex === 0 && (
+                        <motion.button
+                          type="button"
+                          aria-label="Next piece"
+                          onClick={goToNextSlide}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1, x: [0, 5, 0] }}
+                          transition={{ opacity: { duration: 0.3 }, x: { duration: 1.4, repeat: Infinity, ease: "easeInOut" } }}
+                          className={`absolute -right-2 top-1/2 z-20 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full ${wash} backdrop-blur-md active:scale-95 md:hidden`}
+                        >
+                          <ChevronRight className="h-5 w-5" strokeWidth={1.5} />
+                        </motion.button>
+                      )}
+                      {activeIndex === pool.length - 1 && (
+                        <motion.button
+                          type="button"
+                          aria-label="Previous piece"
+                          onClick={goToPrevSlide}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1, x: [0, -5, 0] }}
+                          transition={{ opacity: { duration: 0.3 }, x: { duration: 1.4, repeat: Infinity, ease: "easeInOut" } }}
+                          className={`absolute -left-2 top-1/2 z-20 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full ${wash} backdrop-blur-md active:scale-95 md:hidden`}
+                        >
+                          <ChevronLeft className="h-5 w-5" strokeWidth={1.5} />
+                        </motion.button>
+                      )}
                     </>
                   )}
                 </div>
@@ -399,7 +434,7 @@ export function MarketplacePage() {
                       {featured.title}
                     </h1>
                     <p className="mt-1.5 truncate text-sm font-normal opacity-70">
-                      {featured.store.name}
+                      {isBlankFeatured ? (featured.store.slug ? featured.store.name : "Blank · make it yours") : featured.store.name}
                       {featured.rating > 0 && (
                         <Tip label={`Average rating ${featured.rating.toFixed(1)} out of 5`} className="ml-1">
                           <span className="tabular">
@@ -409,9 +444,11 @@ export function MarketplacePage() {
                       )}
                     </p>
                   </div>
-                  <p className="tabular shrink-0 text-xl font-semibold tracking-tight md:text-2xl">
-                    {formatPrice(featured.retail_price, featured.currency)}
-                  </p>
+                  {featured.retail_price ? (
+                    <p className="tabular shrink-0 text-xl font-semibold tracking-tight md:text-2xl">
+                      {formatPrice(featured.retail_price, featured.currency, false, { hideDecimals: true })}
+                    </p>
+                  ) : null}
                 </div>
 
                 <FeaturedVariants product={featured} wash={wash} />
@@ -421,7 +458,7 @@ export function MarketplacePage() {
                   wash={wash}
                   onPick={(slug) => {
                     haptics.impactOccurred("light");
-                    navigate({ to: "/marketplace", search: { ...search, category: slug }, hash: "explor" });
+                    navigate({ to: "/marketplace", search: { ...search, category: slug }, hash: "explore" });
                   }}
                 />
 
@@ -440,21 +477,30 @@ export function MarketplacePage() {
                       ))}
                     </div>
                   ) : null}
-                <Link
-                  to="/product/$slug"
-                  params={{ slug: featured.slug }}
-                  onClick={() => haptics.impactOccurred("light")}
-                  className={`mt-4 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`}
-                >
-                  Shop this piece
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-current/15">
-                    <ArrowRight className="h-[18px] w-[18px]" strokeWidth={1.5} />
-                  </span>
-                </Link>
+                {(() => {
+                  const ctaClass = `mt-4 flex h-14 w-full items-center justify-between rounded-full pl-7 pr-2 text-sm font-medium ${tone === "dark" ? "bg-white text-neutral-900" : tone === "light" ? "bg-neutral-900 text-white" : "bg-foreground text-background"} transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30`;
+                  const arrow = (
+                    <span className="grid h-10 w-10 place-items-center rounded-full bg-current/15">
+                      <ArrowRight className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                    </span>
+                  );
+                  // A blank opens the studio with that blank; a published piece opens its page.
+                  return isBlankFeatured ? (
+                    <Link to="/studio" search={{ blank: featured.slug }} onClick={() => haptics.impactOccurred("light")} className={ctaClass}>
+                      Customize &amp; Order
+                      {arrow}
+                    </Link>
+                  ) : (
+                    <Link to="/product/$slug" params={{ slug: featured.slug }} onClick={() => haptics.impactOccurred("light")} className={ctaClass}>
+                      Shop this piece
+                      {arrow}
+                    </Link>
+                  );
+                })()}
 
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <div className="flex gap-1 text-sm">
-                    <a href="#explor" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Explor <ArrowRight className="h-3 w-3" /></a>
+                    <a href="#explore" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Explore <ArrowRight className="h-3 w-3" /></a>
                     <a href="#make-your-own" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Make your own <ArrowRight className="h-3 w-3" /></a>
                   </div>
                   <button type="button" aria-label="Search" onClick={() => openSearch(true)} className={`grid h-11 w-11 place-items-center rounded-full ${wash} backdrop-blur-md transition-all active:scale-95`}>
@@ -489,7 +535,7 @@ export function MarketplacePage() {
         {!isFiltered && homepage && productRail(
             homepage.trending.title || "Trending",
             "In rotation now",
-            homepage.trending.products
+            homepage.featured.length > 0 ? homepage.featured : homepage.trending.products
         )}
         {!isFiltered && homepage && productRail(
             homepage.new_arrivals.title || "New arrivals",
@@ -522,8 +568,8 @@ export function MarketplacePage() {
           </section>
         )}
 
-        {/* EXPLOR ALL */}
-        <section id="explor" className={`${gutter} scroll-mt-24`}>
+        {/* EXPLORe ALL */}
+        <section id="explore" className={`${gutter} scroll-mt-24`}>
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="silk-eyebrow">{isFiltered ? "Results" : "Marketplace"}</p>
@@ -554,7 +600,7 @@ export function MarketplacePage() {
                         aria-selected={active}
                         onClick={() => {
                           haptics.impactOccurred("light");
-                          navigate({ to: "/marketplace", search: { ...search, category: c.slug || undefined }, hash: "explor" });
+                          navigate({ to: "/marketplace", search: { ...search, category: c.slug || undefined }, hash: "explore" });
                         }}
                         className={`${pillBase} ${active ? pillOn : pillOff}`}
                       >
@@ -575,7 +621,7 @@ export function MarketplacePage() {
                     aria-pressed={active}
                     onClick={() => {
                       haptics.impactOccurred("light");
-                      navigate({ to: "/marketplace", search: { ...search, sort: o.value === "popular" ? undefined : o.value }, hash: "explor" });
+                      navigate({ to: "/marketplace", search: { ...search, sort: o.value === "popular" ? undefined : o.value }, hash: "explore" });
                     }}
                     className={`${pillBase} h-9 px-4 text-xs ${active ? pillOn : pillOff}`}
                   >
@@ -600,7 +646,7 @@ export function MarketplacePage() {
             search.q ? (
               <SearchSuggestions
                 query={search.q}
-                onSearch={(t) => navigate({ to: "/marketplace", search: { ...search, q: t }, hash: "explor" })}
+                onSearch={(t) => navigate({ to: "/marketplace", search: { ...search, q: t }, hash: "explore" })}
               />
             ) : (
               <div className="flex flex-col items-center py-20 text-center">
@@ -645,16 +691,13 @@ export function MarketplacePage() {
 }
 
 
-/** Row of pills for the featured piece: colours (stacked dots), sizes (mini chips) and likes/sold. Data from the cached product detail. */
+/** Row of pills for the featured piece: colours (stacked dots), sizes (mini chips) and sold count. All from the list row — no extra request. */
 function FeaturedVariants({ product, wash }: { product: ProductListItem; wash: string }) {
-  const { data } = useQuery({ ...productQuery(product.slug), staleTime: 5 * 60_000, retry: false });
-  const colors = (data?.colors ?? product.blank_colors?.map((c) => ({ id: c.name, name: c.name, hex: c.hex })) ?? []).filter((c) => !!c.hex);
-  const sizeSet: string[] = [];
-  for (const c of data?.colors ?? []) for (const z of c.sizes) if (!sizeSet.includes(z.label)) sizeSet.push(z.label);
-  const sizes = [...new Set((sizeSet.length ? sizeSet : product.blank_sizes ?? []).map(shortSize))];
+  const colors = (product.available_colors ?? product.blank_colors?.map((c) => ({ id: c.name, ...c })) ?? []).filter((c) => !!c.hex);
+  const sizes = [...new Set((product.available_sizes?.map((s) => s.label) ?? product.blank_sizes ?? []).map(shortSize))];
   // BACKEND ASSUMPTION: `like_count` on list rows (see BACKEND_NOTES).
   const likes = (product as ProductListItem & { like_count?: number }).like_count;
-  const sold = data?.stats?.sold_quantity ?? product.sold_quantity;
+  const sold = product.sold_quantity;
   if (!colors.length && !sizes.length && !likes && !sold) return null;
   const pill = `inline-flex h-9 items-center gap-2 rounded-full px-3 text-[12px] ${wash}`;
   return (

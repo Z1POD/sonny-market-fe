@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { AlertTriangle, Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -23,14 +24,14 @@ interface Props {
  * can be tapped while the studio is saving or after the canvas failed.
  */
 export function StudioOverlay({ tone = "busy", title, detail, steps, onRetry, retryLabel = "Try again", onSecondary, secondaryLabel }: Props) {
-  return (
+  const node = (
     <div
       role={tone === "error" ? "alertdialog" : "status"}
       aria-live="polite"
       aria-busy={tone === "busy"}
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-background/60 p-6 backdrop-blur-sm"
+      className="pointer-events-auto fixed inset-0 z-[300] flex items-center justify-center bg-background/60 p-6 backdrop-blur-sm"
     >
-      <div className="flex w-full max-w-xs flex-col items-center gap-3 text-center">
+      <div className="flex w-full max-w-xs flex-col items-center gap-3 text-center md:max-w-md md:gap-4 md:rounded-[28px] md:border md:border-border md:bg-background md:px-10 md:py-10 md:shadow-2xl">
         {tone === "busy" ? (
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         ) : (
@@ -39,7 +40,7 @@ export function StudioOverlay({ tone = "busy", title, detail, steps, onRetry, re
           </span>
         )}
         <div>
-          <p className={cn("font-semibold text-foreground", tone === "error" ? "text-base" : "text-sm")}>{title}</p>
+          <p className={cn("font-semibold text-foreground", tone === "error" ? "text-base md:text-lg" : "text-sm md:text-base")}>{title}</p>
           {detail && <p className="mt-1 text-xs text-muted-foreground">{detail}</p>}
         </div>
         {steps && steps.length > 0 && (
@@ -72,6 +73,9 @@ export function StudioOverlay({ tone = "busy", title, detail, steps, onRetry, re
       </div>
     </div>
   );
+  // Portal to <body>: the studio root is a fixed stacking context, so without this the overlay could never sit above
+  // the Radix dialogs (also portalled to <body>, z-50).
+  return typeof document === "undefined" ? node : createPortal(node, document.body);
 }
 
 /** Road-style progress: the filled part covers finished steps plus half of the active one, so it keeps moving. */

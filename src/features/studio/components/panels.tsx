@@ -34,6 +34,7 @@ import { useArtworkUpload } from "../hooks/useArtworkUpload";
 import { dropRecent, loadRecent, newestFirst, pushRecent } from "../lib/recent-artwork";
 import { selectSelectedLayer, useStudio } from "../store";
 import type { ArtworkItem, Layer, TextLayer } from "../types";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 /* ── primitives ──────────────────────────────────────────────────────── */
 
@@ -109,6 +110,7 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const premiumOk = tierAllows(product.userTier, product.editor.premiumArtworkMinTier);
   const { accepted, maxBytes } = { accepted: product.editor.upload.acceptedMimeTypes, maxBytes: product.editor.upload.maxBytes };
+  const isMobile = useIsMobile();
   const [confirm, confirmModal] = useConfirm();
   const [recent, setRecent] = useState<ArtworkItem[]>(() => loadRecent());
 
@@ -141,6 +143,8 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
     if (item.assetId) addImage({ name: item.name, src: item.src, category: "upload", assetId: item.assetId });
     else addImage({ name: item.name, src: item.src, category: item.category as "artwork" | "sticker" | "shape", artworkId: item.id });
     setRecent(pushRecent(item));
+    // Small screens: the panel covers the model, so close it once the artwork is placed.
+    if (isMobile) useStudio.getState().setPanel(null);
   }
 
   /** Only the user's own uploads can be deleted — never platform artwork (library, stickers, shapes, tied art). */
@@ -258,7 +262,7 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
       {tab === "artwork" && tied.length === 0 && recentLive.length > 0 && (
         <section className="space-y-2">
           <h3 className="px-0.5 text-xs font-medium text-muted-foreground">Recent</h3>
-          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" data-no-swipe>
             {recentLive.map((r) => <div key={r.id} className="w-[88px] shrink-0">{tile(r, true)}</div>)}
           </div>
         </section>

@@ -6,10 +6,16 @@ import type { Currency } from "@/shared/api/types";
  * Renders a server-provided amount with the server-provided symbol and decimal places.
  * Display only — money is never computed client-side.
  */
+export interface FormatPriceOptions {
+  /** Show whole units only ("$82" instead of "$82.00"); the amount is rounded. */
+  hideDecimals?: boolean;
+}
+
 export const formatPrice = (
   amount: number | string | null | undefined,
   currency?: Currency,
   reverse = false,
+  options: FormatPriceOptions = {},
 ): string => {
   if (reverse) {
     if (amount == null) return "";
@@ -23,11 +29,10 @@ export const formatPrice = (
   const n = typeof amount === "string" ? parseFloat(amount) : amount;
   if (n == null || Number.isNaN(n)) return "—";
   const sym = currency?.symbol ?? currency?.code ?? "";
-  const d = currency?.decimal_places ?? 0;
-  // const d = 0;
+  const d = options.hideDecimals ? 0 : (currency?.decimal_places ?? 0);
   const formatted = n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-  return sym === "$" ? `${sym}${formatted}` : `${sym} ${formatted}`.trim();
-  // return sym === "$" ? `${sym}${formatted}` : `${formatted} ${sym}`.trim();
+  // return sym === "$" ? `${sym}${formatted}` : `${sym} ${formatted}`.trim();
+  return sym === "$" ? `${sym}${formatted}` : `${formatted} ${sym}`.trim();
 };
 
 export const formatDate = (iso: string) =>

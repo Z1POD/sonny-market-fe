@@ -159,7 +159,7 @@ export function StudioCanvas() {
   if (!product) return null;
   const { light, camera, environment } = product;
   return (
-    <CanvasErrorBoundary modelUrl={product.model.url}>
+    <CanvasErrorBoundary onError={(e) => useStudio.getState().setCanvasError(e.message || "The 3D model or canvas couldn't load.")}>
       <Canvas
         shadows
         dpr={[1, 2]}

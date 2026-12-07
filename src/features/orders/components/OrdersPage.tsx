@@ -109,7 +109,7 @@ function EmptyOrders({ filtered }: { filtered: boolean }) {
       <p className="mt-2 text-sm font-normal text-muted-foreground">
         {filtered
           ? "Try a different filter or check back later."
-          : "Your orders will appear here once you place one."}
+          : "Design something, place your order and follow it through production here."}
       </p>
     </div>
   );

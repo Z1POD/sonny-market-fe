@@ -9,7 +9,7 @@ interface State {
 interface Props {
   children: ReactNode;
   /** When given, the boundary reports the failure and renders nothing so the caller can show its own fallback. */
-  onError?: () => void;
+  onError?: (error: Error) => void;
   /** Model URL to drop from drei's cache on retry (a failed load is otherwise remembered). */
   modelUrl?: string;
 }
@@ -21,8 +21,8 @@ export class CanvasErrorBoundary extends Component<Props, State> {
     return { error };
   }
 
-  override componentDidCatch() {
-    this.props.onError?.();
+  override componentDidCatch(error: Error) {
+    this.props.onError?.(error);
   }
 
   private retry = () => {

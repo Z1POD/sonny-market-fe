@@ -33,6 +33,10 @@ export interface RawOwner {
   store_banner_url?: string | null;
 }
 
+/** Option entries sent on every list row / detail (`id` is the option's code string, not a UUID). */
+export interface RawAvailableColor { id: string; code: string; name: string; hex: string; sort_order?: number }
+export interface RawAvailableSize { id: string; code: string; label: string; sort_order?: number }
+
 export interface RawPublishedListItem {
   /** Not in the contract yet; honoured when the backend adds it (either spelling). */
   is_limited_edition?: boolean;
@@ -52,9 +56,12 @@ export interface RawPublishedListItem {
   /** False when every variant is sold out. */
   in_stock?: boolean;
   allows_customization_on_top?: boolean;
-  /** Assumed: scene background (hex or CSS gradient) the transparent mockup was captured on. */
+  /** Scene background the transparent mockup was captured on; "transparent" when none is set (valid CSS). */
   background_color?: string | null;
   scene?: { background_color?: string | null } | null;
+  /** Options with at least one purchasable variant. Empty = temporarily unbuyable. */
+  available_colors?: RawAvailableColor[];
+  available_sizes?: RawAvailableSize[];
   is_active?: boolean;
   published_at: string;
 }
@@ -127,9 +134,16 @@ export interface RawBlankListItem {
   background_color?: string | null;
   scene?: { background_color?: string | null } | null;
   currency_code: string;
+  available_colors?: RawAvailableColor[];
+  available_sizes?: RawAvailableSize[];
   is_active?: boolean;
   created_at: string;
 }
+
+/** One row of `GET /products/featured/` (a bare array). `product` has the shape of the matching list row. */
+export type RawFeaturedRow =
+  | { id: string; kind: "blank"; position: number; product: RawBlankListItem }
+  | { id: string; kind: "custom_published"; position: number; product: RawPublishedListItem };
 
 export interface RawCategoryNode {
   id: string;
@@ -148,7 +162,17 @@ const currencyOfMoney = (m: RawMoney): Currency => ({
   decimal_places: m.currency_decimal_places ?? 2,
 });
 
+const optionColors = (v: RawAvailableColor[] | undefined) =>
+  Array.isArray(v) ? v.map((c) => ({ id: c.id, name: c.name, hex: c.hex || "#9ca3af" })) : undefined;
+const optionSizes = (v: RawAvailableSize[] | undefined) => (Array.isArray(v) ? v.map((s) => ({ id: s.id, label: s.label })) : undefined);
+
+/** The API sends both arrays on every row; an empty one means no purchasable combination today. */
+const hasNoOptions = (r: { available_colors?: unknown[]; available_sizes?: unknown[] }) =>
+  Array.isArray(r.available_colors) && Array.isArray(r.available_sizes) && (r.available_colors.length === 0 || r.available_sizes.length === 0);
+
 export function mapPublishedListItem(r: RawPublishedListItem): ProductListItem {
+  const colors = optionColors(r.available_colors);
+  const sizes = optionSizes(r.available_sizes);
   return {
     id: r.id,
     title: r.title,
@@ -170,7 +194,9 @@ export function mapPublishedListItem(r: RawPublishedListItem): ProductListItem {
     is_limited_edition: !!r.is_limited_edition,
     edition_size: r.edition_size ?? null,
     // Only "sold out" is surfaced on cards; exact counts are a detail-page matter.
-    available_quantity: r.in_stock === false ? 0 : null,
+    available_quantity: r.in_stock === false || hasNoOptions(r) ? 0 : null,
+    ...(colors ? { available_colors: colors } : {}),
+    ...(sizes ? { available_sizes: sizes } : {}),
     created_at: r.published_at,
     kind: "published",
     allows_customization_on_top: r.allows_customization_on_top ?? false,
@@ -181,6 +207,8 @@ export function mapPublishedListItem(r: RawPublishedListItem): ProductListItem {
 
 export function mapBlankListItem(r: RawBlankListItem): ProductListItem {
   const opts = pickBlankOptions(r);
+  const colors = optionColors(r.available_colors);
+  const sizes = optionSizes(r.available_sizes);
   return {
     id: r.id,
     title: r.name,
@@ -200,7 +228,25 @@ export function mapBlankListItem(r: RawBlankListItem): ProductListItem {
     background_color: ambientOf(r),
     ...(opts.colors.length ? { blank_colors: opts.colors } : {}),
     ...(opts.sizes.length ? { blank_sizes: opts.sizes } : {}),
+    ...(colors ? { available_colors: colors } : {}),
+    ...(sizes ? { available_sizes: sizes } : {}),
   };
+}
+
+/** Featured shelf rows → the same list-row view model as everywhere else; rows that can't be bought/customized today are dropped. */
+export function mapFeaturedRows(rows: RawFeaturedRow[]): ProductListItem[] {
+  const out: ProductListItem[] = [];
+  for (const row of [...rows].sort((a, b) => a.position - b.position)) {
+    const p = row.product;
+    if (!p || p.is_active === false) continue;
+    if (row.kind === "blank") {
+      if (hasNoOptions(row.product)) continue; // nothing to customize with today
+      out.push(mapBlankListItem(row.product));
+    } else if (row.kind === "custom_published") {
+      out.push(mapPublishedListItem(row.product));
+    }
+  }
+  return out;
 }
 
 export const pageOf = (items: ProductListItem[], count: number, next: string | null, page: number, pageSize: number): ProductListResponse => ({
@@ -324,10 +370,11 @@ export function flattenCategories(tree: RawCategoryNode[], out: CategoryCard[] =
 }
 
 /** The contract has no curated homepage; derive the sections from the newest published products. */
-export function buildHomepage(items: ProductListItem[], categories: CategoryCard[]): Homepage {
+export function buildHomepage(items: ProductListItem[], categories: CategoryCard[], featured: ProductListItem[] = []): Homepage {
   const trending = [...items].sort((a, b) => b.sold_quantity - a.sold_quantity).slice(0, 6);
   return {
     hero: [],
+    featured,
     trending: { title: "Trending", products: trending },
     new_arrivals: { title: "New arrivals", products: items.slice(0, 6) },
     top_stores: [],

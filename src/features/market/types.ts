@@ -27,6 +27,9 @@ export interface ProductListItem {
   /** Blank products only: available colours and sizes (when the API provides them). */
   blank_colors?: { name: string; hex: string }[];
   blank_sizes?: string[];
+  /** Options a buyer can order today (both kinds). The list row carries them, so cards and the hero need no extra call. */
+  available_colors?: { id: string; name: string; hex: string }[];
+  available_sizes?: { id: string; label: string }[];
   rating: number;
   review_count: number;
   sold_quantity: number;
@@ -80,6 +83,8 @@ export interface CategoryCard {
 
 export interface Homepage {
   hero: HomepageCollection[];
+  /** Admin-curated shelf (`/products/featured/`): platform blanks and custom published products, in position order. */
+  featured: ProductListItem[];
   trending: HomepageSection;
   new_arrivals: HomepageSection;
   top_stores: StoreCard[];

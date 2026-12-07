@@ -81,7 +81,15 @@ export function PaymentVerifyingOverlay({
       aria-busy={!result}
       aria-live="assertive"
       aria-label={result?.title ?? title}
-      className="fixed inset-0 z-[500] flex touch-none select-none items-center justify-center bg-background/80 p-6 backdrop-blur-xl animate-silk-rise"
+      className={cn(
+        "fixed inset-0 z-[500] flex touch-none select-none", 
+        "items-center justify-center", 
+        result?.kind === "verified" && "bg-emerald/20",
+        result?.kind === "failed" && "bg-maroon/20",
+        result?.kind === "pending_review" && "bg-background/80",
+        "p-6 backdrop-blur-xl animate-silk-rise"
+
+      )}
       onPointerDown={(e) => e.stopPropagation()}
     >
       {result ? (
@@ -89,7 +97,7 @@ export function PaymentVerifyingOverlay({
           <span
             className={cn(
               "grid h-20 w-20 place-items-center rounded-full",
-              result.kind === "verified" && "bg-emerald/10 text-emerald",
+              result.kind === "verified" && "bg-emerald/40 text-emerald",
               result.kind === "pending_review" && "bg-muted text-foreground",
               result.kind === "failed" && "bg-destructive/10 text-destructive",
             )}
