@@ -384,7 +384,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
 
       {/* 2. Verify: opens the modal where the buyer says which bank they paid from. */}
       {payable.length > 0 && (
-        <div className="space-y-2">
+        <div className="sticky bottom-0 z-20 -mx-5 space-y-2 bg-gradient-to-t from-background from-75% to-transparent px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6">
           <Button size="lg" className="h-14 w-full bg-foreground text-[15px] text-background [background-image:none] hover:bg-foreground/90" disabled={pay.isPending} onClick={openForm}>
             Verify payment
           </Button>
@@ -484,7 +484,8 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                       placeholder={shape.account === "phone" ? "0911 234 567" : "•".repeat(shape.suffixLength)}
                       className={fieldCls("account")}
                     />
-                    {err("account") && <span role="alert" className="mt-1 block text-[11px] font-normal text-destructive">{err("account")}</span>}
+                    {err("account") ? <span role="alert" className="mt-1 block text-[11px] font-normal text-destructive">{err("account")}</span>
+                      : shape.account === "suffix" ? <span className="mt-1 block text-[11px] font-normal">{shape.suffixLength} digits, as this bank requires</span> : null}
                   </label>
                 )}
 

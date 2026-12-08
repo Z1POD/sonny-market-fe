@@ -36,7 +36,7 @@ export function PaymentSheet({ open, onOpenChange, orderId, orderNumber, amountL
     <Sheet open={open} onOpenChange={(o) => { if (!busy) onOpenChange(o); }}>
       <SheetContent
         side="bottom"
-        className="max-h-[92dvh] overflow-y-auto rounded-t-[36px] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6"
+        className="max-h-[92dvh] overflow-y-auto rounded-t-[36px] px-5 pb-0 pt-6"
         onInteractOutside={guard}
         onPointerDownOutside={guard}
         onEscapeKeyDown={guard}

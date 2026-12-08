@@ -5,7 +5,7 @@ import type { PaymentMethod } from "./api";
 const m = (o: Partial<PaymentMethod>): PaymentMethod => ({
   id: "1", code: "x", name: "X", kind: "bank_transfer", description: "", instructions: "", logoUrl: null, currencyCode: "ETB",
   feeAmount: "0", feeIsPercentage: false, supportsScreenshot: false, supportsUrl: false, supportsTransactionId: false,
-  requiresAccountNumber: false, receiptLabel: "", receiptPlaceholder: "", receiptHelpText: "", accountLabel: "Account number",
+  requiresAccountNumber: false, accountLength: null, receiptLabel: "", receiptPlaceholder: "", receiptHelpText: "", accountLabel: "Account number",
   estimatedProcessingHours: null, merchantAccounts: [], display: {}, ...o,
 });
 
@@ -34,6 +34,7 @@ describe("validation", () => {
     expect(s).toMatchObject({ reference: "id", account: "suffix", suffixLength: 5 });
     expect(Object.keys(validateForm(s, { reference: "", account: "", hasFile: false }))).toEqual(["reference", "account"]);
     expect(validateForm(s, { reference: "FT23123ABCD", account: "12345", hasFile: false })).toEqual({});
+    expect(shapeOf(m({ requiresAccountNumber: true, accountLength: 4 })).suffixLength).toBe(4);
     const p = shapeOf(m({ kind: "mobile_money", supportsTransactionId: true, requiresAccountNumber: true, accountLabel: "Phone" }));
     expect(p.account).toBe("phone");
     const shot = shapeOf(m({ supportsScreenshot: true }));

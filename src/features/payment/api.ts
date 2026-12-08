@@ -36,6 +36,8 @@ export interface PaymentMethod {
   receiptPlaceholder: string;
   receiptHelpText: string;
   accountLabel: string;
+  /** Digits the bank needs for the payer-account field (e.g. 5 = last 5 digits). null → not sent by the server yet. */
+  accountLength: number | null;
   estimatedProcessingHours: number | null;
   /** Where the buyer sends the money. */
   merchantAccounts: MerchantAccount[];
@@ -107,6 +109,8 @@ interface RawMethod {
   receipt_placeholder?: string;
   receipt_help_text?: string;
   account_label?: string;
+  /** ASSUMED backend field: how many digits `payer_account` must have for this method. */
+  account_length?: number | null;
   estimated_processing_hours?: number | null;
   merchant_accounts?: { account_name?: string; account_number?: string; short_code?: string; account_type?: string }[];
   display?: Record<string, unknown>;
@@ -148,6 +152,7 @@ const mapMethod = (m: RawMethod): PaymentMethod => ({
   receiptPlaceholder: m.receipt_placeholder ?? "",
   receiptHelpText: m.receipt_help_text ?? "",
   accountLabel: m.account_label || "Account number",
+  accountLength: typeof m.account_length === "number" && m.account_length > 0 ? m.account_length : null,
   estimatedProcessingHours: m.estimated_processing_hours ?? null,
   merchantAccounts: (m.merchant_accounts ?? []).map((a) => ({
     accountName: a.account_name ?? "",

@@ -82,6 +82,9 @@ export function parseApiError(data: unknown, status: number) {
   return { message: d?.detail || d?.message || `HTTP ${status}`, code: e?.code, fields: undefined };
 }
 
+/** Set once the server has rejected the X-App-Source header at the CORS stage. */
+let sourceHeaderBlocked = false;
+
 async function request<T>(method: Method, path: string, opts: RequestOptions = {}): Promise<T> {
   const { body, params, auth = true, headers: extra = {}, signal } = opts;
 
@@ -101,20 +104,35 @@ async function request<T>(method: Method, path: string, opts: RequestOptions = {
     ...extra,
   };
   const source = appSource();
-  if (source && !headers["X-App-Source"]) headers["X-App-Source"] = source;
+  const addedSource = !!source && !sourceHeaderBlocked && !headers["X-App-Source"];
+  if (addedSource) headers["X-App-Source"] = source!;
   if (auth && !headers["Authorization"]) {
     const token = getStoredToken();
     if (token) headers["Authorization"] = `Token ${token}`;
   }
 
-  let res: Response;
-  try {
-    res = await fetch(url.toString(), {
+  const send = (h: Record<string, string>) =>
+    fetch(url.toString(), {
       method,
-      headers,
+      headers: h,
       body: isFormData ? (body as FormData) : body !== undefined ? JSON.stringify(body) : undefined,
       signal,
     });
+
+  let res: Response;
+  try {
+    try {
+      res = await send(headers);
+    } catch (err) {
+      if ((err as Error)?.name === "AbortError" || !addedSource) throw err;
+      // A custom header the server's CORS rules don't list makes the browser block the whole request with a
+      // bare "Failed to fetch". Drop it for the rest of the session and retry once: the request never reached
+      // the API, so nothing is duplicated.
+      sourceHeaderBlocked = true;
+      const { "X-App-Source": _drop, ...rest } = headers;
+      void _drop;
+      res = await send(rest);
+    }
   } catch (err) {
     if ((err as Error)?.name === "AbortError") throw err;
     throw new ApiError("Can't reach the server. Check your connection and try again.", 0, null);

@@ -22,11 +22,12 @@ export function shapeOf(m: PaymentMethod): FormShape {
   const label = m.accountLabel.toLowerCase();
   const phone = m.requiresAccountNumber && (m.kind === "mobile_money" || /phone|mobile|msisdn/.test(label));
   const n = /last\s*(\d+)|(\d+)\s*digit/.exec(label);
-  const suffixLength = n ? Number(n[1] ?? n[2]) : 5;
+  // Server-provided length wins, then a number in the label ("last 5 digits"), then the usual 5.
+  const suffixLength = m.accountLength ?? (n ? Number(n[1] ?? n[2]) : 5);
   return {
     reference,
     account: m.requiresAccountNumber ? (phone ? "phone" : "suffix") : null,
-    suffixLength: suffixLength >= 3 && suffixLength <= 12 ? suffixLength : 5,
+    suffixLength: suffixLength >= 2 && suffixLength <= 20 ? suffixLength : 5,
     screenshot: m.supportsScreenshot,
     screenshotRequired: m.supportsScreenshot && reference === null,
   };
