@@ -109,11 +109,11 @@ export function UploadTile({ row = false }: { row?: boolean }) {
         aria-label="Upload artwork"
         title={`${types} · up to ${Math.round(upload0.maxBytes / 1024 / 1024)} MB`}
         className={row
-          ? "flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-dashed border-foreground/30 bg-muted/50 text-foreground transition active:scale-[0.98]"
+          ? "glass flex h-12 w-full items-center justify-center gap-2.5 rounded-full border border-border text-foreground transition active:scale-[0.98]"
           : "flex aspect-square flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-foreground/30 bg-muted/50 text-foreground transition active:scale-95"}
       >
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground"><Upload className="h-4 w-4" /></span>
-        <span className="text-[13px] font-semibold">{row ? "Upload your own" : "Upload"}</span>
+        <span className="text-[13px] font-semibold">{row ? "Upload your design" : "Upload"}</span>
       </button>
       <input
         ref={fileRef}
