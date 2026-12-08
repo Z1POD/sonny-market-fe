@@ -204,6 +204,36 @@ function TopBar({ onSave, onBack }: { onSave: () => void; onBack: () => void }) 
   );
 }
 
+/**
+ * Phones, edit mode: Continue floats over the bottom-right of the 3D canvas, right above the tool dock, with the
+ * live price inside it. It stays one thumb-reach from the panels without taking any room from them, and the
+ * theme toggle rides along beside it. (The product name is already on the canvas / in the cart later.)
+ */
+function MobileContinue({ onSave }: { onSave: () => void }) {
+  const saving = useStudio((s) => s.saving);
+  const estimate = useLiveEstimate();
+  return (
+    <div
+      className="pointer-events-none absolute right-3 z-20 flex items-center gap-2"
+      style={{ bottom: "calc(var(--dock-h) + 0.75rem)" }}
+    >
+      <div className="glass pointer-events-auto rounded-full border border-border shadow-glass"><ThemeToggle /></div>
+      <button
+        onClick={onSave}
+        disabled={saving}
+        aria-label="Continue"
+        className="pointer-events-auto flex h-12 items-center gap-2 rounded-full bg-primary pl-5 pr-4 text-primary-foreground shadow-glass transition-all active:scale-95 disabled:opacity-60"
+      >
+        <span className="flex flex-col items-start leading-tight">
+          <span className="text-[13px] font-semibold">{saving ? "Saving" : "Continue"}</span>
+          <span className="text-[10px] tabular-nums opacity-80">{estimate}</span>
+        </span>
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+      </button>
+    </div>
+  );
+}
+
 /** Phones only: title in one corner, theme + Continue in the other, sitting on top of the tool tabs. */
 function DockHeader({ onSave, className }: { onSave: () => void; className?: string }) {
   const product = useStudio((s) => s.product!);
@@ -290,7 +320,7 @@ function DesktopPanel() {
  * Phones, edit mode: the studio is split — 3D preview on top (60%), this panel below (40%).
  * Adjust (the true-size placement board) is the home view; the tab row at the bottom switches tools.
  */
-function MobileDock({ onSave }: { onSave: () => void }) {
+function MobileDock() {
   const panel = useStudio((s) => s.panel);
   const active = panel ?? "adjust";
   return (
@@ -299,9 +329,7 @@ function MobileDock({ onSave }: { onSave: () => void }) {
       className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col rounded-t-[28px] border-t border-border bg-background shadow-glass"
       style={{ height: "var(--dock-h)" }}
     >
-      {/* Adjust gets the whole dock: no title / Continue row there (the other tabs keep it). */}
-      {active !== "adjust" && <DockHeader onSave={onSave} />}
-      <div className={cn("flex min-h-0 flex-1 flex-col px-4", active === "adjust" && "pt-3")}>
+      <div className="flex min-h-0 flex-1 flex-col px-4 pt-3">
         {active === "adjust" ? (
           <AdjustBody compact />
         ) : (
@@ -645,7 +673,7 @@ export function StudioPage() {
           {mode === "edit" ? (
             <>
               {isMobile ? (
-                <MobileDock onSave={handleSave} />
+                <><MobileDock /><MobileContinue onSave={handleSave} /></>
               ) : (
                 <div className="pointer-events-none absolute left-5 top-1/2 z-20 -translate-y-1/2">
                   <ToolRail />
