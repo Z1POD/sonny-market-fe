@@ -22,6 +22,8 @@ export function StorePage({ storeId }: { storeId: string }) {
   const products = data?.pages.flatMap((p) => p.products) ?? [];
   const total = data?.pages[0]?.total_results ?? products.length;
   const store = products[0]?.store;
+  const theme = store?.theme;
+  const bannerUrl = theme?.banner_url || store?.banner_url;
 
   const back = () => {
     safeBack(router, "/marketplace");
@@ -31,10 +33,10 @@ export function StorePage({ storeId }: { storeId: string }) {
     <div className="pb-24 md:pb-10">
       {/* Banner: edge to edge from the top of the screen (behind the floating header on desktop). */}
       <section className="relative md:-mt-[5.5rem]">
-        <div className="relative h-52 w-full overflow-hidden bg-muted md:h-80">
-          {store?.banner_url ? (
-            <img src={store.banner_url} alt="" className="h-full w-full object-cover" />
-          ) : (
+        <div className="relative h-52 w-full overflow-hidden bg-muted md:h-80" style={theme?.background ? { background: theme.background } : undefined}>
+          {bannerUrl ? (
+            <img src={bannerUrl} alt="" className="h-full w-full object-cover" />
+          ) : theme?.background ? null : (
             <div className="h-full w-full bg-gradient-to-br from-primary/10 via-muted to-primary/20" />
           )}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-background to-transparent" />
@@ -47,8 +49,8 @@ export function StorePage({ storeId }: { storeId: string }) {
             {store?.logo_url ? <img src={store.logo_url} alt="" className="h-full w-full object-cover" /> : store ? store.name.slice(0, 1).toUpperCase() : <StoreIcon className="h-8 w-8 text-muted-foreground" strokeWidth={1.5} />}
           </div>
           <div className="min-w-0 pb-2 animate-silk-rise">
-            <p className="silk-eyebrow">Creator store</p>
-            <h1 className="mt-1 truncate text-3xl font-medium tracking-tight md:text-5xl">{store?.name ?? (isLoading ? "…" : "Store")}</h1>
+            <p className="silk-eyebrow" style={theme?.accent ? { color: theme.accent } : undefined}>Creator store</p>
+            <h1 className="mt-1 truncate text-3xl font-medium tracking-tight md:text-5xl" style={theme?.text ? { color: theme.text } : undefined}>{store?.name ?? (isLoading ? "…" : "Store")}</h1>
             {total > 0 && <p className="tabular mt-1 text-xs text-muted-foreground">{total} {total === 1 ? "piece" : "pieces"}</p>}
           </div>
         </div>

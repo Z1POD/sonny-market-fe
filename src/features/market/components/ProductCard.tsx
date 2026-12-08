@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Heart, Loader2, Palette, Plus } from "lucide-react";
-import { WishlistButton, useWishlistCount } from "@/features/wishlist/WishlistButton";
+import { ArrowUpRight, Loader2, Palette, Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { WishlistButton } from "@/features/wishlist/WishlistButton";
 import { appToast as toast } from "@/lib/toaster";
 import { haptics } from "@/shared/lib/haptics";
 import { useCart } from "../store";
@@ -125,7 +126,6 @@ export function ProductCard({ product, size = "default", page: _page }: Props) {
   const tileStyle = { background: stageBackground(ambientOf(product)) };
   const imgWrap =
     "absolute inset-0 flex items-center justify-center p-0 transition-transform duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.04]";
-  const wishes = useWishlistCount(product.id, product.wishlist_count);
 
   const photo = image ? (
     <img
@@ -210,6 +210,13 @@ export function ProductCard({ product, size = "default", page: _page }: Props) {
     >
       <div className={tile} style={tileStyle}>
         <div className={imgWrap}>{photo}</div>
+        {/* Floating heart, top-right of the photo. */}
+        <WishlistButton
+          productId={product.id}
+          label={product.title}
+          size={compact ? 11 : 16}
+          className={cn("absolute z-10 bg-background/70 backdrop-blur-md", compact ? "right-1 top-1 h-5 w-5" : "right-3 top-3 h-9 w-9")}
+        />
         <div className={compact ? "absolute left-1.5 top-1.5 flex flex-col items-start gap-0.5" : "absolute left-3 top-3 flex flex-col items-start gap-1.5"}>
           {!compact && product.is_limited_edition && <LimitedBadge editionSize={product.edition_size} />}
           {stockBadge && (
@@ -254,10 +261,6 @@ export function ProductCard({ product, size = "default", page: _page }: Props) {
         <h3 className={compact ? "truncate text-[11px] font-medium leading-tight tracking-tight" : "truncate text-sm font-medium tracking-tight"}>{product.title}</h3>
         <div className={compact ? "mt-0.5 flex items-center justify-between gap-1" : "mt-1.5 flex items-center justify-between gap-2"}>
           <p className={compact ? "tabular text-[11px] font-medium text-muted-foreground" : "tabular text-sm font-medium"}>{formatPrice(product.retail_price, product.currency)}</p>
-          <span className={compact ? "inline-flex items-center gap-0.5 text-[9px] text-muted-foreground" : "inline-flex items-center gap-1 text-[11px] text-muted-foreground"}>
-            <WishlistButton productId={product.id} label={product.title} size={compact ? 11 : 14} className={compact ? "h-5 w-5" : "h-7 w-7 -mr-1"} />
-            {wishes > 0 && <span className="tabular" aria-label={`${wishes} wishlisted`}>{compact ? wishes : wishes.toLocaleString()}</span>}
-          </span>
         </div>
       </div>
     </Link>

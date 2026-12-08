@@ -15,6 +15,15 @@ export interface Currency {
   decimal_places?: number;
 }
 
+/** Creator-chosen storefront look. */
+export interface StoreTheme {
+  banner_url?: string;
+  /** CSS colour or gradient shown behind / instead of the banner image. */
+  background?: string;
+  accent?: string;
+  text?: string;
+}
+
 export interface ProductListItem {
   id: string;
   title: string;
@@ -23,7 +32,7 @@ export interface ProductListItem {
   mockup_url?: string | null;
   retail_price: string;
   currency: Currency;
-  store: { name: string; slug: string; logo_url?: string; banner_url?: string };
+  store: { name: string; slug: string; logo_url?: string; banner_url?: string; theme?: StoreTheme };
   /** Blank products only: available colours and sizes (when the API provides them). */
   blank_colors?: { name: string; hex: string }[];
   blank_sizes?: string[];

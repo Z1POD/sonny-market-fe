@@ -26,6 +26,7 @@ import { useCheckoutStore } from "@/features/checkout/store";
 import { PaymentSheet } from "@/features/payment/components/PaymentSheet";
 import { EscrowPanel } from "@/features/escrow/EscrowPanel";
 import { ORDER_STATUS_LABEL } from "../api";
+import { OrderPaymentDetails } from "./OrderPaymentDetails";
 
 //     Status helpers                                                             
 
@@ -437,6 +438,7 @@ function OrderDetailContent({
       {/* Timeline */}
       {section === "timeline" && (
         <div className="animate-silk-rise pt-2">
+          <OrderPaymentDetails order={order} symbol={sym} />
           {orderSteps.map((step, i) => (
             <TimelineStep
               key={step.key}

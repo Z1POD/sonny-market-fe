@@ -547,7 +547,6 @@ function ProductDetailContent({
               by <span className="font-medium text-foreground">{product.store.name}</span>
               <ChevronRight className="h-3.5 w-3.5 opacity-60 transition-transform duration-300 group-hover:translate-x-0.5" strokeWidth={1.5} />
             </Link>
-            {product.description && <p className="mt-1 line-clamp-2 text-sm font-normal leading-relaxed text-muted-foreground lg:line-clamp-none">{product.description}</p>}
             {(product.stats.view_count > 0 || product.stats.sold_quantity > 0 || wishes > 0) && (
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 {product.stats.view_count > 0 && (
@@ -668,6 +667,7 @@ function ProductDetailContent({
 function ProductDetailsTable({ product }: { product: ProductDetail }) {
   const info = product.details;
   const rows: { label: string; value: string }[] = [];
+  if (product.description) rows.push({ label: "Description", value: product.description });
   if (info.name) rows.push({ label: "Style", value: info.name });
   if (info.brand) rows.push({ label: "Brand", value: info.brand });
   if (info.fit) rows.push({ label: "Fit", value: info.fit });

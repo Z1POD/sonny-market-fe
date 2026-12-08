@@ -80,6 +80,12 @@ export interface PaymentAttempt {
   payerAccount: string;
   hasReceipt: boolean;
   verificationMessage: string;
+  /** Bank / wallet the buyer paid through (when the server names it). */
+  methodName: string;
+  /** Receiving account the money went to, when reported. */
+  paidTo: string;
+  createdAt: string | null;
+  verifiedAt: string | null;
 }
 
 interface RawMethod {
@@ -115,6 +121,12 @@ interface RawAttempt {
   payer_account?: string;
   receipt_asset?: unknown;
   verification_message?: string;
+  payment_method?: string | { id?: string; name?: string; code?: string } | null;
+  payment_method_name?: string;
+  merchant_account?: { account_name?: string; account_number?: string } | null;
+  created_at?: string;
+  verified_at?: string | null;
+  updated_at?: string;
 }
 
 const mapMethod = (m: RawMethod): PaymentMethod => ({
@@ -155,6 +167,10 @@ const mapAttempt = (a: RawAttempt): PaymentAttempt => ({
   payerAccount: a.payer_account ?? "",
   hasReceipt: a.receipt_asset != null && a.receipt_asset !== "",
   verificationMessage: a.verification_message ?? "",
+  methodName: a.payment_method_name ?? (a.payment_method && typeof a.payment_method === "object" ? a.payment_method.name ?? "" : ""),
+  paidTo: a.merchant_account ? [a.merchant_account.account_name, a.merchant_account.account_number].filter(Boolean).join(" · ") : "",
+  createdAt: a.created_at ?? null,
+  verifiedAt: a.verified_at ?? null,
 });
 
 export const paymentApi = {

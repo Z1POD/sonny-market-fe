@@ -327,6 +327,9 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
         </div>
       )}
 
+      {/* While a submitted payment is waiting on a check, the bank list stays hidden until "Submit a different receipt". */}
+      {!openAttempt && (
+        <>
       {/* 1. Where to send the money: every merchant account, with its bank. */}
       <section className="space-y-3">
         <div>
@@ -394,6 +397,9 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
         <Button size="lg" variant="outline" className="h-12 w-full rounded-full" disabled={pay.isPending} onClick={payCash}>
           Confirm cash on delivery
         </Button>
+      )}
+
+        </>
       )}
 
       {/* Verification modal: pick the bank you paid from, then fill only that method's fields. */}

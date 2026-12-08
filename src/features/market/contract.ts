@@ -10,6 +10,7 @@ import type {
   Currency,
   Homepage,
   ProductListItem,
+  StoreTheme,
   ProductListResponse,
 } from "./types";
 import { mapViewer3D, type RawViewer3D } from "@/features/studio/contract";
@@ -30,6 +31,8 @@ export interface RawStore {
   banner_url?: string | null;
   is_verified?: boolean;
   is_accepting_orders?: boolean;
+  /** Storefront theme chosen by the creator. Key names are read tolerantly (see storeTheme). */
+  theme?: Record<string, unknown> | null;
 }
 
 export interface RawOwner {
@@ -194,7 +197,26 @@ function storeOfOwner(owner: RawOwner | undefined) {
     slug: String(owner?.id ?? ""),
     ...(logo ? { logo_url: logo } : {}),
     ...(banner ? { banner_url: banner } : {}),
+    ...(storeTheme(owner?.store) ? { theme: storeTheme(owner?.store) } : {}),
   };
+}
+
+const themeStr = (t: Record<string, unknown>, ...keys: string[]) => {
+  for (const k of keys) { const v = t[k]; if (typeof v === "string" && v.trim()) return v.trim(); }
+  return undefined;
+};
+
+/** Creator theme → what the storefront banner needs. Unknown shapes yield undefined (default look). */
+export function storeTheme(raw: RawStore | null | undefined): StoreTheme | undefined {
+  const t = raw?.theme;
+  if (!t || typeof t !== "object") return undefined;
+  const out: StoreTheme = {
+    banner_url: themeStr(t, "banner_url", "banner_image", "banner"),
+    background: themeStr(t, "banner_background", "banner_color", "background", "background_color", "gradient"),
+    accent: themeStr(t, "accent_color", "primary_color", "accent", "primary"),
+    text: themeStr(t, "text_color", "foreground", "text"),
+  };
+  return out.banner_url || out.background || out.accent || out.text ? out : undefined;
 }
 
 export function mapPublishedListItem(r: RawPublishedListItem): ProductListItem {

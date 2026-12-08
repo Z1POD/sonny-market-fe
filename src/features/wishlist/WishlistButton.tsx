@@ -16,7 +16,7 @@ export function WishlistButton({ productId, className, size = 16, label }: { pro
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); haptics.impactOccurred("light"); void toggle(productId); }}
       className={cn("grid place-items-center rounded-full transition-all duration-300 active:scale-90", className)}
     >
-      <Heart style={{ width: size, height: size }} strokeWidth={1.5} className={cn("transition-colors", on ? "fill-rose-500 text-rose-500" : "text-current")} />
+      <Heart style={{ width: size, height: size }} strokeWidth={1.5} className={cn("transition-colors", on ? "fill-gold text-gold" : "text-current")} />
     </button>
   );
 }

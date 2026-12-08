@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { needsNewAttempt, needsVerify, openAttemptOf, type PaymentAttempt } from "./api";
 
 const att = (id: string, status: string): PaymentAttempt => ({
-  id, orderId: "o", status, amount: "10.00", receiptIdentifier: "", payerAccount: "", hasReceipt: false, verificationMessage: "",
+  id, orderId: "o", status, amount: "10.00", receiptIdentifier: "", payerAccount: "", hasReceipt: false, verificationMessage: "", methodName: "", paidTo: "", createdAt: null, verifiedAt: null,
 });
 
 describe("payment attempt statuses (verification contract §4)", () => {

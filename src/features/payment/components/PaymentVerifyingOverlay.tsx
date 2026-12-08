@@ -42,19 +42,31 @@ interface Props {
 
 const STORY = ["Order placed", "In production", "Ready", "Delivered"];
 
-/** Where the order goes next: the first step is done, the rest are still ahead. */
-function OrderStory() {
+/** Where the order is: steps up to `current` are checked, and the line runs half-way on towards the next dot. */
+function OrderStory({ current = 0 }: { current?: number }) {
   return (
     <ol aria-label="Order progress" className="flex w-full items-start justify-between px-1">
-      {STORY.map((label, i) => (
-        <li key={label} className="relative flex flex-1 flex-col items-center gap-2">
-          {i > 0 && <span aria-hidden className="absolute right-1/2 top-[9px] h-px w-full bg-white/25" />}
-          <span className={cn("relative z-10 grid h-[18px] w-[18px] place-items-center rounded-full", i === 0 ? "bg-emerald-300 text-[#04261c]" : "border border-white/40 bg-[#04261c]")}>
-            {i === 0 && <Check className="h-3 w-3" strokeWidth={3} />}
-          </span>
-          <span className={cn("text-[11px] leading-tight", i === 0 ? "font-medium text-white" : "text-white/55")}>{label}</span>
-        </li>
-      ))}
+      {STORY.map((label, i) => {
+        const reached = i <= current;
+        return (
+          <li key={label} className="relative flex flex-1 flex-col items-center gap-2">
+            {i > 0 && (
+              <span aria-hidden className="absolute right-1/2 top-[9px] h-px w-full bg-white/25">
+                {/* Full colour behind a reached step; half-way when this is the step after the current one. */}
+                {i - 1 < current ? (
+                  <span className="absolute inset-y-0 left-0 w-full bg-emerald-300" />
+                ) : i - 1 === current ? (
+                  <span className="absolute inset-y-0 left-0 w-1/2 bg-emerald-300" />
+                ) : null}
+              </span>
+            )}
+            <span className={cn("relative z-10 grid h-[18px] w-[18px] place-items-center rounded-full", reached ? "bg-emerald-300 text-[#04261c]" : "border border-white/40 bg-[#04261c]")}>
+              {reached && <Check className="h-3 w-3" strokeWidth={3} />}
+            </span>
+            <span className={cn("text-[11px] leading-tight", reached ? "font-medium text-white" : "text-white/55")}>{label}</span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
