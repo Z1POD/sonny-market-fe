@@ -211,9 +211,10 @@ function TopBar({ onSave, onBack }: { onSave: () => void; onBack: () => void }) 
  */
 function MobileContinue({ onSave }: { onSave: () => void }) {
   const saving = useStudio((s) => s.saving);
+  const estimate = useLiveEstimate();
   return (
     <div
-      className="pointer-events-none absolute inset-x-3 z-20 flex items-center justify-between gap-2"
+      className="pointer-events-none absolute right-3 z-20 flex items-center gap-2"
       style={{ bottom: "calc(var(--dock-h) + 0.75rem)" }}
     >
       <div className="glass pointer-events-auto rounded-full border border-border shadow-glass"><ThemeToggle /></div>
@@ -223,7 +224,10 @@ function MobileContinue({ onSave }: { onSave: () => void }) {
         aria-label="Continue"
         className="pointer-events-auto flex h-12 items-center gap-2 rounded-full bg-primary pl-5 pr-4 text-primary-foreground shadow-glass transition-all active:scale-95 disabled:opacity-60"
       >
-        <span className="text-[14px] font-semibold">{saving ? "Saving" : "Continue"}</span>
+        <span className="flex flex-col items-start leading-tight">
+          <span className="text-[13px] font-semibold">{saving ? "Saving" : "Continue"}</span>
+          <span className="text-[10px] tabular-nums opacity-80">{estimate}</span>
+        </span>
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
       </button>
     </div>
@@ -328,9 +332,13 @@ function MobileDock() {
       <div className="flex min-h-0 flex-1 flex-col px-4 pt-3">
         {active === "adjust" ? (
           <AdjustBody compact />
+        ) : active === "artwork" ? (
+          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-3">
+            <PanelBody panel={active} />
+          </div>
         ) : (
           <>
-            <PanelHeader panel={active} className="pb-2" />
+            <PanelHeader panel={active} className="shrink-0 pb-2" />
             <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-3">
               <PanelBody panel={active} />
             </div>
