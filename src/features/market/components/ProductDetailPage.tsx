@@ -9,6 +9,7 @@ import { WishlistButton, useWishlistCount } from "@/features/wishlist/WishlistBu
 import { productStartParam } from "@/lib/telegram-start-param";
 import { useMemo, useState, useEffect } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { ProductDetailSkeleton } from "./ProductDetailSkeleton";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, Box, Check, ChevronDown, ChevronLeft, ChevronRight, Eye, Heart, Image as ImageIcon, Loader2, Minus, Palette, Plus, Share2, ShoppingBag, Star, TrendingUp } from "lucide-react";
@@ -46,20 +47,7 @@ export function ProductDetailPage({
   const addToCart = useCart((s) => s.add);
   const openCart = useCart((s) => s.openDrawer);
 
-  if (isLoading) {
-    return (
-      <div className="mx-auto max-w-[1200px] lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-12 lg:px-10 lg:pt-16" aria-busy="true">
-        <div className="h-[62dvh] animate-pulse bg-muted lg:h-[82dvh] lg:rounded-3xl" />
-        <div className="relative z-10 -mt-8 space-y-4 rounded-t-[36px] bg-background px-5 pt-6 lg:mt-0 lg:px-0">
-          <div className="h-8 w-2/3 animate-pulse rounded-2xl bg-muted" />
-          <div className="h-12 animate-pulse rounded-2xl bg-muted" />
-          <div className="h-11 w-1/2 animate-pulse rounded-full bg-muted" />
-          <div className="h-20 animate-pulse rounded-3xl bg-muted" />
-          <div className="flex justify-center pt-4"><BrandLoader size="md" /></div>
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return <ProductDetailSkeleton />;
 
   if (isError || !product) {
     return (

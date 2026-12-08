@@ -332,9 +332,13 @@ function MobileDock() {
       <div className="flex min-h-0 flex-1 flex-col px-4 pt-3">
         {active === "adjust" ? (
           <AdjustBody compact />
+        ) : active === "artwork" ? (
+          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-3">
+            <PanelBody panel={active} />
+          </div>
         ) : (
           <>
-            <PanelHeader panel={active} className="pb-2" />
+            <PanelHeader panel={active} className="shrink-0 pb-2" />
             <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-3">
               <PanelBody panel={active} />
             </div>

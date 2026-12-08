@@ -10,6 +10,8 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    // Start fetching a page the moment a finger / pointer lands on its link.
+    defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
   });
   setupRouterSsrQueryIntegration({

@@ -515,15 +515,38 @@ export function MarketplacePage() {
       )}
 
       {!isFiltered && isHomepageLoading && (
-        <section className="-mt-[var(--tg-safe-area-top,0px)] md:mt-0 bg-muted">
-          <div className={`${gutter} pb-10 pt-[calc(var(--tg-safe-area-top,0px)+4.75rem)] md:pt-28`}>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-center md:gap-14">
-              <div className="mx-auto aspect-[4/5] w-[78%] max-w-[420px] animate-pulse rounded-[36px] bg-muted md:w-full" />
-              <div className="space-y-4">
-                <div className="h-8 w-2/3 animate-pulse rounded-full bg-muted" />
-                <div className="h-4 w-1/3 animate-pulse rounded-full bg-muted" />
-                <div className="h-11 w-full animate-pulse rounded-full bg-muted" />
-                <div className="h-14 w-full animate-pulse rounded-full bg-muted" />
+        <section className="relative -mt-[var(--tg-safe-area-top,0px)] flex min-h-[100dvh] flex-col overflow-hidden bg-muted/40 md:mt-0" aria-busy="true" aria-label="Loading featured pieces">
+          <div className={`${gutter} relative z-10 flex flex-1 flex-col justify-center pb-8 pt-[calc(var(--tg-safe-area-top,0px)+4.25rem)] md:pb-16 md:pt-28`}>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-center md:gap-14">
+              {/* Slides: the centred piece with the next one peeking in, like the real stage */}
+              <div className="no-scrollbar -mx-5 flex gap-3 overflow-hidden px-[11%] pb-6 pt-2 md:mx-0 md:pt-8">
+                <div className="aspect-[4/5] w-[86%] max-w-[460px] shrink-0 animate-pulse rounded-[36px] bg-muted" />
+                <div className="aspect-[4/5] w-[86%] max-w-[460px] shrink-0 animate-pulse rounded-[36px] bg-muted/60" />
+              </div>
+              <div className="min-w-0">
+                {/* Title + price */}
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1 space-y-2.5">
+                    <div className="h-7 w-3/4 animate-pulse rounded-full bg-muted" />
+                    <div className="h-3.5 w-1/3 animate-pulse rounded-full bg-muted" />
+                  </div>
+                  <div className="h-7 w-20 animate-pulse rounded-full bg-muted" />
+                </div>
+                {/* Variant pills: 3D view, colours, sizes, sold */}
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {[88, 72, 96, 64].map((w, i) => <div key={i} className="h-9 animate-pulse rounded-full bg-muted" style={{ width: w }} />)}
+                </div>
+                {/* Category pills */}
+                <div className="mt-4 flex gap-2 overflow-hidden">
+                  {[76, 92, 68, 84, 72].map((w, i) => <div key={i} className="h-9 shrink-0 animate-pulse rounded-full bg-muted" style={{ width: w }} />)}
+                </div>
+                {/* Slide dots */}
+                <div className="mt-4 flex justify-center gap-1.5">
+                  <div className="h-1 w-5 animate-pulse rounded-full bg-muted" />
+                  {[0, 1, 2].map((i) => <div key={i} className="h-1 w-1.5 animate-pulse rounded-full bg-muted" />)}
+                </div>
+                {/* CTA */}
+                <div className="mt-4 h-14 w-full animate-pulse rounded-full bg-muted" />
               </div>
             </div>
           </div>
