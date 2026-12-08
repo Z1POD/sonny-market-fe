@@ -221,7 +221,7 @@ function MobileContinue({ onSave }: { onSave: () => void }) {
         onClick={onSave}
         disabled={saving}
         aria-label="Continue"
-        className="pointer-events-auto flex h-12 items-center gap-2 rounded-full bg-primary pl-5 pr-4 text-primary-foreground shadow-glass transition-all active:scale-95 disabled:opacity-60"
+        className="pointer-events-auto flex h-10 items-center gap-2 rounded-full bg-primary pl-4 pr-3 text-primary-foreground shadow-glass transition-all active:scale-95 disabled:opacity-60"
       >
         <span className="text-[14px] font-semibold">{saving ? "Saving" : "Continue"}</span>
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
