@@ -39,7 +39,7 @@ import { resolveAllZoneMethods } from "../lib/zone-method";
 import { studioConfigQuery } from "../queries";
 import { useStudio } from "../store";
 import type { MockupCapture, PanelId, SaveDesignResult } from "../types";
-import { ArtworkPanel, ColorPanel, LayersPanel, TextPanel, UploadButton, ZonesPanel } from "./panels";
+import { ArtworkPanel, ColorPanel, LayersPanel, TextPanel, ZonesPanel } from "./panels";
 import { StudioCanvas } from "./StudioCanvas";
 import { StudioOverlay, type OverlayStep } from "./StudioOverlay";
 import { AdjustBody, AdjustSheet } from "./AdjustSheet";
@@ -92,7 +92,6 @@ function PanelHeader({ panel, onClose, className }: { panel: SheetPanel; onClose
     <div className={cn("flex shrink-0 items-center justify-between gap-2", className)}>
       <h2 className="text-[17px] font-semibold tracking-tight text-foreground">{PANEL_TITLES[panel]}</h2>
       <div className="flex items-center gap-2">
-        {panel === "artwork" && <UploadButton />}
         {onClose && (
           <button aria-label="Close panel" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground">
             <X className="h-3.5 w-3.5" />
@@ -179,7 +178,7 @@ function TopBar({ onSave, onBack }: { onSave: () => void; onBack: () => void }) 
   // Inside the Telegram mini app the native back button is shown, so ours is hidden.
   const showWebBack = useShowWebBack();
   return (
-    <header className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-start gap-3 px-3 pt-[calc(var(--tg-safe-area-top,0px)+env(safe-area-inset-top)+2.25rem)] sm:px-5 sm:pt-[calc(var(--tg-safe-area-top,0px)+2rem)]">
+    <header className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-start gap-3 px-3 pt-[calc(max(var(--tg-safe-area-top,0px),env(safe-area-inset-top,0px))+0.5rem)] sm:px-5 md:pt-5">
       <div className="glass pointer-events-auto hidden h-12 items-center justify-self-start rounded-full border border-border px-5 shadow-glass md:flex">
         <div className="leading-tight">
           <p className="text-[14px] font-semibold tracking-tight text-foreground">{product.name}</p>

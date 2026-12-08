@@ -66,8 +66,16 @@ export function useSplashBoot(redirect?: string) {
             await useAuthStore.getState().hydrate().catch(() => {});
           }
           const st = useAuthStore.getState();
-          if (st.status !== "authenticated" && isTelegram && tg?.initData) {
-            await st.loginWithTelegram(tg.initData);
+          // Read Telegram straight from the page, not from hook state: that state is set in an effect and can still be
+          // empty when this runs, which used to leave Telegram users signed out until they pressed something.
+          const initData = tg?.initData || (window as unknown as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData;
+          if (st.status !== "authenticated" && initData) {
+            try {
+              await st.loginWithTelegram(initData);
+            } catch {
+              await sleep(900); // one quiet retry (flaky network on app open) before showing an error
+              await useAuthStore.getState().loginWithTelegram(initData);
+            }
           }
         } catch (e) {
           if (!alive()) return;
@@ -90,7 +98,7 @@ export function useSplashBoot(redirect?: string) {
       if (!alive()) return;
       setPhase("ready");
     },
-    [qc, tg, isTelegram],
+    [qc, tg],
   );
 
   // Wait one tick for useTelegram() to resolve `tg`/`isTelegram` before signing in.

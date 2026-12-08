@@ -95,13 +95,12 @@ const iconBtn =
 
 /* ── Artwork ─────────────────────────────────────────────────────────── */
 
-/** Compact "Upload" action that lives in the panel header, next to the close button (always reachable, never scrolled away). */
-export function UploadButton() {
+/** First tile of every Design tab: pick files from the device and add them to the design. */
+export function UploadTile() {
   const upload0 = useStudio((s) => s.product?.editor.upload);
-  const allowed = useStudio((s) => s.product?.editor.artworkAllowed.uploads);
   const { upload } = useArtworkUpload();
   const fileRef = useRef<HTMLInputElement>(null);
-  if (!allowed || !upload0) return null;
+  if (!upload0) return null;
   const types = upload0.acceptedMimeTypes.map((m) => m.split("/")[1]!.replace("svg+xml", "svg").replace("jpeg", "jpg").toUpperCase()).join(", ");
   return (
     <>
@@ -109,9 +108,10 @@ export function UploadButton() {
         onClick={() => fileRef.current?.click()}
         aria-label="Upload artwork"
         title={`${types} · up to ${Math.round(upload0.maxBytes / 1024 / 1024)} MB`}
-        className="flex h-8 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground transition-transform active:scale-95"
+        className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-foreground/30 bg-muted/50 text-foreground transition active:scale-95"
       >
-        <Upload className="h-3.5 w-3.5" /> Upload
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground"><Upload className="h-4 w-4" /></span>
+        <span className="text-[11px] font-semibold">Upload</span>
       </button>
       <input
         ref={fileRef}
@@ -134,7 +134,8 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
   const allow = product0.editor.artworkAllowed;
   const tied = allow.tied ? product0.editor.tiedArtwork : [];
   const tabs = ([
-    ...(allow.library ? (["artwork", "sticker", "shape"] as const) : []),
+    // "sticker" is the combined Stickers & shapes tab.
+    ...(allow.library ? (["artwork", "sticker"] as const) : []),
     ...(allow.uploads ? (["mine"] as const) : []),
   ]) as ArtworkItem["category"][];
   const [tab0, setTab] = useState<ArtworkItem["category"]>(tabs[0] ?? "artwork");
@@ -149,13 +150,26 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
   const qc = useQueryClient();
   const slug = product.slug;
   const libraryOn = allow.library && tab !== "mine";
-  const library = useInfiniteQuery(studioArtworkQuery(tab === "mine" ? "artwork" : tab, slug, libraryOn));
+  const qMain = useInfiniteQuery(studioArtworkQuery(tab === "sticker" ? "sticker" : "artwork", slug, libraryOn));
+  const qShapes = useInfiniteQuery(studioArtworkQuery("shape", slug, libraryOn && tab === "sticker"));
+  const merged = tab === "sticker";
+  const libQueries = merged ? [qMain, qShapes] : [qMain];
+  // One view over the one or two library queries behind the current tab.
+  const library = {
+    items: libQueries.flatMap((q) => q.data?.pages.flatMap((p) => p.items) ?? []),
+    isLoading: libQueries.some((q) => q.isLoading),
+    isError: libQueries.some((q) => q.isError),
+    hasNextPage: libQueries.some((q) => q.hasNextPage),
+    isFetchingNextPage: libQueries.some((q) => q.isFetchingNextPage),
+    fetchNextPage: () => Promise.all(libQueries.filter((q) => q.hasNextPage).map((q) => q.fetchNextPage())),
+    refetch: () => Promise.all(libQueries.map((q) => q.refetch())),
+  };
   // The user's own uploads feed the "Recent" strip and the Mine tab (newest first).
   const mineQuery = useInfiniteQuery(studioArtworkQuery("mine", slug, allow.uploads));
   const mine = newestFirst(mineQuery.data?.pages.flatMap((p) => p.items) ?? []);
   // The server lists the tied rows first; they are already shown in their own section, so drop the repeats.
   const tiedIds = new Set(tied.map((t) => t.id));
-  const libraryItems = (library.data?.pages.flatMap((p) => p.items) ?? []).filter((i) => !tiedIds.has(i.id));
+  const libraryItems = library.items.filter((i) => !tiedIds.has(i.id));
   const items = tab === "mine" ? mine : libraryItems;
 
   // An upload deleted elsewhere (e.g. from the Telegram mini-app) must not linger in "Recent": once the whole
@@ -258,9 +272,8 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
           onChange={(v) => setTab(v as ArtworkItem["category"])}
           options={[
             { value: "artwork", aria: "Artwork", label: <span className="flex items-center gap-1.5"><ImageIcon className="h-3.5 w-3.5" />Artwork</span> },
-            { value: "sticker", aria: "Stickers", label: <span className="flex items-center gap-1.5"><Smile className="h-3.5 w-3.5" />Stickers</span> },
-            { value: "shape", aria: "Shapes", label: <span className="flex items-center gap-1.5"><Shapes className="h-3.5 w-3.5" />Shapes</span> },
-            { value: "mine", aria: "My uploads", label: <span className="flex items-center gap-1.5"><Upload className="h-3.5 w-3.5" />Mine</span> },
+            { value: "sticker", aria: "Stickers and shapes", label: <span className="flex items-center gap-1.5"><Smile className="h-3.5 w-3.5" />Stickers &amp; shapes</span> },
+            { value: "mine", aria: "My uploads", label: <span className="flex items-center gap-1.5"><Upload className="h-3.5 w-3.5" />Uploads</span> },
           ].filter((o) => tabs.includes(o.value as ArtworkItem["category"]))}
         />}
       </div>
@@ -297,11 +310,13 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
             </div>
           ) : (
             <div className="grid grid-cols-3 gap-2">
+              {/* Upload is always the first tile, whichever tab you are on. */}
+              {allow.uploads && <UploadTile />}
               {items.map((i) => tile(i, tab === "mine"))}
             </div>
           )}
           {!loading && items.length === 0 && tab === "mine" && (
-            <p className="pt-1 text-center text-xs text-muted-foreground">Tap Upload (top right) to add your own artwork.</p>
+            <p className="pt-1 text-center text-xs text-muted-foreground">Your uploads will appear here.</p>
           )}
           {!loading && items.length === 0 && tab !== "mine" && tied.length === 0 && !library.isError && (
             <p className="py-6 text-center text-sm text-muted-foreground">Nothing here yet.</p>
@@ -455,7 +470,7 @@ export function ColorPanel({ compact = false }: { compact?: boolean }) {
   const current = product.colors.find((c) => c.id === colorId);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 px-1.5">
       <Section title="Garment color" action={<span className="text-[13px] text-foreground">{current?.name}</span>}>
         <div className={cn("flex flex-wrap gap-3", compact && "justify-center")}>
           {product.colors.map((c) => (

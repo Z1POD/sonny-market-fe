@@ -176,7 +176,7 @@ export function ProductCard({ product, size = "default", page: _page }: Props) {
           {!compact && <BlankAttributes product={product} />}
           <div className="flex items-center justify-between gap-2">
             {product.retail_price ? (
-              <p className={compact ? "tabular text-[11px] font-medium text-muted-foreground" : "tabular text-sm font-medium"}><span className="font-normal opacity-70">From </span>{formatPrice(product.retail_price, product.currency, false, { hideDecimals: true })}</p>
+              <p className={compact ? "tabular text-[11px] font-medium text-muted-foreground" : "tabular text-sm font-medium"}><span className="font-normal opacity-70">From </span>{formatPrice(product.retail_price, product.currency)}</p>
             ) : compact ? (
               <p className="text-[11px] font-medium text-muted-foreground">Customize</p>
             ) : (

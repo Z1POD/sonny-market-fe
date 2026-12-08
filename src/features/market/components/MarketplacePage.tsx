@@ -284,7 +284,7 @@ export function MarketplacePage() {
   const productRail = (eyebrow: string, title: string, items: ProductListItem[]) =>
     items.length > 0 ? (
       <section className={gutter}>
-        {sectionHead(eyebrow, title, "#explore")}
+        {sectionHead(eyebrow, title, "#explor")}
         <div className={railScroll}>
           {items.slice(0, 10).map((p, i) => (
             <div key={p.id} className={`${railItem} animate-silk-rise`} style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}>
@@ -459,7 +459,7 @@ export function MarketplacePage() {
                   wash={wash}
                   onPick={(slug) => {
                     haptics.impactOccurred("light");
-                    navigate({ to: "/marketplace", search: { ...search, category: slug }, hash: "explore" });
+                    navigate({ to: "/marketplace", search: { ...search, category: slug }, hash: "explor" });
                   }}
                 />
 
@@ -501,7 +501,7 @@ export function MarketplacePage() {
 
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <div className="flex gap-1 text-sm">
-                    <a href="#explore" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Explore <ArrowRight className="h-3 w-3" /></a>
+                    <a href="#explor" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Explor <ArrowRight className="h-3 w-3" /></a>
                     <a href="#make-your-own" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Make your own <ArrowRight className="h-3 w-3" /></a>
                   </div>
                   <button type="button" aria-label="Search" onClick={() => openSearch(true)} className={`grid h-11 w-11 place-items-center rounded-full ${wash} backdrop-blur-md transition-all active:scale-95`}>
@@ -569,8 +569,8 @@ export function MarketplacePage() {
           </section>
         )}
 
-        {/* EXPLORe ALL */}
-        <section id="explore" className={`${gutter} scroll-mt-24`}>
+        {/* EXPLOR ALL */}
+        <section id="explor" className={`${gutter} scroll-mt-24`}>
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="silk-eyebrow">{isFiltered ? "Results" : "Marketplace"}</p>
@@ -601,7 +601,7 @@ export function MarketplacePage() {
                         aria-selected={active}
                         onClick={() => {
                           haptics.impactOccurred("light");
-                          navigate({ to: "/marketplace", search: { ...search, category: c.slug || undefined }, hash: "explore" });
+                          navigate({ to: "/marketplace", search: { ...search, category: c.slug || undefined }, hash: "explor" });
                         }}
                         className={`${pillBase} ${active ? pillOn : pillOff}`}
                       >
@@ -622,7 +622,7 @@ export function MarketplacePage() {
                     aria-pressed={active}
                     onClick={() => {
                       haptics.impactOccurred("light");
-                      navigate({ to: "/marketplace", search: { ...search, sort: o.value === "popular" ? undefined : o.value }, hash: "explore" });
+                      navigate({ to: "/marketplace", search: { ...search, sort: o.value === "popular" ? undefined : o.value }, hash: "explor" });
                     }}
                     className={`${pillBase} h-9 px-4 text-xs ${active ? pillOn : pillOff}`}
                   >
@@ -647,7 +647,7 @@ export function MarketplacePage() {
             search.q ? (
               <SearchSuggestions
                 query={search.q}
-                onSearch={(t) => navigate({ to: "/marketplace", search: { ...search, q: t }, hash: "explore" })}
+                onSearch={(t) => navigate({ to: "/marketplace", search: { ...search, q: t }, hash: "explor" })}
               />
             ) : (
               <div className="flex flex-col items-center py-20 text-center">

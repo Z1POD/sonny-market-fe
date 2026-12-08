@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { RotateCw, Maximize2, X, Trash2, Copy } from "lucide-react";
+import { RotateCw, Maximize2, X, Trash2, Copy, ImagePlus, Type } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { luminance, useStudio } from "../store";
 import type { Layer, PrintZone } from "../types";
@@ -164,13 +164,18 @@ function ZoneBoard({ zone }: { zone: PrintZone }) {
           <BoardLayer key={l.id} layer={l} selected={l.id === selectedId} boardRef={ref} />
         ))}
         {zoneLayers.length === 0 && (
-          <div className="absolute inset-0 flex items-center justify-center px-3">
+          <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-2 px-3">
             <button
               onClick={(e) => { e.stopPropagation(); useStudio.getState().setPanel("artwork"); }}
-              className="rounded-full px-3 py-1.5 text-[11px] font-medium underline underline-offset-2"
-              style={{ color: dark ? "rgba(255,255,255,0.85)" : "rgba(0,0,0,0.7)" }}
+              className="glass flex h-8 items-center gap-1.5 rounded-full border border-border px-3.5 text-[12px] font-medium text-foreground shadow-elevated transition-transform active:scale-95"
             >
-              + Add design or text
+              <ImagePlus className="h-3.5 w-3.5" /> Design
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); useStudio.getState().setPanel("text"); }}
+              className="glass flex h-8 items-center gap-1.5 rounded-full border border-border px-3.5 text-[12px] font-medium text-foreground shadow-elevated transition-transform active:scale-95"
+            >
+              <Type className="h-3.5 w-3.5" /> Text
             </button>
           </div>
         )}
