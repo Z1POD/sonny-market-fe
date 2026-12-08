@@ -178,7 +178,10 @@ function TopBar({ onSave, onBack }: { onSave: () => void; onBack: () => void }) 
   // Inside the Telegram mini app the native back button is shown, so ours is hidden.
   const showWebBack = useShowWebBack();
   return (
-    <header className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-start gap-3 px-3 pt-[calc(max(var(--tg-safe-area-top,0px),env(safe-area-inset-top,0px))+0.5rem)] sm:px-5 md:pt-5">
+    <header className={cn("pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-start gap-3 px-3 sm:px-5 md:pt-5",
+        // Inside Telegram the safe-area var already clears its native header; sit the pill up in that band.
+        showWebBack ? "pt-[calc(max(var(--tg-safe-area-top,0px),env(safe-area-inset-top,0px))+0.5rem)]" : "pt-[max(0.5rem,calc(max(var(--tg-safe-area-top,0px),env(safe-area-inset-top,0px))-2.75rem))]",
+      )}>
       <div className="glass pointer-events-auto hidden h-12 items-center justify-self-start rounded-full border border-border px-5 shadow-glass md:flex">
         <div className="leading-tight">
           <p className="text-[14px] font-semibold tracking-tight text-foreground">{product.name}</p>
@@ -296,8 +299,9 @@ function MobileDock({ onSave }: { onSave: () => void }) {
       className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col rounded-t-[28px] border-t border-border bg-background shadow-glass"
       style={{ height: "var(--dock-h)" }}
     >
-      <DockHeader onSave={onSave} />
-      <div className="flex min-h-0 flex-1 flex-col px-4">
+      {/* Adjust gets the whole dock: no title / Continue row there (the other tabs keep it). */}
+      {active !== "adjust" && <DockHeader onSave={onSave} />}
+      <div className={cn("flex min-h-0 flex-1 flex-col px-4", active === "adjust" && "pt-3")}>
         {active === "adjust" ? (
           <AdjustBody compact />
         ) : (

@@ -96,7 +96,7 @@ const iconBtn =
 /* ── Artwork ─────────────────────────────────────────────────────────── */
 
 /** First tile of every Design tab: pick files from the device and add them to the design. */
-export function UploadTile() {
+export function UploadTile({ row = false }: { row?: boolean }) {
   const upload0 = useStudio((s) => s.product?.editor.upload);
   const { upload } = useArtworkUpload();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -108,10 +108,12 @@ export function UploadTile() {
         onClick={() => fileRef.current?.click()}
         aria-label="Upload artwork"
         title={`${types} · up to ${Math.round(upload0.maxBytes / 1024 / 1024)} MB`}
-        className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-foreground/30 bg-muted/50 text-foreground transition active:scale-95"
+        className={row
+          ? "flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-dashed border-foreground/30 bg-muted/50 text-foreground transition active:scale-[0.98]"
+          : "flex aspect-square flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-foreground/30 bg-muted/50 text-foreground transition active:scale-95"}
       >
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground"><Upload className="h-4 w-4" /></span>
-        <span className="text-[11px] font-semibold">Upload</span>
+        <span className="text-[13px] font-semibold">{row ? "Upload your own" : "Upload"}</span>
       </button>
       <input
         ref={fileRef}
@@ -134,7 +136,7 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
   const allow = product0.editor.artworkAllowed;
   const tied = allow.tied ? product0.editor.tiedArtwork : [];
   const tabs = ([
-    // "sticker" is the combined Stickers & shapes tab.
+    // "sticker" is the combined Graphics tab (stickers + shapes).
     ...(allow.library ? (["artwork", "sticker"] as const) : []),
     ...(allow.uploads ? (["mine"] as const) : []),
   ]) as ArtworkItem["category"][];
@@ -272,7 +274,7 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
           onChange={(v) => setTab(v as ArtworkItem["category"])}
           options={[
             { value: "artwork", aria: "Artwork", label: <span className="flex items-center gap-1.5"><ImageIcon className="h-3.5 w-3.5" />Artwork</span> },
-            { value: "sticker", aria: "Stickers and shapes", label: <span className="flex items-center gap-1.5"><Smile className="h-3.5 w-3.5" />Stickers &amp; shapes</span> },
+            { value: "sticker", aria: "Graphics", label: <span className="flex items-center gap-1.5"><Smile className="h-3.5 w-3.5" />Graphics</span> },
             { value: "mine", aria: "My uploads", label: <span className="flex items-center gap-1.5"><Upload className="h-3.5 w-3.5" />Uploads</span> },
           ].filter((o) => tabs.includes(o.value as ArtworkItem["category"]))}
         />}
@@ -281,6 +283,9 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
       {tabs.length === 0 && tied.length === 0 && (
         <p className="py-8 text-center text-sm text-muted-foreground">This product only supports text — no artwork can be added.</p>
       )}
+
+      {/* Upload comes first on every tab, ahead of "For this product" and Recent. */}
+      {allow.uploads && <UploadTile row />}
 
       {tied.length > 0 && tab !== "mine" && (
         <section className="space-y-2">
@@ -310,8 +315,6 @@ export function ArtworkPanel({ header }: { header?: React.ReactNode }) {
             </div>
           ) : (
             <div className="grid grid-cols-3 gap-2">
-              {/* Upload is always the first tile, whichever tab you are on. */}
-              {allow.uploads && <UploadTile />}
               {items.map((i) => tile(i, tab === "mine"))}
             </div>
           )}
