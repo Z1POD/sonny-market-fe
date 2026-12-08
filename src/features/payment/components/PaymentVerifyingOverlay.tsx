@@ -40,6 +40,25 @@ interface Props {
   inline?: boolean;
 }
 
+const STORY = ["Order placed", "In production", "Ready", "Delivered"];
+
+/** Where the order goes next: the first step is done, the rest are still ahead. */
+function OrderStory() {
+  return (
+    <ol aria-label="Order progress" className="flex w-full items-start justify-between px-1">
+      {STORY.map((label, i) => (
+        <li key={label} className="relative flex flex-1 flex-col items-center gap-2">
+          {i > 0 && <span aria-hidden className="absolute right-1/2 top-[9px] h-px w-full bg-white/25" />}
+          <span className={cn("relative z-10 grid h-[18px] w-[18px] place-items-center rounded-full", i === 0 ? "bg-emerald-300 text-[#04261c]" : "border border-white/40 bg-[#04261c]")}>
+            {i === 0 && <Check className="h-3 w-3" strokeWidth={3} />}
+          </span>
+          <span className={cn("text-[11px] leading-tight", i === 0 ? "font-medium text-white" : "text-white/55")}>{label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function PaymentVerifyingOverlay({
   result,
   title = "Verifying your payment",
@@ -82,44 +101,49 @@ export function PaymentVerifyingOverlay({
       aria-live="assertive"
       aria-label={result?.title ?? title}
       className={cn(
-        "fixed inset-0 z-[500] flex touch-none select-none", 
-        "items-center justify-center", 
-        result?.kind === "verified" && "bg-emerald/20",
-        result?.kind === "failed" && "bg-maroon/20",
-        result?.kind === "pending_review" && "bg-background/80",
-        "p-6 backdrop-blur-xl animate-silk-rise"
-
+        "fixed inset-0 z-[500] flex touch-none select-none items-center justify-center p-6 animate-silk-rise",
+        result?.kind === "verified" && "bg-[#04261c] text-white",
+        result?.kind === "failed" && "bg-[#3a0b16] text-white",
+        result?.kind === "pending_review" && "bg-background/80 backdrop-blur-xl",
+        !result && "bg-background/80 backdrop-blur-xl",
       )}
       onPointerDown={(e) => e.stopPropagation()}
     >
       {result ? (
-        <div className="flex w-full max-w-sm flex-col items-center gap-5 text-center">
-          <span
-            className={cn(
-              "grid h-20 w-20 place-items-center rounded-full",
-              result.kind === "verified" && "bg-emerald/40 text-emerald",
-              result.kind === "pending_review" && "bg-muted text-foreground",
-              result.kind === "failed" && "bg-destructive/10 text-destructive",
-            )}
-          >
-            {result.kind === "verified" ? <CheckCircle2 className="h-9 w-9" strokeWidth={1.5} /> : result.kind === "pending_review" ? <Clock className="h-9 w-9" strokeWidth={1.5} /> : <AlertTriangle className="h-9 w-9" strokeWidth={1.5} />}
-          </span>
-          <div>
-            <p className="silk-display text-[32px] font-normal leading-tight tracking-tight text-foreground">{result.title}</p>
-            <p className="mt-1.5 text-sm text-muted-foreground">{result.message}</p>
+        <div className="flex h-full w-full max-w-sm flex-col text-center">
+          <div className="flex flex-1 flex-col items-center justify-center gap-5">
+            <span
+              className={cn(
+                "grid h-20 w-20 place-items-center rounded-full",
+                result.kind === "verified" && "bg-white/10 text-emerald-200",
+                result.kind === "pending_review" && "bg-muted text-foreground",
+                result.kind === "failed" && "bg-white/10 text-rose-200",
+              )}
+            >
+              {result.kind === "verified" ? <CheckCircle2 className="h-9 w-9" strokeWidth={1.5} /> : result.kind === "pending_review" ? <Clock className="h-9 w-9" strokeWidth={1.5} /> : <AlertTriangle className="h-9 w-9" strokeWidth={1.5} />}
+            </span>
+            <div>
+              <p className="silk-display text-[32px] font-normal leading-tight tracking-tight">{result.title}</p>
+              <p className={cn("mt-1.5 text-sm", result.kind === "pending_review" ? "text-muted-foreground" : "text-white/70")}>{result.message}</p>
+            </div>
+            {result.kind === "verified" && <OrderStory />}
           </div>
           {(() => {
             const main = result.actions.filter((a) => (a.variant ?? "primary") === "primary");
             const links = result.actions.filter((a) => a.variant === "secondary" || a.variant === "danger");
+            const tinted = result.kind !== "pending_review";
             return (
-              <div className="flex w-full flex-col items-center gap-3">
+              <div className="flex w-full flex-col items-center gap-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
                 {main.map((a, i) => (
                   <button
                     key={a.label}
                     type="button"
                     autoFocus={i === 0}
                     onClick={a.onClick}
-                    className="h-14 w-full rounded-full bg-foreground text-[15px] font-semibold text-background transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98]"
+                    className={cn(
+                      "h-14 w-full rounded-full text-[15px] font-semibold transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98]",
+                      tinted ? "bg-white text-black" : "bg-foreground text-background",
+                    )}
                   >
                     {a.label}
                   </button>
@@ -131,7 +155,7 @@ export function PaymentVerifyingOverlay({
                         key={a.label}
                         type="button"
                         onClick={a.onClick}
-                        className={cn("min-h-11 px-2 py-2 text-sm font-normal underline-offset-4 hover:underline", a.variant === "danger" ? "text-destructive" : "text-muted-foreground")}
+                        className={cn("min-h-11 px-2 py-2 text-sm font-normal underline-offset-4 hover:underline", tinted ? "text-white/80" : "text-muted-foreground")}
                       >
                         {a.label}
                       </button>

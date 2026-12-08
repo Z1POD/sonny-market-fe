@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Loader2, Palette, Plus, Star } from "lucide-react";
+import { ArrowUpRight, Heart, Loader2, Palette, Plus } from "lucide-react";
+import { WishlistButton, useWishlistCount } from "@/features/wishlist/WishlistButton";
 import { appToast as toast } from "@/lib/toaster";
 import { haptics } from "@/shared/lib/haptics";
 import { useCart } from "../store";
@@ -124,7 +125,7 @@ export function ProductCard({ product, size = "default", page: _page }: Props) {
   const tileStyle = { background: stageBackground(ambientOf(product)) };
   const imgWrap =
     "absolute inset-0 flex items-center justify-center p-0 transition-transform duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.04]";
-  const hasRating = (product.rating ?? 0) > 0;
+  const wishes = useWishlistCount(product.id, product.wishlist_count);
 
   const photo = image ? (
     <img
@@ -174,9 +175,9 @@ export function ProductCard({ product, size = "default", page: _page }: Props) {
             {!compact && <p className="mt-0.5 truncate text-xs font-normal text-muted-foreground">Customize in studio</p>}
           </div>
           {!compact && <BlankAttributes product={product} />}
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-2">
             {product.retail_price ? (
-              <p className={compact ? "tabular text-[11px] font-medium text-muted-foreground" : "tabular text-sm font-medium"}><span className="font-normal opacity-70">From </span>{formatPrice(product.retail_price, product.currency)}</p>
+              <p className={compact ? "tabular whitespace-nowrap text-[11px] font-medium text-muted-foreground" : "tabular whitespace-nowrap text-sm font-medium"}><span className="font-normal opacity-70">From </span>{formatPrice(product.retail_price, product.currency)}</p>
             ) : compact ? (
               <p className="text-[11px] font-medium text-muted-foreground">Customize</p>
             ) : (
@@ -186,7 +187,7 @@ export function ProductCard({ product, size = "default", page: _page }: Props) {
               <Link
                 to="/studio"
                 search={{ blank: product.slug }}
-                className="inline-flex h-11 items-center gap-1.5 rounded-full bg-muted px-4 text-xs font-medium transition-all duration-300 ease-[var(--ease-silk)] hover:bg-primary/10 active:scale-[0.98]"
+                className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-muted px-4 text-xs font-medium transition-all duration-300 ease-[var(--ease-silk)] hover:bg-primary/10 active:scale-[0.98]"
               >
                 Customize <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
               </Link>
@@ -253,21 +254,10 @@ export function ProductCard({ product, size = "default", page: _page }: Props) {
         <h3 className={compact ? "truncate text-[11px] font-medium leading-tight tracking-tight" : "truncate text-sm font-medium tracking-tight"}>{product.title}</h3>
         <div className={compact ? "mt-0.5 flex items-center justify-between gap-1" : "mt-1.5 flex items-center justify-between gap-2"}>
           <p className={compact ? "tabular text-[11px] font-medium text-muted-foreground" : "tabular text-sm font-medium"}>{formatPrice(product.retail_price, product.currency)}</p>
-          {hasRating && (
-            <Tip label={`Average rating ${product.rating.toFixed(1)} out of 5`}>
-              <span
-                className={
-                  compact
-                    ? "tabular inline-flex items-center gap-0.5 text-[9px] text-muted-foreground"
-                    : "tabular inline-flex items-center gap-0.5 text-[11px] text-muted-foreground"
-                }
-                aria-label={`Rated ${product.rating.toFixed(1)}`}
-              >
-                <Star className={compact ? "h-2.5 w-2.5 fill-gold text-gold" : "h-3 w-3 fill-gold text-gold"} strokeWidth={1.5} />
-                {product.rating.toFixed(1)}
-              </span>
-            </Tip>
-          )}
+          <span className={compact ? "inline-flex items-center gap-0.5 text-[9px] text-muted-foreground" : "inline-flex items-center gap-1 text-[11px] text-muted-foreground"}>
+            <WishlistButton productId={product.id} label={product.title} size={compact ? 11 : 14} className={compact ? "h-5 w-5" : "h-7 w-7 -mr-1"} />
+            {wishes > 0 && <span className="tabular" aria-label={`${wishes} wishlisted`}>{compact ? wishes : wishes.toLocaleString()}</span>}
+          </span>
         </div>
       </div>
     </Link>

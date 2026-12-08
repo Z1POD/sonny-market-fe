@@ -91,6 +91,7 @@ export interface ProductDetails {
 export interface ProductStats {
   view_count: number;
   sold_quantity: number;
+  wishlist_count?: number;
 }
 
 export interface ProductDetail {

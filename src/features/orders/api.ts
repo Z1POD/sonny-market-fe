@@ -30,16 +30,17 @@ export interface OrderItem {
   variant_id?: string | null;
 }
 
-/** Contract statuses, in lifecycle order (plus the off-path ones). */
+/**
+ * Fulfilment lifecycle (`status`). Payment is a separate field (`payment_status`): a failed or rejected payment
+ * never moves the order — it stays `pending_payment` and can be retried.
+ */
 export type OrderStatus =
   | "pending_payment"
-  | "payment_processing"
-  | "paid_verifying"
-  | "sent_to_printer"
+  | "confirmed"
+  | "sent_for_production"
   | "in_production"
-  | "handed_over"
+  | "ready_for_delivery"
   | "delivered"
-  | "payment_failed"
   | "cancelled"
   | "fulfillment_exception"
   | "refunded"
@@ -48,18 +49,16 @@ export type OrderStatus =
   | "completed"
   | "expired";
 
-/** Derived from the order status (the contract exposes payment progress through attempts). */
-export type PaymentStatus = "pending" | "pending_verification" | "paid" | "failed";
+/** The money story, independent of the order status. */
+export type PaymentStatus = "unpaid" | "processing" | "paid" | "failed" | "refunded";
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
-  pending_payment: "Pending payment",
-  payment_processing: "Processing payment",
-  paid_verifying: "Paid — confirming",
-  sent_to_printer: "Passed to production",
+  pending_payment: "Awaiting payment",
+  confirmed: "Order confirmed",
+  sent_for_production: "Passed to production",
   in_production: "In production",
-  handed_over: "Handed over",
+  ready_for_delivery: "Ready for delivery",
   delivered: "Delivered",
-  payment_failed: "Payment failed",
   cancelled: "Cancelled",
   fulfillment_exception: "Production issue",
   refunded: "Refunded",
@@ -69,21 +68,19 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   expired: "Expired",
 };
 
-/** Statuses from which `POST /orders/{id}/cancel/` is accepted. */
+/** Statuses from which `POST /orders/{id}/cancel/` is accepted (the server still has the final say). */
 export const CANCELLABLE: OrderStatus[] = [
   "pending_payment",
-  "payment_processing",
-  "paid_verifying",
-  "sent_to_printer",
-  "payment_failed",
+  "confirmed",
+  "sent_for_production",
   "fulfillment_exception",
   "in_production",
-  "handed_over",
+  "ready_for_delivery",
   "in_transit",
 ];
 
-/** Statuses where the order is still moving on its own after payment, so polling is worthwhile. */
-export const SETTLING: OrderStatus[] = ["payment_processing", "paid_verifying"];
+/** Confirmed orders move on to production by themselves (or after a staff action), so poll briefly. */
+export const SETTLING: OrderStatus[] = ["confirmed"];
 
 export interface OrderShipping {
   delivery_type: "delivery" | "pickup";
@@ -148,6 +145,7 @@ interface RawOrderSummary {
   currency_symbol_snapshot?: string;
   delivery_kind?: "delivery" | "pickup";
   total_amount: string;
+  payment_status?: PaymentStatus;
   contains_physical: boolean;
   created_at: string;
   paid_at: string | null;
@@ -192,19 +190,13 @@ interface RawOrder extends RawOrderSummary {
 
 export const shortOrderRef = (id: string) => `#${id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 
-export function paymentStatusOf(s: OrderStatus): PaymentStatus {
-  switch (s) {
-    case "pending_payment":
-    case "cancelled":
-    case "expired":
-      return "pending";
-    case "payment_failed":
-      return "failed";
-    case "payment_processing":
-      return "pending_verification";
-    default:
-      return "paid";
-  }
+const PAYMENT_STATUSES: PaymentStatus[] = ["unpaid", "processing", "paid", "failed", "refunded"];
+
+/** Reads the server's `payment_status`; only derives it for a payload that doesn't carry the field. */
+export function paymentStatusOf(r: { payment_status?: string; status: OrderStatus; paid_at?: string | null }): PaymentStatus {
+  if (r.payment_status && (PAYMENT_STATUSES as string[]).includes(r.payment_status)) return r.payment_status as PaymentStatus;
+  if (r.status === "refunded") return "refunded";
+  return r.paid_at || (r.status !== "pending_payment" && r.status !== "cancelled" && r.status !== "expired") ? "paid" : "unpaid";
 }
 
 /** `variant_snapshot` has no documented shape; read colour/size defensively. */
@@ -227,7 +219,7 @@ export function mapOrderSummary(r: RawOrderSummary): OrderListItem {
     id: r.id,
     order_number: r.order_number || shortOrderRef(r.id),
     status: r.status,
-    payment_status: paymentStatusOf(r.status),
+    payment_status: paymentStatusOf(r),
     delivery_type: r.delivery_kind ?? "delivery",
     total: r.total_amount,
     currency_code: r.currency_code_snapshot,
@@ -245,7 +237,7 @@ export function mapOrderDetail(r: RawOrder): OrderDetail {
     id: r.id,
     order_number: r.order_number || shortOrderRef(r.id),
     status: r.status,
-    payment_status: paymentStatusOf(r.status),
+    payment_status: paymentStatusOf(r),
     delivery_type: kind,
     pricing: {
       subtotal: r.subtotal_amount,
@@ -318,7 +310,7 @@ export const ordersApi = {
 
   detail: async (id: string): Promise<OrderDetail> => mapOrderDetail(await api.get<RawOrder>(`/orders/${id}/`)),
 
-  /** Only allowed up to `sent_to_printer` (see CANCELLABLE); the server returns 400 otherwise. */
+  /** Only allowed while production hasn't finished (see CANCELLABLE); the server returns 400 otherwise. */
   cancel: async (id: string, reason: string): Promise<OrderDetail> =>
     mapOrderDetail(await api.post<RawOrder>(`/orders/${id}/cancel/`, { body: { reason } })),
 };

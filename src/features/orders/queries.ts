@@ -42,7 +42,7 @@ export const ordersInfiniteQuery = (params?: {
   });
 
 /**
- * After a payment is verified the order moves paid_verifying → sent_to_printer on its own, so poll
+ * After a payment is verified the order moves confirmed → sent_for_production on its own, so poll
  * every 5s for up to 30s from when the sheet was opened (no websockets in this version).
  */
 export const orderDetailQuery = (id: string, openedAt: number = Date.now()) =>

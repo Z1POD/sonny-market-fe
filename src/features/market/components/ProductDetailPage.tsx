@@ -5,12 +5,13 @@
 import { safeBack } from "@/shared/lib/navigation";
 import { useShowWebBack, useTelegram } from "@/shared/hooks/use-telegram";
 import { getMiniAppDeepLink } from "@/features/auth/lib/miniapp";
+import { WishlistButton, useWishlistCount } from "@/features/wishlist/WishlistButton";
 import { productStartParam } from "@/lib/telegram-start-param";
 import { useMemo, useState, useEffect } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, Box, Check, ChevronDown, ChevronLeft, ChevronRight, Eye, Image as ImageIcon, Loader2, Minus, Palette, Plus, Share2, ShoppingBag, Star, TrendingUp } from "lucide-react";
+import { ArrowRight, Box, Check, ChevronDown, ChevronLeft, ChevronRight, Eye, Heart, Image as ImageIcon, Loader2, Minus, Palette, Plus, Share2, ShoppingBag, Star, TrendingUp } from "lucide-react";
 import { appToast as toast } from "@/lib/toaster";
 import { useCart } from "../store";
 import { formatPrice } from "@/lib/format";
@@ -366,7 +367,7 @@ function ProductDetailContent({
   if (d.print_area_percent) rings.push({ progress: d.print_area_percent / 100, value: `${Math.round(d.print_area_percent)}%`, label: "Print area", tip: "Share of the garment covered by the print" });
   else if (d.print_area_cm) rings.push({ progress: 0.55, value: d.print_area_cm, label: "Print area", tip: "Size of the printed artwork" });
 
-  const rating = typeof product.rating === "number" && product.rating > 0 ? product.rating : null;
+  const wishes = useWishlistCount(product.id, product.stats.wishlist_count);
 
   return (
     <div className="relative pb-32 lg:pb-0">
@@ -532,15 +533,7 @@ function ProductDetailContent({
           <div>
             <div className="flex items-start gap-3">
               <h1 className="min-w-0 flex-1 text-[28px] font-medium leading-tight tracking-tight lg:text-[34px]">{product.title}</h1>
-              {rating != null && (
-                <Tip label={`Average rating ${rating.toFixed(1)} out of 5${product.review_count ? ` from ${product.review_count} reviews` : ""}`} className="mt-2 shrink-0">
-                  <p className="inline-flex items-center gap-1 text-sm font-medium tabular">
-                    <Star className="h-3.5 w-3.5 fill-gold text-gold" strokeWidth={1.5} />
-                    {rating.toFixed(1)}
-                    {product.review_count ? <span className="font-normal text-muted-foreground">({compact(product.review_count)})</span> : null}
-                  </p>
-                </Tip>
-              )}
+              <WishlistButton productId={product.id} label={product.title} size={18} className="mt-1 h-10 w-10 shrink-0 bg-muted text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20" />
               <button type="button" aria-label="Share" onClick={onShare} className="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-foreground transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20">
                 <Share2 className="h-[18px] w-[18px]" strokeWidth={1.5} />
               </button>
@@ -555,11 +548,16 @@ function ProductDetailContent({
               <ChevronRight className="h-3.5 w-3.5 opacity-60 transition-transform duration-300 group-hover:translate-x-0.5" strokeWidth={1.5} />
             </Link>
             {product.description && <p className="mt-1 line-clamp-2 text-sm font-normal leading-relaxed text-muted-foreground lg:line-clamp-none">{product.description}</p>}
-            {(product.stats.view_count > 0 || product.stats.sold_quantity > 0) && (
+            {(product.stats.view_count > 0 || product.stats.sold_quantity > 0 || wishes > 0) && (
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 {product.stats.view_count > 0 && (
                   <Tip label={`${product.stats.view_count.toLocaleString()} views`}><span className="inline-flex items-center gap-1.5">
                     <Eye className="h-3.5 w-3.5" strokeWidth={1.5} /> {compact(product.stats.view_count)} {product.stats.view_count === 1 ? "view" : "views"}
+                  </span></Tip>
+                )}
+                {wishes > 0 && (
+                  <Tip label={`${wishes.toLocaleString()} wishlisted`}><span className="inline-flex items-center gap-1.5">
+                    <Heart className="h-3.5 w-3.5" strokeWidth={1.5} /> {compact(wishes)}
                   </span></Tip>
                 )}
                 {product.stats.sold_quantity > 0 && (

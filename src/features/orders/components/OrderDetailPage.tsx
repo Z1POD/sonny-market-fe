@@ -37,15 +37,14 @@ function statusDot(status: string) {
     case "delivered": return "bg-emerald";
     case "cancelled":
     case "expired":
-    case "payment_failed":
     case "refunded":
     case "disputed": return "bg-destructive";
     case "pending_payment": return "bg-primary";
-    case "paid_verifying":
-    case "sent_to_printer":
+    case "confirmed":
+    case "sent_for_production":
     case "in_production":
-    case "in_transit":
-    case "handed_over": return "bg-gold animate-pulse";
+    case "ready_for_delivery":
+    case "in_transit": return "bg-gold animate-pulse";
     default: return "bg-muted-foreground/50";
   }
 }
@@ -230,8 +229,9 @@ function OrderDetailContent({
 }) {
   const sym = order.pricing.currency.symbol + " ";
   const [payOpen, setPayOpen] = useState(false);
-  const showEscrow = ["sent_to_printer", "in_production", "handed_over", "in_transit", "delivered", "completed", "disputed", "refunded"].includes(order.status);
-  const needsPayment = order.status === "pending_payment" || order.status === "payment_failed";
+  const showEscrow = ["confirmed", "sent_for_production", "in_production", "ready_for_delivery", "in_transit", "delivered", "completed", "disputed", "refunded"].includes(order.status);
+  const needsPayment = order.status === "pending_payment" && order.payment_status !== "processing";
+  const paymentFailed = order.status === "pending_payment" && order.payment_status === "failed";
   const reorderable = order.status === "delivered" || order.status === "completed";
   const startCheckoutFromCart = useCheckoutStore((s) => s.startCheckoutFromCart);
   const onReorder = () => {
@@ -256,7 +256,8 @@ function OrderDetailContent({
     }
     startCheckoutFromCart(lines);
   };
-  const settling = order.status === "payment_processing" || order.status === "paid_verifying";
+  const checkingPayment = order.status === "pending_payment" && order.payment_status === "processing";
+  const settling = checkingPayment || order.status === "confirmed";
 
   // Timeline = the order's state history (one entry per status change).
   const orderSteps = order.history.length
@@ -272,7 +273,7 @@ function OrderDetailContent({
           <div className="flex items-start gap-2 rounded-2xl bg-primary/10 px-4 py-3">
             <AlertCircle strokeWidth={1.5} className="mt-0.5 h-[18px] w-[18px] shrink-0 text-primary-ink" />
             <p className="text-sm font-medium text-primary-ink">
-              {order.status === "payment_failed" ? "Payment failed — try again" : "Payment required"}
+              {paymentFailed ? "Payment failed — try again" : "Payment required"}
             </p>
           </div>
         </div>
@@ -296,8 +297,8 @@ function OrderDetailContent({
       {settling && (
         <div className="flex items-center gap-3 rounded-2xl bg-primary/5 px-4 py-3">
           <Loader2 className="h-4 w-4 animate-spin text-primary-ink" />
-          <p className="min-w-0 flex-1 text-sm">Confirming your payment — this updates automatically.</p>
-          {order.status === "payment_processing" && (
+          <p className="min-w-0 flex-1 text-sm">{checkingPayment ? "Confirming your payment — this updates automatically." : "Payment received — passing your order to production."}</p>
+          {checkingPayment && (
             <button type="button" onClick={() => setPayOpen(true)} className="shrink-0 min-h-9 rounded-full px-3 text-xs font-medium text-primary-ink hover:bg-primary/10">
               Check again
             </button>

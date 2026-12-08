@@ -65,6 +65,7 @@ export interface RawPublishedListItem {
   blank_product_id: string;
   sold_quantity?: number;
   view_count?: number;
+  wishlist_count?: number;
   /** False when every variant is sold out. */
   in_stock?: boolean;
   allows_customization_on_top?: boolean;
@@ -128,7 +129,7 @@ export interface RawPublishedDetail extends RawPublishedListItem {
     care_instructions?: string;
   };
   tags?: string[];
-  stats: { view_count: number; sold_quantity: number };
+  stats: { view_count: number; sold_quantity: number; wishlist_count?: number };
   related_products?: RawPublishedListItem[];
 }
 
@@ -211,6 +212,7 @@ export function mapPublishedListItem(r: RawPublishedListItem): ProductListItem {
     // The contract has no ratings; zero keeps that badge hidden. Limited edition shows only when the backend flags it.
     rating: 0,
     review_count: 0,
+    wishlist_count: r.wishlist_count ?? 0,
     sold_quantity: r.sold_quantity ?? 0,
     is_limited_edition: !!r.is_limited_edition,
     edition_size: r.edition_size ?? null,
@@ -366,7 +368,7 @@ export function mapPublishedDetail(r: RawPublishedDetail): ProductDetail {
     background_color: ambientOf(r) ?? ambientOf({ viewer3d: r.viewer_3d?.scene ? { background: r.viewer_3d.scene.background } : null }),
     viewer3d: r.viewer_3d ? mapViewer3D(r.viewer_3d) : null,
     details: r.details ?? {},
-    stats: { view_count: r.stats?.view_count ?? r.view_count ?? 0, sold_quantity: r.stats?.sold_quantity ?? r.sold_quantity ?? 0 },
+    stats: { view_count: r.stats?.view_count ?? r.view_count ?? 0, wishlist_count: r.stats?.wishlist_count ?? r.wishlist_count ?? 0, sold_quantity: r.stats?.sold_quantity ?? r.sold_quantity ?? 0 },
     tags: r.tags ?? [],
     created_at: r.published_at,
     related_products: (r.related_products ?? []).filter((p) => p.is_active !== false).map(mapPublishedListItem),

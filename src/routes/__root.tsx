@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { startWishlistSync } from "@/features/wishlist/store";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -8,6 +10,7 @@ import {
 import { Toaster } from "@/components/ui/sonner";
 
 import { useTelegram, useTelegramBackButton } from "@/shared/hooks/use-telegram";
+import { sendVisitBeacon } from "@/features/tracking/beacon";
 import { useTelegramLaunch } from "@/features/auth/hooks/useTelegramLaunch";
 import { OverlayRoot } from "@/shared/components/overlay/OverlayRoot";
 import { NotFoundPage } from "@/shared/components/NotFoundPage";
@@ -157,6 +160,14 @@ function RootComponent() {
   useTelegram();
   useTelegramBackButton();
   useTelegramLaunch();
+
+  useEffect(() => { startWishlistSync(); }, []);
+
+  // One visit beacon per load, a moment after start so the session (if any) is already restored.
+  useEffect(() => {
+    const t = setTimeout(sendVisitBeacon, 2500);
+    return () => clearTimeout(t);
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

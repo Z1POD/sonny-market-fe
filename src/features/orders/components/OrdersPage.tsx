@@ -21,8 +21,8 @@ import { ORDER_STATUS_LABEL, type OrderListItem, type OrderStatus } from "../api
 const STATUS_TABS: { label: string; value: string }[] = [
   { label: "All", value: "" },
   { label: "Pending payment", value: "pending_payment" },
-  { label: "Paid", value: "paid_verifying" },
-  { label: "In production", value: "sent_to_printer" },
+  { label: "Confirmed", value: "confirmed" },
+  { label: "In production", value: "in_production" },
   { label: "Delivered", value: "delivered" },
   { label: "Cancelled", value: "cancelled" },
 ];
@@ -34,14 +34,14 @@ function dot(status: OrderStatus): string {
     case "cancelled":
     case "expired":
     case "refunded":
-    case "payment_failed":
     case "fulfillment_exception":
     case "disputed": return "bg-destructive";
     case "pending_payment": return "bg-primary";
+    case "confirmed":
     case "in_production":
-    case "sent_to_printer":
-    case "in_transit":
-    case "handed_over": return "bg-gold animate-pulse";
+    case "sent_for_production":
+    case "ready_for_delivery":
+    case "in_transit": return "bg-gold animate-pulse";
     default: return "bg-muted-foreground/50";
   }
 }
@@ -50,9 +50,9 @@ const statusLabel = (status: OrderStatus): string => ORDER_STATUS_LABEL[status] 
 
 function paymentBadge(paymentStatus: string) {
   if (paymentStatus === "paid") return null;
-  if (paymentStatus === "pending_verification")
+  if (paymentStatus === "processing")
     return <Tip label="We are checking your payment"><span className="text-[11px] text-foreground">Verifying payment</span></Tip>;
-  if (paymentStatus === "pending")
+  if (paymentStatus === "unpaid")
     return <Tip label="Pay to start production"><span className="text-[11px] text-muted-foreground">Awaiting payment</span></Tip>;
   if (paymentStatus === "failed")
     return <Tip label="Payment did not go through"><span className="text-[11px] text-destructive">Payment failed</span></Tip>;

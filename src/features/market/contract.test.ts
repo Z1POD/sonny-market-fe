@@ -28,7 +28,7 @@ describe("mapPublishedDetail", () => {
     expect(findVariant(p, "c-black", "s-m")).toMatchObject({ available: true, stock_quantity: null });
   });
   it("maps stats, details and the 3D bundle", () => {
-    expect(p.stats).toEqual({ view_count: 5230, sold_quantity: 128 });
+    expect(p.stats).toEqual({ view_count: 5230, sold_quantity: 128, wishlist_count: 0 });
     expect(p.details.material).toBe("100% combed cotton");
     expect(p.viewer3d?.layers).toHaveLength(2);
     expect(p.viewer3d?.printZones[0]?.id).toBe("front");

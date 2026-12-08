@@ -32,6 +32,8 @@ export interface ProductListItem {
   available_sizes?: { id: string; label: string }[];
   rating: number;
   review_count: number;
+  /** How many buyers hearted it (rides on every card payload). */
+  wishlist_count?: number;
   sold_quantity: number;
   is_limited_edition: boolean;
   /** Total copies in a limited edition (null/absent = unspecified). */

@@ -13,11 +13,12 @@
 import { Tip } from "@/components/ui/tip";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Copy, ImageUp, Landmark, Loader2, RotateCw, X } from "lucide-react";
+import { Copy, ImageUp, Landmark, Loader2, RotateCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { appToast as toast } from "@/lib/toaster";
 import { uploadAsset } from "@/shared/api/assets";
 import { cn } from "@/lib/utils";
+import { payerAccountOf, shapeOf, validateForm, type FormErrors, type FormShape } from "../validation";
 import { needsNewAttempt, needsVerify, openAttemptOf, paymentApi, type PaymentAttempt, type PaymentMethod } from "../api";
 import { PaymentVerifyingOverlay, type OverlayAction, type OverlayResult, type VerifyStep } from "./PaymentVerifyingOverlay";
 import { formatPrice } from "@/lib/format";
@@ -82,42 +83,47 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
   const [skipOpen, setSkipOpen] = useState(false);
   const openAttempt = skipOpen ? undefined : openAttemptOf(attemptsQ.data);
   const [methodId, setMethodId] = useState("");
+  const [manual, setManual] = useState(false); // "my bank isn't listed": receipt screenshot, checked by staff
   const [identifier, setIdentifier] = useState("");
   const [account, setAccount] = useState("");
+  const [touched, setTouched] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [pct, setPct] = useState(0);
   const [step, setStep] = useState("");
   const [failure, setFailure] = useState<string | null>(null);
   const [result, setResult] = useState<OverlayResult | null>(null);
-  const [formOpen, setFormOpen] = useState(false); // the reference / receipt modal
-  const [detailsOpen, setDetailsOpen] = useState(false);
-
-
-  
+  const [formOpen, setFormOpen] = useState(false); // the verification modal
+  const [autoCod, setAutoCod] = useState(false);
 
   const progress = useRef<{ sig: string; key: string; attempt: PaymentAttempt | null }>({ sig: "", key: "", attempt: null });
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
-  useEffect(() => {
-    if (!methodId && methodsQ.data?.length === 1) setMethodId(methodsQ.data[0]!.id);
-  }, [methodsQ.data, methodId]);
-  useEffect(() => {
-    setDetailsOpen(false);
-  }, [methodId]);
 
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
-  useEffect(() => {
-    if (!methodId && methodsQ.data?.length === 1) setMethodId(methodsQ.data[0]!.id);
-  }, [methodsQ.data, methodId]);
+  const all = methodsQ.data ?? [];
+  const cod = all.find((m) => m.kind === "cash_on_delivery");
+  const payable = all.filter((m) => m.kind !== "cash_on_delivery");
+  // Receipt-only fallback for a bank we have no form for: prefer a method that needs no account number.
+  const manualMethod =
+    payable.find((m) => m.kind === "other" && m.supportsScreenshot && !m.requiresAccountNumber) ??
+    payable.find((m) => m.supportsScreenshot && !m.requiresAccountNumber) ??
+    payable.find((m) => m.supportsScreenshot);
+  const method: PaymentMethod | undefined = manual ? manualMethod : all.find((m) => m.id === methodId);
+  const shape: FormShape | null = !method ? null : manual
+    ? { reference: null, account: manualMethod?.requiresAccountNumber ? shapeOf(manualMethod).account : null, suffixLength: shapeOf(manualMethod!).suffixLength, screenshot: true, screenshotRequired: true }
+    : shapeOf(method);
+  const takesScreenshot = !!shape?.screenshot;
+  const errors: FormErrors = shape ? validateForm(shape, { reference: identifier, account, hasFile: !!file }) : {};
+  const ready = !!method && Object.keys(errors).length === 0;
+  const needsForm = !!method && method.kind !== "cash_on_delivery";
 
-  const method: PaymentMethod | undefined = methodsQ.data?.find((m) => m.id === methodId);
-  const takesReference = !!method && (method.supportsTransactionId || method.supportsUrl);
-  const takesScreenshot = !!method && method.supportsScreenshot;
-  // A method that collects proof needs the reference, or a screenshot when it accepts one.
-  const hasProof = !takesReference && !takesScreenshot ? true : identifier.trim().length > 0 || (takesScreenshot && !!file);
-  const needsForm = !!method && (takesReference || takesScreenshot || method.requiresAccountNumber);
-  const ready = !!method && hasProof && (!method.requiresAccountNumber || account.trim().length > 0);
+  const resetForm = () => { setMethodId(""); setManual(false); setIdentifier(""); setAccount(""); setTouched(false); setFile(null); setPreview(null); };
+  const openForm = () => {
+    setFailure(null);
+    setTouched(false);
+    if (!methodId && !manual && payable.length === 1) setMethodId(payable[0]!.id);
+    setFormOpen(true);
+  };
 
   const showFailure = (title: string, message: string) =>
     setResult({
@@ -145,6 +151,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
       if (!method) throw new Error("Choose a payment method");
       const ident = identifier.trim();
       const sig = `${method.id}|${ident}|${account.trim()}|${file?.name ?? ""}|${file?.size ?? 0}`;
+      const payer = shape?.account ? payerAccountOf(shape, account) : undefined;
       if (progress.current.sig !== sig) progress.current = { sig, key: crypto.randomUUID(), attempt: null };
       const p = progress.current;
 
@@ -161,7 +168,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
           methodId: method.id,
           idempotencyKey: p.key,
           receiptIdentifier: ident || undefined,
-          payerAccount: method.requiresAccountNumber ? account.trim() : undefined,
+          payerAccount: payer,
           receiptAssetId,
         });
       }
@@ -177,14 +184,14 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
         onDone(o);
         setResult({
           kind: o,
-          title: o === "verified" ? "Payment successful" : "Payment in review",
+          title: o === "verified" ? "Order Placed" : "Payment in review",
           message:
             o === "verified"
-              ? `Order ${orderNumber} is confirmed and has been passed to production.`
-              : a.verificationMessage || `We couldn't confirm your payment for order ${orderNumber} just yet. Check again in a little while.`,
+              ? `Order ${orderNumber} is confirmed and on its way to production.`
+              : a.verificationMessage || (manual ? `Your receipt for order ${orderNumber} is with our team. Manual checks take longer than automatic ones — we'll update your order once it's confirmed.` : `We couldn't confirm your payment for order ${orderNumber} just yet. Check again in a little while.`),
           actions:
             o === "verified"
-              ? [{ label: "Continue", onClick: () => { setResult(null); onFinish?.(o); } }]
+              ? [{ label: "Track Order", onClick: () => { setResult(null); onFinish?.(o); } }]
               : [
                   // Same attempt, verified again (contract: pending_review can be re-verified later).
                   { label: "Check again", onClick: () => { setResult(null); pay.mutate(a); } },
@@ -222,6 +229,11 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
     { label: "Verifying with the bank", key: 2 },
   ].map((x) => ({ label: x.label, state: x.key < cur ? "done" : x.key === cur ? "active" : "todo" }));
 
+  // Cash on delivery has no form: once its method is selected, confirm straight away.
+  useEffect(() => {
+    if (autoCod && cod && method?.id === cod.id) { setAutoCod(false); pay.mutate(undefined); }
+  });
+
   const busy = pay.isPending || !!result;
   useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
   const overlay = busy ? (
@@ -245,15 +257,43 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
     return <p className="py-10 text-center text-sm text-muted-foreground">No payment methods are available for this order yet.</p>;
   }
 
-  const inputCls = "mt-1.5 h-12 w-full rounded-2xl border border-border bg-background px-4 text-sm font-normal outline-none transition-all duration-300 focus:border-primary/50 focus-visible:ring-4 focus-visible:ring-ring/30";
-  const hoursOf = (m: PaymentMethod) =>
-    m.estimatedProcessingHours != null && m.estimatedProcessingHours > 0
-      ? `Usually confirmed within ${m.estimatedProcessingHours} ${m.estimatedProcessingHours === 1 ? "minute" : "minutes"}`
-      : null;
+  const inputCls = "mt-1.5 h-12 w-full rounded-2xl border bg-background px-4 text-sm font-normal outline-none transition-all duration-300 focus:border-primary/50 focus-visible:ring-4 focus-visible:ring-ring/30";
+  const bankOf = (m: PaymentMethod) => m.display.bank_name || m.name;
+  // Every account the buyer can pay into, across all methods. One is enough: they may send from any bank.
+  const seen = new Set<string>();
+  const targets = payable.flatMap((m) =>
+    m.merchantAccounts
+      .filter((a) => a.accountNumber || a.accountName || a.shortCode)
+      .map((a) => ({ m, a }))
+      .filter(({ m: mm, a }) => { const k = `${mm.id}|${a.accountNumber}|${a.shortCode}|${a.accountName}`; if (seen.has(k)) return false; seen.add(k); return true; }),
+  );
 
-  const submit = () => { setFailure(null); setFormOpen(false); pay.mutate(undefined); };
-  // Methods that collect proof open the form modal first; the rest confirm straight away.
-  const onVerifyClick = () => { setFailure(null); if (needsForm) setFormOpen(true); else submit(); };
+  const submit = () => {
+    setTouched(true);
+    if (!ready) return;
+    setFailure(null);
+    setFormOpen(false);
+    pay.mutate(undefined);
+  };
+  const payCash = () => { if (!cod) return; setManual(false); setMethodId(cod.id); setFailure(null); setAutoCod(true); };
+  const err = (k: keyof FormErrors) => (touched ? errors[k] : undefined);
+  const fieldCls = (k: keyof FormErrors) => cn(inputCls, err(k) ? "border-destructive/70" : "border-border");
+
+  const methodTile = (m: PaymentMethod) => (
+    <button
+      key={m.id}
+      type="button"
+      onClick={() => { setMethodId(m.id); setManual(false); setTouched(false); setFailure(null); }}
+      className="flex min-h-[84px] flex-col items-center justify-between gap-2 rounded-2xl border border-border bg-background p-3 text-center transition-all active:scale-[0.98] hover:bg-muted/60"
+    >
+      {m.logoUrl ? (
+        <img src={m.logoUrl} alt="" className="h-12 w-12 shrink-0 rounded-lg object-contain" loading="lazy" />
+      ) : (
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Landmark className="h-4 w-4" /></span>
+      )}
+      <span className="line-clamp-2 text-[12px] font-medium leading-tight">{m.name}</span>
+    </button>
+  );
 
   return (
     <div className="space-y-6 pb-2">
@@ -274,7 +314,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               {openAttempt.verificationMessage ||
                 (openAttempt.status === "pending_review"
-                  ? "The bank couldn't confirm it yet. You can check again any time."
+                  ? "It hasn't been confirmed yet. You can check again any time."
                   : "It hasn't been verified yet.")}
             </p>
           </div>
@@ -287,197 +327,203 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
         </div>
       )}
 
-      {/* Methods: a grid of cards; the chosen one grows to full width and carries its own details + action. */}
-      <section>
-        <h3 className="silk-eyebrow mb-3">{methodId ? "Paying with" : "Pay with"}</h3>
-        <div role="radiogroup" aria-label="Pay with" className="grid grid-cols-2 gap-2.5 lg:grid-cols-6">
-          {methodsQ.data.filter((m) => !methodId || m.id === methodId).map((m) => {
-            const active = methodId === m.id;
-            const payTo = m.merchantAccounts.filter((a) => a.accountNumber || a.accountName || a.shortCode);
-            const displayRows = Object.entries(m.display).filter(([, v]) => v);
-            const hours = hoursOf(m);
-            return (
-              <div
-                key={m.id}
-                className={cn(
-                  "relative overflow-hidden rounded-3xl border transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98]",
-                  active ? "col-span-2 lg:col-span-6 border-transparent bg-muted" : "border-border bg-card hover:bg-muted/60",
-                )}
-              >
-                {active ? (
-                  <div className="flex items-center gap-2 p-3">
-                    {m.logoUrl ? (
-                      <img src={m.logoUrl} alt="" className="h-18 w-18 shrink-0 rounded-lg object-contain" loading="lazy" />
-                    ) : (
-                      <span className="grid h-18 w-18 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Landmark className="h-4 w-4" /></span>
-                    )}
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium leading-tight">{m.name}</span>
-                    {(methodsQ.data?.length ?? 0) > 1 && (                        
-                      <button type="button" onClick={() => { setMethodId(""); setFailure(null); }} className="flex justify-between shrink-0 rounded-full px-2.5 py-1 min-h-9 text-xs font-medium text-gold hover:bg-background">
-                        Change <ChevronDown className="h-4 w-4" /> 
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={false}
-                    onClick={() => { setMethodId(m.id); setFailure(null); }}
-                    className="flex min-h-[84px] w-full flex-col items-center justify-between gap-2 p-3 text-left"
-                  >
-                    {m.logoUrl ? (
-                      <img src={m.logoUrl} alt="" className="h-18 w-18 shrink-0 rounded-lg object-contain" loading="lazy" />
-                    ) : (
-                      <span className="grid h-18 w-18 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Landmark className="h-4 w-4" /></span>
-                    )}
-                    <Tip label={`Pay with ${m.name}`}><span className="line-clamp-2 text-[13px] font-medium leading-tight">{m.name}</span></Tip>
-                  </button>
-                )}
-
-                {active && (
-                  <div className="space-y-3 border-t border-border px-3 pb-3 pt-3">
-                    {payTo.length > 0 || displayRows.length > 0 || m.instructions || amountLabel ? (
-                      <div className="space-y-2.5">
-                        <p className="silk-eyebrow">Transfer Exactly <b className="text-[12px] text-emerald/90">{amountLabel}</b> to</p>
-                        {payTo.length > 0 ? (
-                          payTo.map((a, i) => (
-                            <div key={i} className="space-y-1.5 text-sm">
-                              <div className="space-y-1.5 rounded-2xl bg-emerald/10 px-4 py-2.5">
-                                {a.accountName && (
-                                  <p className="font-medium">
-                                    {a.accountName}
-                                    {a.accountType ? (
-                                      <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                                        {a.accountType}
-                                      </span>
-                                    ) : null}
-                                  </p>
-                                )}
-                                {a.accountNumber && (
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-xs text-muted-foreground">Account</span>
-                                    <Copyable value={a.accountNumber} name="account number" />
-                                  </div>
-                                )}
-                                {amountLabel && (
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-xs text-muted-foreground">Amount</span>
-                                    <Copyable
-                                      value={formatPrice(amountLabel, undefined, true)}
-                                      name="amount"
-                                    />
-                                  </div>
-                                )}
-                              </div>
-                              {a.shortCode && (
-                                <div className="flex items-center justify-between rounded-2xl bg-background/70 px-4 py-2">
-                                  <span className="text-xs text-muted-foreground">Code</span>
-                                  <Copyable value={a.shortCode} name="short code" />
-                                </div>
-                              )}
-                            </div>
-                          ))
-                        ) : (
-                          amountLabel && (
-                            <div className="flex items-center justify-between rounded-2xl bg-background/70 px-4 py-2 text-sm">
-                              <span className="text-xs text-muted-foreground">Amount</span>
-                              <Copyable value={amountLabel} name="amount" />
-                            </div>
-                          )
-                        )}
-                        {m.instructions && <p className="text-xs text-muted-foreground leading-relaxed">{m.instructions}</p>}
-                        {Number(m.feeAmount) > 0 && (
-                          <p className="text-xs text-muted-foreground">Method fee: {m.feeIsPercentage ? `${m.feeAmount}%` : `${m.currencyCode} ${m.feeAmount}`}</p>
-                        )}
-                      </div>
-                    ) : null}
-
-                    {failure && !result && <p role="alert" className="rounded-2xl bg-destructive/10 px-3 py-2 text-xs text-destructive">{failure}</p>}
-
-                    <Button size="lg" className="h-14 w-full bg-foreground text-[15px] text-background [background-image:none] hover:bg-foreground/90" disabled={pay.isPending} onClick={onVerifyClick}>
-                      {m.kind === "cash_on_delivery" ? "Confirm cash on delivery" : "Verify payment"}
-                    </Button>
-                    {hours && <p className="text-center text-[11px] text-muted-foreground">{hours}</p>}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+      {/* 1. Where to send the money: every merchant account, with its bank. */}
+      <section className="space-y-3">
+        <div>
+          <h3 className="silk-eyebrow">Transfer exactly <b className="text-[12px] text-emerald/90">{amountLabel}</b> to one of these accounts</h3>
+          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">You can send it from any bank or mobile money app — you don't need an account with the bank below.</p>
         </div>
+        {targets.length > 0 ? (
+          <ul className="space-y-2.5">
+            {targets.map(({ m, a }, i) => (
+              <li key={i} className="space-y-2 rounded-3xl bg-muted p-3">
+                <div className="flex items-center gap-2.5">
+                  {m.logoUrl ? (
+                    <img src={m.logoUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg object-contain" loading="lazy" />
+                  ) : (
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-background text-muted-foreground"><Landmark className="h-4 w-4" /></span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-medium leading-tight">{bankOf(m)}</p>
+                    {(a.accountName || a.accountType) && (
+                      <p className="truncate text-xs text-muted-foreground">{a.accountName}{a.accountType ? ` · ${a.accountType}` : ""}</p>
+                    )}
+                  </div>
+                </div>
+                {a.accountNumber && (
+                  <div className="flex items-center justify-between rounded-2xl bg-emerald/10 px-4 py-1.5">
+                    <span className="text-xs text-muted-foreground">Account</span>
+                    <Copyable value={a.accountNumber} name="account number" />
+                  </div>
+                )}
+                {a.shortCode && (
+                  <div className="flex items-center justify-between rounded-2xl bg-background/70 px-4 py-1.5">
+                    <span className="text-xs text-muted-foreground">Code</span>
+                    <Copyable value={a.shortCode} name="short code" />
+                  </div>
+                )}
+                {m.instructions && <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">{m.instructions}</p>}
+              </li>
+            ))}
+          </ul>
+        ) : payable.length > 0 ? (
+          <p className="rounded-2xl bg-muted p-4 text-sm text-muted-foreground">Payment details for this order aren't available yet. Please try again shortly.</p>
+        ) : null}
+        {amountLabel && (
+          <div className="flex items-center justify-between rounded-2xl bg-background/70 px-4 py-1.5 text-sm">
+            <span className="text-xs text-muted-foreground">Amount</span>
+            <Copyable value={formatPrice(amountLabel, undefined, true)} name="amount" />
+          </div>
+        )}
       </section>
 
-      {/* Reference / receipt: a blocking modal (no swipe, no outside tap) with Submit and a small Cancel. */}
-      {formOpen && method && !busy && (
+      {failure && !result && <p role="alert" className="rounded-2xl bg-destructive/10 px-3 py-2 text-xs text-destructive">{failure}</p>}
+
+      {/* 2. Verify: opens the modal where the buyer says which bank they paid from. */}
+      {payable.length > 0 && (
+        <div className="space-y-2">
+          <Button size="lg" className="h-14 w-full bg-foreground text-[15px] text-background [background-image:none] hover:bg-foreground/90" disabled={pay.isPending} onClick={openForm}>
+            Verify payment
+          </Button>
+          <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
+            Finish transferring the exact amount first, then tap Verify and tell us which bank you paid from.
+          </p>
+        </div>
+      )}
+      {cod && (
+        <Button size="lg" variant="outline" className="h-12 w-full rounded-full" disabled={pay.isPending} onClick={payCash}>
+          Confirm cash on delivery
+        </Button>
+      )}
+
+      {/* Verification modal: pick the bank you paid from, then fill only that method's fields. */}
+      {formOpen && !busy && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Confirm your payment"
+          aria-label="Verify your payment"
           className="fixed inset-0 z-[400] flex touch-none items-end justify-center bg-background/80 p-4 backdrop-blur-md sm:items-center"
           onPointerDown={(e) => e.stopPropagation()}
         >
           <div className="max-h-[88dvh] w-full max-w-sm touch-auto space-y-4 overflow-y-auto overscroll-contain rounded-3xl border border-border bg-card p-6 shadow-[var(--shadow-silk-lg)] animate-silk-rise">
             <div>
-              <h3 className="silk-display text-[28px] font-normal leading-tight tracking-tight">Confirm your payment</h3>
-              <p className="mt-0.5 text-xs text-muted-foreground">{method.name} · {amountLabel}</p>
+              <h3 className="silk-display text-[28px] font-normal leading-tight tracking-tight">Verify your payment</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">Order {orderNumber} · {amountLabel}</p>
             </div>
 
-            {takesReference && (
-              <label className="block text-xs font-medium text-muted-foreground">
-                {method.receiptLabel}
-                <input
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  maxLength={500}
-                  inputMode={method.supportsUrl ? "url" : "text"}
-                  autoCapitalize="characters"
-                  placeholder={method.receiptPlaceholder}
-                  className={inputCls}
-                />
-                {method.receiptHelpText && <span className="mt-1 block text-[11px] font-normal">{method.receiptHelpText}</span>}
-              </label>
-            )}
-
-            {method.requiresAccountNumber && (
-              <label className="block text-xs font-medium text-muted-foreground">
-                {method.accountLabel}
-                <input value={account} onChange={(e) => setAccount(e.target.value)} maxLength={40} inputMode="numeric" className={inputCls} />
-              </label>
-            )}
-
-            {takesScreenshot && (
-              preview ? (
-                <div className="flex items-center gap-3 rounded-2xl bg-muted/50 p-2">
-                  <img src={preview} alt="Receipt preview" className="h-14 w-14 rounded-lg object-cover" />
-                  <span className="min-w-0 flex-1 truncate text-xs">{file?.name}</span>
-                  <button type="button" aria-label="Remove screenshot" onClick={() => { setFile(null); setPreview(null); }} className="grid h-8 w-8 place-items-center rounded-full hover:bg-background">
-                    <X className="h-4 w-4" />
+            {!method ? (
+              <>
+                <p className="text-sm font-medium">Which bank or mobile money did you pay from?</p>
+                <div className="grid grid-cols-2 gap-2.5">{payable.map(methodTile)}</div>
+                {manualMethod && (
+                  <button
+                    type="button"
+                    onClick={() => { setManual(true); setMethodId(""); setTouched(false); }}
+                    className="w-full rounded-2xl border border-dashed border-border px-4 py-3 text-center text-sm text-muted-foreground transition-colors hover:bg-muted/40"
+                  >
+                    My bank isn't listed
                   </button>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-2.5 rounded-2xl bg-muted p-2.5">
+                  {!manual && method.logoUrl ? (
+                    <img src={method.logoUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg object-contain" />
+                  ) : (
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-background text-muted-foreground"><Landmark className="h-4 w-4" /></span>
+                  )}
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{manual ? "Another bank" : method.name}</span>
+                  {(payable.length > 1 || manual) && (
+                    <button type="button" onClick={resetForm} className="shrink-0 rounded-full px-2.5 min-h-9 text-xs font-medium text-gold hover:bg-background">Change</button>
+                  )}
                 </div>
-              ) : (
-                <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-sm font-normal text-muted-foreground hover:bg-muted/40">
-                  <ImageUp className="h-4 w-4" />
-                  {takesReference ? "Attach screenshot (optional)" : "Upload receipt screenshot"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      if (f.size > MAX_RECEIPT_BYTES) return void toast.error("Image must be under 5 MB");
-                      setFile(f);
-                      setPreview(URL.createObjectURL(f));
-                    }}
-                  />
-                </label>
-              )
+
+                {manual && (
+                  <p className="rounded-2xl bg-muted/60 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
+                    Upload a clear image of your receipt. Our team will check it by hand, which can take longer than the automatic verification.
+                  </p>
+                )}
+
+                {shape?.reference && (
+                  <label className="block text-xs font-medium text-muted-foreground">
+                    {shape.reference === "url" ? (method.receiptLabel || "Receipt link") : method.receiptLabel}
+                    <input
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
+                      maxLength={500}
+                      inputMode={shape.reference === "url" ? "url" : "text"}
+                      autoCapitalize={shape.reference === "url" ? "none" : "characters"}
+                      autoCorrect="off"
+                      spellCheck={false}
+                      aria-invalid={!!err("reference")}
+                      placeholder={method.receiptPlaceholder}
+                      className={fieldCls("reference")}
+                    />
+                    {err("reference") ? <span role="alert" className="mt-1 block text-[11px] font-normal text-destructive">{err("reference")}</span>
+                      : method.receiptHelpText ? <span className="mt-1 block text-[11px] font-normal">{method.receiptHelpText}</span> : null}
+                  </label>
+                )}
+
+                {shape?.account && (
+                  <label className="block text-xs font-medium text-muted-foreground">
+                    {shape.account === "phone" ? (method.accountLabel && /phone|mobile/i.test(method.accountLabel) ? method.accountLabel : "Phone number you paid from") : method.accountLabel}
+                    <input
+                      value={account}
+                      onChange={(e) => setAccount(e.target.value.replace(/[^\d+\s\-]/g, ""))}
+                      maxLength={shape.account === "phone" ? 18 : shape.suffixLength}
+                      inputMode={shape.account === "phone" ? "tel" : "numeric"}
+                      autoComplete={shape.account === "phone" ? "tel" : "off"}
+                      aria-invalid={!!err("account")}
+                      placeholder={shape.account === "phone" ? "0911 234 567" : "•".repeat(shape.suffixLength)}
+                      className={fieldCls("account")}
+                    />
+                    {err("account") && <span role="alert" className="mt-1 block text-[11px] font-normal text-destructive">{err("account")}</span>}
+                  </label>
+                )}
+
+                {takesScreenshot && (
+                  preview ? (
+                    <div className="flex items-center gap-3 rounded-2xl bg-muted/50 p-2">
+                      <img src={preview} alt="Receipt preview" className="h-14 w-14 rounded-lg object-cover" />
+                      <span className="min-w-0 flex-1 truncate text-xs">{file?.name}</span>
+                      <button type="button" aria-label="Remove screenshot" onClick={() => { setFile(null); setPreview(null); }} className="grid h-8 w-8 place-items-center rounded-full hover:bg-background">
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className={cn("flex h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed text-sm font-normal text-muted-foreground hover:bg-muted/40", err("screenshot") ? "border-destructive/70" : "border-border")}>
+                        <ImageUp className="h-4 w-4" />
+                        {shape?.screenshotRequired ? "Upload receipt image" : "Attach screenshot (optional)"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = "";
+                            if (!f) return;
+                            if (!f.type.startsWith("image/")) return void toast.error("Please choose an image");
+                            if (f.size > MAX_RECEIPT_BYTES) return void toast.error("Image must be under 10 MB");
+                            setFile(f);
+                            setPreview(URL.createObjectURL(f));
+                          }}
+                        />
+                      </label>
+                      {err("screenshot") && <span role="alert" className="mt-1 block text-[11px] text-destructive">{err("screenshot")}</span>}
+                    </div>
+                  )
+                )}
+              </>
             )}
 
             <div className="space-y-2 pt-1 text-center">
-              <Button size="lg" className="h-14 w-full bg-foreground text-[15px] text-background [background-image:none] hover:bg-foreground/90" disabled={!ready} onClick={submit}>
-                Submit
-              </Button>
+              {method && (
+                <Button size="lg" className="h-14 w-full bg-foreground text-[15px] text-background [background-image:none] hover:bg-foreground/90" onClick={submit}>
+                  {manual ? "Send for review" : "Verify payment"}
+                </Button>
+              )}
               <button type="button" onClick={() => setFormOpen(false)} className="px-3 py-1 text-xs text-muted-foreground hover:text-foreground">
                 Cancel
               </button>

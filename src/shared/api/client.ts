@@ -6,6 +6,8 @@
  * - Errors follow the contract envelope: `{ error: { code, message: string | { field: message } } }`.
  */
 
+import { appSource } from "@/shared/lib/app-source";
+
 const TOKEN_KEY = "studio_token";
 
 function resolveBase(raw: string | undefined): string {
@@ -98,6 +100,8 @@ async function request<T>(method: Method, path: string, opts: RequestOptions = {
     ...(!isFormData && { "Content-Type": "application/json" }),
     ...extra,
   };
+  const source = appSource();
+  if (source && !headers["X-App-Source"]) headers["X-App-Source"] = source;
   if (auth && !headers["Authorization"]) {
     const token = getStoredToken();
     if (token) headers["Authorization"] = `Token ${token}`;
