@@ -306,7 +306,7 @@ function ProductDetailContent({
             colorId === c.id ? "ring-2 ring-foreground" : ""
           }`}
         >
-          <span className="relative block">
+          <span className="relative flex justify-center">
             <ColorDot hex={c.hex} size={floating ? 24 : 32} />
             {!c.available && <span className="absolute left-1/2 top-1/2 h-px w-[140%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-foreground/70" />}
           </span>
@@ -527,7 +527,7 @@ function ProductDetailContent({
 
         {/* Sheet — overlaps the stage on mobile, sticky purchase panel on desktop */}
         <div
-          className="animate-silk-rise relative z-10 -mt-8 space-y-7 rounded-t-[36px] bg-background px-5 pt-7 lg:sticky lg:top-6 lg:mt-0 lg:rounded-none lg:px-0 lg:pt-2"
+          className="animate-silk-rise relative z-10 -mt-8 space-y-6 rounded-t-[36px] bg-background px-5 pt-7 lg:sticky lg:top-6 lg:mt-0 lg:rounded-none lg:px-0 lg:pt-2"
           style={{ animationDelay: "60ms" }}
         >
           <div>
@@ -548,7 +548,7 @@ function ProductDetailContent({
               <ChevronRight className="h-3.5 w-3.5 opacity-60 transition-transform duration-300 group-hover:translate-x-0.5" strokeWidth={1.5} />
             </Link>
             {(product.stats.view_count > 0 || product.stats.sold_quantity > 0 || wishes > 0) && (
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 {product.stats.view_count > 0 && (
                   <Tip label={`${product.stats.view_count.toLocaleString()} views`}><span className="inline-flex items-center gap-1.5">
                     <Eye className="h-3.5 w-3.5" strokeWidth={1.5} /> {compact(product.stats.view_count)} {product.stats.view_count === 1 ? "view" : "views"}

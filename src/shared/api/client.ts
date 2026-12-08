@@ -117,6 +117,7 @@ async function request<T>(method: Method, path: string, opts: RequestOptions = {
     });
   } catch (err) {
     if ((err as Error)?.name === "AbortError") throw err;
+    alert(err);
     throw new ApiError("Can't reach the server. Check your connection and try again.", 0, null);
   }
 
