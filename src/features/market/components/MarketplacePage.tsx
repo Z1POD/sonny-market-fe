@@ -13,7 +13,7 @@ import {
 import { Link, Navigate, useNavigate, useSearch } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, ChevronLeft, ChevronRight, Heart, Loader2, Palette, Search, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Heart, Loader2, Palette, Search, Store } from "lucide-react";
 import { useSearchSheet } from "@/features/market/searchStore";
 import { Tip } from "@/components/ui/tip";
 import { ColorDot } from "@/shared/components/ColorDot";
@@ -438,7 +438,7 @@ export function MarketplacePage() {
                       {featured.title}
                     </h1>
                     <p className="mt-1.5 truncate text-sm font-normal opacity-70">
-                      {isBlankFeatured ? (featured.store.slug ? featured.store.name : "Blank · make it yours") : featured.store.name}
+                      {isBlankFeatured ? (featured.store.slug ? featured.store.name : "Blank · make it yours") : `By ${featured.store.name}`}
                       {featured.rating > 0 && (
                         <Tip label={`Average rating ${featured.rating.toFixed(1)} out of 5`} className="ml-1">
                           <span className="tabular">
@@ -735,16 +735,13 @@ function FeaturedVariants({ product, wash }: { product: ProductListItem; wash: s
   const explore = product.kind === "blank" ? (
     <CreatorDesignsStack blankId={product.id} title={product.title} pill={pill} />
   ) : (
-    <Tip label="See more creator designs on the same blank">
-      <Link
-        to="/marketplace"
-        search={blankId ? { blank: blankId } : {}}
-        hash="explor"
-        className={`${pill} transition-opacity hover:opacity-70 active:scale-[0.98]`}
-      >
-        <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} /> More like this
-      </Link>
-    </Tip>
+    product.store.slug ? (
+      <Tip label={`More from ${product.store.name}`}>
+        <Link to="/store/$storeId" params={{ storeId: product.store.slug }} className={`${pill} transition-opacity hover:opacity-70 active:scale-[0.98]`}>
+          <Store className="h-3.5 w-3.5" strokeWidth={1.5} /> Visit store
+        </Link>
+      </Tip>
+    ) : null
   );
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Available options">
