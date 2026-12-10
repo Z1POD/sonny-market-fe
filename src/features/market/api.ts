@@ -199,6 +199,8 @@ async function listPublished(params: ProductListParams) {
       brand: params.brand,
       // Creator store filter (the owner's id).
       owner: params.store,
+      // ASSUMED backend filter: published pieces printed on this blank product.
+      blank_product: params.blank,
       // Only `-published_at` is documented; other sorts fall back to newest first.
       ordering: "-published_at",
       page,
@@ -208,6 +210,7 @@ async function listPublished(params: ProductListParams) {
   let items = res.results.filter((r) => r.is_active !== false).map(mapPublishedListItem);
   // Safety net when the backend ignores `owner`.
   if (params.store) items = items.filter((p) => p.store.slug === params.store);
+  if (params.blank) items = items.filter((p) => !p.blank_id || p.blank_id === params.blank);
 
   // Searching also matches the creator's store name: the creator's pieces join the first page of results.
   let count = res.count;

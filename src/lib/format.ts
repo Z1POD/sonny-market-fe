@@ -9,6 +9,8 @@ import type { Currency } from "@/shared/api/types";
 export interface FormatPriceOptions {
   /** Show whole units only ("$82" instead of "$82.00"); the amount is rounded. */
   hideDecimals?: boolean;
+  /** Always show the currency's decimals, even when they are all zeros ("$82.00"). Default: zeros are hidden. */
+  showDecimals?: boolean;
 }
 
 export const formatPrice = (
@@ -29,10 +31,13 @@ export const formatPrice = (
   const n = typeof amount === "string" ? parseFloat(amount) : amount;
   if (n == null || Number.isNaN(n)) return "—";
   const sym = currency?.symbol ?? currency?.code ?? "";
-  const d = options.hideDecimals ? 0 : (currency?.decimal_places ?? 0);
+  const places = currency?.decimal_places ?? 0;
+  // Decimals only appear when they carry value ("$82", "$82.50"), unless the caller asks for them explicitly.
+  const whole = Math.abs(n - Math.round(n)) < Math.pow(10, -places) / 2;
+  const d = options.hideDecimals ? 0 : options.showDecimals ? places : whole ? 0 : places;
   const formatted = n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-  return sym === "$" ? `${sym}${formatted}` : `${sym} ${formatted}`.trim();
-  // return sym === "$" ? `${sym}${formatted}` : `${formatted} ${sym}`.trim();
+  // return sym === "$" ? `${sym}${formatted}` : `${sym} ${formatted}`.trim();
+  return sym === "$" ? `${sym}${formatted}` : `${formatted} ${sym}`.trim();
 };
 
 export const formatDate = (iso: string) =>

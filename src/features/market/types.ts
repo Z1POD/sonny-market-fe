@@ -25,6 +25,10 @@ export interface StoreTheme {
 }
 
 export interface ProductListItem {
+  /** Blank products: material and production details shown in place of the category pills. */
+  blank_specs?: { label: string; value: string }[];
+  /** Published pieces: the blank product they are printed on. */
+  blank_id?: string;
   id: string;
   title: string;
   slug: string;
@@ -107,6 +111,8 @@ export interface ProductListParams {
   category?: string;
   brand?: string;
   store?: string;
+  /** Only creator pieces printed on this blank product (id). ASSUMED backend filter: `blank_product`. */
+  blank?: string;
   min_price?: number;
   max_price?: number;
   size?: string;

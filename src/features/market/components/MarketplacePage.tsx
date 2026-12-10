@@ -12,7 +12,7 @@ import {
 import { Link, Navigate, useNavigate, useSearch } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, Box, ChevronLeft, ChevronRight, Heart, Loader2, Palette, Search } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Heart, Loader2, Palette, Search, Sparkles } from "lucide-react";
 import { useSearchSheet } from "@/features/market/searchStore";
 import { Tip } from "@/components/ui/tip";
 import { ColorDot } from "@/shared/components/ColorDot";
@@ -22,6 +22,7 @@ import { blanksInfiniteQuery, categoriesQuery, homepageQuery, productsInfiniteQu
 import { LimitedBadge } from "./LimitedBadge";
 import { SearchSuggestions } from "./SearchSuggestions";
 import { ProductCard } from "./ProductCard";
+import { sizedImage } from "../lib/cloudinary";
 import { getStockBadge } from "../stock";
 import { shortSize } from "../lib/size";
 import { ambientOf, stageBackground, onColor, setHeroTone } from "../lib/ambient";
@@ -31,6 +32,7 @@ type MarketSearch = {
   q?: string;
   category?: string;
   store?: string;
+  blank?: string;
   sort?: ProductListParams["sort"];
 };
 
@@ -46,13 +48,14 @@ export function MarketplacePage() {
       q: search.q || undefined,
       category: search.category || undefined,
       store: search.store || undefined,
+      blank: search.blank || undefined,
       sort: search.sort || "popular",
       page_size: 12,
     }),
-    [search.q, search.category, search.store, search.sort],
+    [search.q, search.category, search.store, search.blank, search.sort],
   );
 
-  const isFiltered = Boolean(search.q || search.category || search.store);
+  const isFiltered = Boolean(search.q || search.category || search.store || search.blank);
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useInfiniteQuery(
     productsInfiniteQuery(filters),
@@ -454,6 +457,9 @@ export function MarketplacePage() {
 
                 <FeaturedVariants product={featured} wash={wash} />
 
+                {isBlankFeatured && (featured.blank_specs?.length ?? 0) > 0 ? (
+                  <BlankSpecs specs={featured.blank_specs!} wash={wash} />
+                ) : (
                 <CategoryMarquee
                   categories={categories ?? []}
                   wash={wash}
@@ -462,6 +468,7 @@ export function MarketplacePage() {
                     navigate({ to: "/marketplace", search: { ...search, category: slug }, hash: "explor" });
                   }}
                 />
+                )}
 
                   {hasMultipleSlides ? (
                     <div className="mt-4 flex justify-center gap-1.5">
@@ -501,7 +508,7 @@ export function MarketplacePage() {
 
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <div className="flex gap-1 text-sm">
-                    <a href="#explor" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Explor <ArrowRight className="h-3 w-3" /></a>
+                    <a href="#explor" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Collections <ArrowRight className="h-3 w-3" /></a>
                     <a href="#make-your-own" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Make your own <ArrowRight className="h-3 w-3" /></a>
                   </div>
                   <button type="button" aria-label="Search" onClick={() => openSearch(true)} className={`grid h-11 w-11 place-items-center rounded-full ${wash} backdrop-blur-md transition-all active:scale-95`}>
@@ -554,7 +561,7 @@ export function MarketplacePage() {
       )}
 
       <div className={`space-y-14 md:space-y-20 ${isFiltered ? "pt-[calc(var(--tg-safe-area-top,0px)+5.25rem)] md:pt-28" : "pt-10 md:pt-16"}`}>
-        {!isFiltered && makeYourOwn}
+        {makeYourOwn}
 
         {!isFiltered && homepage && productRail(
             homepage.trending.title || "Trending",
@@ -562,8 +569,8 @@ export function MarketplacePage() {
             homepage.featured.length > 0 ? homepage.featured : homepage.trending.products
         )}
         {!isFiltered && homepage && productRail(
-            homepage.new_arrivals.title || "New arrivals",
-            "Fresh from the studio",
+            "New from creators",
+            "Creators’ collection",
             homepage.new_arrivals.products
         )}
         
@@ -596,8 +603,8 @@ export function MarketplacePage() {
         <section id="explor" className={`${gutter} scroll-mt-24`}>
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="silk-eyebrow">{isFiltered ? "Results" : "Marketplace"}</p>
-              <h2 className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">{search.q ? `“${search.q}”` : isFiltered ? "Results" : null}</h2>
+              <p className="silk-eyebrow">{isFiltered ? "Creators’ collection" : "Ready-made"}</p>
+              <h2 className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">{search.q ? `“${search.q}”` : search.blank ? "Made on this blank" : isFiltered ? "Results" : "Creators’ collection"}</h2>
               {total > 0 && <p className="tabular mt-1.5 text-xs text-muted-foreground">{total} products</p>}
             </div>
             {isFiltered && (
@@ -708,7 +715,6 @@ export function MarketplacePage() {
           )}
         </section>
 
-        {isFiltered && makeYourOwn}
       </div>
     </div>
   );
@@ -723,18 +729,20 @@ function FeaturedVariants({ product, wash }: { product: ProductListItem; wash: s
   const likes = (product as ProductListItem & { like_count?: number }).like_count;
   const sold = product.sold_quantity;
   const pill = `inline-flex h-9 items-center gap-2 rounded-full px-3 text-[12px] ${wash}`;
-  // 3D pill: a published piece opens its page straight in the 3D viewer; a blank opens the 3D studio.
-  const threeD = (
-    <Tip label="See it in 3D">
-      {product.kind === "blank" ? (
-        <Link to="/studio" search={{ blank: product.slug }} className={`${pill} transition-opacity hover:opacity-70 active:scale-[0.98]`} aria-label={`View ${product.title} in 3D`}>
-          <Box className="h-3.5 w-3.5" strokeWidth={1.5} /> 3D view
-        </Link>
-      ) : (
-        <Link to="/product/$slug" params={{ slug: product.slug }} search={{ view: "3d" }} className={`${pill} transition-opacity hover:opacity-70 active:scale-[0.98]`} aria-label={`View ${product.title} in 3D`}>
-          <Box className="h-3.5 w-3.5" strokeWidth={1.5} /> 3D view
-        </Link>
-      )}
+  // Customize-first: point at what creators already made on this blank (thumbnail stack for blanks).
+  const blankId = product.kind === "blank" ? product.id : product.blank_id;
+  const explore = product.kind === "blank" ? (
+    <CreatorDesignsStack blankId={product.id} title={product.title} pill={pill} />
+  ) : (
+    <Tip label="See more creator designs on the same blank">
+      <Link
+        to="/marketplace"
+        search={blankId ? { blank: blankId } : {}}
+        hash="explor"
+        className={`${pill} transition-opacity hover:opacity-70 active:scale-[0.98]`}
+      >
+        <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} /> More like this
+      </Link>
     </Tip>
   );
   return (
@@ -765,7 +773,7 @@ function FeaturedVariants({ product, wash }: { product: ProductListItem; wash: s
           </span>
         </Tip>
       )}
-      {threeD}
+      {explore}
       {likes ? (
         <Tip label={`${likes} people like this`}>
           <span className={`${pill} tabular`}><Heart className="h-3.5 w-3.5" strokeWidth={1.5} /> {likes}</span>
@@ -830,5 +838,57 @@ function CategoryMarquee({
         {renderSet(true)}
       </div>
     </nav>
+  );
+}
+
+
+/** Material / fit / print details of the featured blank, in place of the category pills. */
+function BlankSpecs({ specs, wash }: { specs: { label: string; value: string }[]; wash: string }) {
+  return (
+    <dl className="mt-4 flex flex-wrap gap-2" aria-label="Blank details">
+      {specs.slice(0, 6).map((s) => (
+        <div key={s.label} className={`inline-flex max-w-full items-baseline gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] ${wash}`}>
+          <dt className="shrink-0 opacity-60">{s.label}</dt>
+          <dd className="truncate font-medium">{s.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * "Ready-made on this blank": a stack of small thumbnails of creators' designs printed on it, with a plain
+ * explanation, linking to the Creators' collection filtered to this blank. Hidden until there is at least one.
+ */
+function CreatorDesignsStack({ blankId, title, pill }: { blankId: string; title: string; pill: string }) {
+  const { data } = useInfiniteQuery(productsInfiniteQuery({ blank: blankId, page_size: 6 }));
+  const page = data?.pages[0];
+  const designs = (page?.products ?? []).filter((p) => p.kind !== "blank");
+  if (designs.length === 0) return null;
+  const total = Math.max(page?.total_results ?? designs.length, designs.length);
+  return (
+    <Tip label={`Ready-made designs by creators on this ${title}`}>
+      <Link
+        to="/marketplace"
+        search={{ blank: blankId }}
+        hash="explor"
+        aria-label={`See ${total} ready-made creator designs on ${title}`}
+        className={`${pill} gap-2.5 pl-1.5 transition-opacity hover:opacity-70 active:scale-[0.98]`}
+      >
+        <span className="flex -space-x-2.5">
+          {designs.slice(0, 3).map((d) => (
+            <img
+              key={d.id}
+              src={sizedImage(d.thumbnail_url || d.mockup_url, 72)}
+              alt=""
+              loading="lazy"
+              draggable={false}
+              className="h-7 w-7 rounded-full bg-background object-cover ring-2 ring-background/80"
+            />
+          ))}
+        </span>
+        <span className="tabular">{total} ready-made</span>
+      </Link>
+    </Tip>
   );
 }

@@ -3,6 +3,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { productQuery } from "@/features/market/queries";
 import { apiParamsOf, parseProductSearch } from "@/features/market/lib/productSearch";
+import { warmProductModel, warmViewerCode } from "@/features/market/lib/warm3d";
 import { productHead } from "@/lib/seo";
 import { ProductRouteComponent } from "@/features/market/components/ProductRouteComponent";
 import { ProductDetailSkeleton } from "@/features/market/components/ProductDetailSkeleton";
@@ -12,8 +13,12 @@ export const Route = createFileRoute("/_public/product/$slug")({
   validateSearch: parseProductSearch,
 
   loaderDeps: ({ search }) => apiParamsOf(search),
-  loader: ({ context, params, deps }) =>
-    context.queryClient.ensureQueryData(productQuery(params.slug, deps)),
+  loader: async ({ context, params, deps }) => {
+    warmViewerCode(); // fetch the 3D code in parallel with the data
+    const product = await context.queryClient.ensureQueryData(productQuery(params.slug, deps));
+    warmProductModel(product); // local cache first, network only when the model isn't stored
+    return product;
+  },
 
   head: ({ loaderData }) => productHead(loaderData),
 

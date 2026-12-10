@@ -118,9 +118,16 @@ export function SearchSheet() {
             <SearchSuggestions query={q} onSearch={(t) => setText(t)} onNavigate={() => setOpen(false)} />
           ) : (
             <>
+              {/* Customize-first: blanks lead, creators' ready-made pieces follow. */}
+              {blk.length > 0 && (
+                <>
+                  <h3 className="silk-eyebrow px-2 pb-2 pt-2">Customize a blank</h3>
+                  <ul className="space-y-1">{blk.map((p) => row(p, "Open in studio"))}</ul>
+                </>
+              )}
               {creators.length > 0 && (
                 <>
-                  <h3 className="silk-eyebrow px-2 pb-2 pt-2">Creators</h3>
+                  <h3 className="silk-eyebrow px-2 pb-2 pt-6">Creators</h3>
                   <ul className="space-y-1">
                     {creators.map((c) => (
                       <li key={c.slug}>
@@ -136,14 +143,12 @@ export function SearchSheet() {
                       </li>
                     ))}
                   </ul>
-                  <h3 className="silk-eyebrow px-2 pb-2 pt-6">Pieces</h3>
                 </>
               )}
-              {pub.length > 0 && <ul className="space-y-1">{pub.map((p) => row(p))}</ul>}
-              {blk.length > 0 && (
+              {pub.length > 0 && (
                 <>
-                  <h3 className="silk-eyebrow px-2 pb-2 pt-6">Customize a blank</h3>
-                  <ul className="space-y-1">{blk.map((p) => row(p, "Open in studio"))}</ul>
+                  <h3 className="silk-eyebrow px-2 pb-2 pt-6">Creators’ collection</h3>
+                  <ul className="space-y-1">{pub.map((p) => row(p))}</ul>
                 </>
               )}
               <button onClick={seeAll} className="mt-6 flex h-14 w-full items-center justify-center rounded-full bg-foreground text-sm font-medium text-background transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.98]">

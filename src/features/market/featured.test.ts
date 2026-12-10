@@ -50,10 +50,12 @@ describe("mapFeaturedRows", () => {
   });
 });
 
-describe("formatPrice hideDecimals", () => {
+describe("formatPrice decimals", () => {
   const usd = { code: "USD", symbol: "$", decimal_places: 2 };
-  it("keeps decimals by default and drops them on request", () => {
-    expect(formatPrice("82.00", usd)).toBe("$82.00");
-    expect(formatPrice("82.00", usd, false, { hideDecimals: true })).toBe("$82");
+  it("hides zero decimals, shows real ones, and shows all when asked", () => {
+    expect(formatPrice("82.00", usd)).toBe("$82");
+    expect(formatPrice("82.50", usd)).toBe("$82.50");
+    expect(formatPrice("82.00", usd, false, { showDecimals: true })).toBe("$82.00");
+    expect(formatPrice("82.4", usd, false, { hideDecimals: true })).toBe("$82");
   });
 });

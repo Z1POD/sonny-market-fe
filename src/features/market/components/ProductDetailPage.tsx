@@ -7,7 +7,7 @@ import { useShowWebBack, useTelegram } from "@/shared/hooks/use-telegram";
 import { getMiniAppDeepLink } from "@/features/auth/lib/miniapp";
 import { WishlistButton, useWishlistCount } from "@/features/wishlist/WishlistButton";
 import { productStartParam } from "@/lib/telegram-start-param";
-import { useMemo, useState, useEffect } from "react";
+import { Suspense, lazy, useMemo, useState, useEffect } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { ProductDetailSkeleton } from "./ProductDetailSkeleton";
 import { useQuery } from "@tanstack/react-query";
@@ -23,7 +23,11 @@ import { productQuery } from "../queries";
 import { ProductCard, ADDED_TOAST_CLASSES, SOLD_OUT_TOAST_CLASSES } from "./ProductCard";
 import { LimitedBadge } from "./LimitedBadge";
 import { forgetModel } from "@/shared/lib/model-cache";
-import { ProductViewer3D } from "./ProductViewer3D";
+import { importViewer3D } from "../lib/warm3d";
+import { deviceCan3D } from "@/shared/lib/device-capability";
+
+// The 3D viewer (three.js) is a large chunk: load it only when the page actually shows 3D.
+const ProductViewer3D = lazy(() => importViewer3D().then((m) => ({ default: m.ProductViewer3D })));
 import { ambientOf, stageBackground, onColor } from "../lib/ambient";
 import { ColorDot } from "@/shared/components/ColorDot";
 import { Tip } from "@/components/ui/tip";
@@ -128,8 +132,24 @@ function ProductDetailContent({
   const [imageDirection, setImageDirection] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
   // 3D / photo toggle — offered only when the product ships a 3D bundle (`viewer_3d`).
-  const [is3D, setIs3D] = useState(open3D && !!product.viewer3d);
+  // Customize-first: 3D is the default view whenever the product has a model and the device can handle it
+  // (checked after mount so server and client markup agree); otherwise photos.
+  const [is3D, setIs3D] = useState(!!product.viewer3d);
   const [viewerLoading, setViewerLoading] = useState(true);
+  useEffect(() => {
+    if (!product.viewer3d) return;
+    // An explicit ?view=3d is honoured on any device; the default only applies when the device is capable.
+    if (!open3D && !deviceCan3D()) setIs3D(false);
+  }, [product.viewer3d, open3D]);
+  // Photos are fetched only when needed: straight away in photo mode, otherwise once the 3D view is up and idle.
+  const [photosReady, setPhotosReady] = useState(!product.viewer3d);
+  useEffect(() => {
+    if (!is3D) { setPhotosReady(true); return; }
+    if (viewerLoading || photosReady) return;
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+    const id = w.requestIdleCallback ? w.requestIdleCallback(() => setPhotosReady(true)) : window.setTimeout(() => setPhotosReady(true), 800);
+    return () => { if (!w.requestIdleCallback) window.clearTimeout(id); };
+  }, [is3D, viewerLoading, photosReady]);
   const has3D = !!product.viewer3d;
   const cartCount = useCart((s) => s.items.reduce((n, i) => n + i.quantity, 0));
 
@@ -294,7 +314,7 @@ function ProductDetailContent({
             colorId === c.id ? "ring-2 ring-foreground" : ""
           }`}
         >
-          <span className="relative flex justify-center">
+          <span className="relative block">
             <ColorDot hex={c.hex} size={floating ? 24 : 32} />
             {!c.available && <span className="absolute left-1/2 top-1/2 h-px w-[140%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-foreground/70" />}
           </span>
@@ -368,6 +388,7 @@ function ProductDetailContent({
           >
             {is3D && product.viewer3d ? (
               <div className="relative h-full w-full">
+                <Suspense fallback={null}>
                 <ProductViewer3D
                   background={stageBg}
                   viewer={product.viewer3d}
@@ -379,6 +400,7 @@ function ProductDetailContent({
                     toast.error("3D preview isn't available on this device");
                   }}
                 />
+                </Suspense>
                 {viewerLoading && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/60 backdrop-blur-sm">
                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" strokeWidth={1.5} />
@@ -491,7 +513,7 @@ function ProductDetailContent({
             )}
           </div>
 
-          {gallery.length > 1 && (
+          {gallery.length > 1 && photosReady && (
             <div className="no-scrollbar mt-4 hidden gap-2 overflow-x-auto lg:flex">
               {gallery.map((g, i) => (
                 <button
@@ -515,7 +537,7 @@ function ProductDetailContent({
 
         {/* Sheet — overlaps the stage on mobile, sticky purchase panel on desktop */}
         <div
-          className="animate-silk-rise relative z-10 -mt-8 space-y-6 rounded-t-[36px] bg-background px-5 pt-7 lg:sticky lg:top-6 lg:mt-0 lg:rounded-none lg:px-0 lg:pt-2"
+          className="animate-silk-rise relative z-10 -mt-8 space-y-7 rounded-t-[36px] bg-background px-5 pt-7 lg:sticky lg:top-6 lg:mt-0 lg:rounded-none lg:px-0 lg:pt-2"
           style={{ animationDelay: "60ms" }}
         >
           <div>
@@ -536,7 +558,7 @@ function ProductDetailContent({
               <ChevronRight className="h-3.5 w-3.5 opacity-60 transition-transform duration-300 group-hover:translate-x-0.5" strokeWidth={1.5} />
             </Link>
             {(product.stats.view_count > 0 || product.stats.sold_quantity > 0 || wishes > 0) && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 {product.stats.view_count > 0 && (
                   <Tip label={`${product.stats.view_count.toLocaleString()} views`}><span className="inline-flex items-center gap-1.5">
                     <Eye className="h-3.5 w-3.5" strokeWidth={1.5} /> {compact(product.stats.view_count)} {product.stats.view_count === 1 ? "view" : "views"}

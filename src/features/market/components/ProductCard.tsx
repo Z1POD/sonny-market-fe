@@ -172,7 +172,6 @@ export function ProductCard({ product, size = "default", page: _page }: Props) {
         <div className={compact ? "mt-1 flex min-w-0 flex-col gap-1 px-0.5" : "mt-3 flex min-w-0 flex-col gap-2 px-1"}>
           <div className="min-w-0">
             <h3 className={compact ? "truncate text-[11px] font-medium leading-tight tracking-tight" : "truncate text-sm font-medium tracking-tight"}>{product.title}</h3>
-            {!compact && <p className="mt-0.5 truncate text-xs font-normal text-muted-foreground">Customize in studio</p>}
           </div>
           {!compact && <BlankAttributes product={product} />}
           <div className="flex flex-col gap-2">

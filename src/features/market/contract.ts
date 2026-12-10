@@ -156,6 +156,14 @@ export interface RawBlankListItem {
   available_sizes?: RawAvailableSize[];
   is_active?: boolean;
   created_at: string;
+  /** ASSUMED extra detail fields (any may be absent): */
+  material?: string;
+  weight_gsm?: number | string | null;
+  description?: string;
+  print_zones?: { name?: string; label?: string }[];
+  print_methods?: ({ name?: string; label?: string } | string)[];
+  /** Free-form extra specs, e.g. { "Care": "Machine wash cold" }. */
+  specs?: Record<string, string> | null;
 }
 
 /** One row of `GET /products/featured/` (a bare array). `product` has the shape of the matching list row. */
@@ -234,6 +242,7 @@ export function mapPublishedListItem(r: RawPublishedListItem): ProductListItem {
     // The contract has no ratings; zero keeps that badge hidden. Limited edition shows only when the backend flags it.
     rating: 0,
     review_count: 0,
+    blank_id: r.blank_product_id,
     wishlist_count: r.wishlist_count ?? 0,
     sold_quantity: r.sold_quantity ?? 0,
     is_limited_edition: !!r.is_limited_edition,
@@ -248,6 +257,27 @@ export function mapPublishedListItem(r: RawPublishedListItem): ProductListItem {
     blank_product_id: r.blank_product_id,
     background_color: ambientOf(r),
   };
+}
+
+const titleCase = (v: string) => v.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+/** Spec chips for a blank: material, weight, fit, print areas and methods, plus any free-form specs. */
+export function blankSpecsOf(r: RawBlankListItem): { label: string; value: string }[] {
+  const out: { label: string; value: string }[] = [];
+  const add = (label: string, value: unknown) => {
+    const v = typeof value === "number" ? String(value) : typeof value === "string" ? value.trim() : "";
+    if (v) out.push({ label, value: v });
+  };
+  add("Material", r.material);
+  if (r.weight_gsm) add("Weight", `${r.weight_gsm} gsm`);
+  if (r.fit_style) add("Fit", titleCase(r.fit_style));
+  if (r.product_type) add("Type", titleCase(r.product_type));
+  const zones = (r.print_zones ?? []).map((z) => z.label || z.name).filter(Boolean) as string[];
+  if (zones.length) add("Print areas", zones.join(", "));
+  const methods = (r.print_methods ?? []).map((m) => (typeof m === "string" ? m : m.label || m.name)).filter(Boolean) as string[];
+  if (methods.length) add("Printing", methods.join(", "));
+  for (const [k, v] of Object.entries(r.specs ?? {})) add(k, v);
+  return out;
 }
 
 export function mapBlankListItem(r: RawBlankListItem): ProductListItem {
@@ -270,6 +300,7 @@ export function mapBlankListItem(r: RawBlankListItem): ProductListItem {
     created_at: r.created_at,
     kind: "blank",
     blank_product_id: r.id,
+    blank_specs: blankSpecsOf(r),
     background_color: ambientOf(r),
     ...(opts.colors.length ? { blank_colors: opts.colors } : {}),
     ...(opts.sizes.length ? { blank_sizes: opts.sizes } : {}),
