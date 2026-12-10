@@ -206,6 +206,13 @@
 
 /* LAYERS & UTILITIES */
 @layer base {
+  /* Telegram mini app: no long-press "save / open image" menu and no dragging images out of the page. */
+  img, canvas, video {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+
   * {
     border-color: var(--color-border);
   }

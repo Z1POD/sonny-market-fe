@@ -209,13 +209,14 @@ export function MarketplacePage() {
                 <div className="min-w-0">
                   <div
                     className="relative overflow-hidden rounded-[28px] bg-muted"
+                    style={{ background: stageBackground(selectedBlank.background_color) }}
                   >
-                    {/* Blank photos are opaque (own studio background): show them edge to edge, no tint/shadow. */}
+                    {/* The blank photo sits on the blank's own scene colour (`background_color`). */}
                     <div key={selectedBlank.id} className="animate-silk-rise relative aspect-[4/3] w-full">
                       <img
                         src={selectedBlank.mockup_url || selectedBlank.thumbnail_url}
                         alt={selectedBlank.title}
-                        className="absolute inset-0 h-full w-full object-cover"
+                        className="absolute inset-0 h-full w-full object-contain"
                         draggable={false}
                       />
                     </div>

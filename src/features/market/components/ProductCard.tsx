@@ -149,10 +149,10 @@ export function ProductCard({ product, size = "default", page: _page }: Props) {
   if (product.kind === "blank") {
     return (
       <div className="group flex flex-col">
-        <Link to="/studio" search={{ blank: product.slug }} className={`${tile} bg-muted`} aria-label={`Customize ${product.title}`}>
-          {/* Blank photos are opaque (own studio background) — fill the tile edge to edge instead of floating on a tint. */}
+        <Link to="/studio" search={{ blank: product.slug }} className={`${tile} bg-muted`} style={{ background: stageBackground(product.background_color) }} aria-label={`Customize ${product.title}`}>
+          {/* The blank photo sits on the blank's own scene colour (`background_color`). */}
           {image ? (
-            <img src={image} alt={product.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.04]" />
+            <img src={image} alt={product.title} loading="lazy" className="absolute inset-0 h-full w-full object-contain transition-transform duration-500 ease-[var(--ease-silk)] group-hover:scale-[1.04]" draggable={false} />
           ) : (
             <div className={imgWrap}>{photo}</div>
           )}
