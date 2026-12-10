@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { appSource } from "@/shared/lib/app-source";
+import { protectMedia } from "@/shared/lib/protect-media";
 import { startWishlistSync } from "@/features/wishlist/store";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -164,17 +164,8 @@ function RootComponent() {
 
   useEffect(() => { startWishlistSync(); }, []);
 
-  // Inside Telegram, block the long-press / right-click image menu (it exposes the raw media address).
-  useEffect(() => {
-    if (appSource() !== "miniapp") return;
-    const block = (e: Event) => {
-      const t = e.target as Element | null;
-      if (t && (t.tagName === "IMG" || t.tagName === "CANVAS" || t.tagName === "VIDEO" || t.closest?.("img,canvas,video"))) e.preventDefault();
-    };
-    document.addEventListener("contextmenu", block);
-    document.addEventListener("dragstart", block);
-    return () => { document.removeEventListener("contextmenu", block); document.removeEventListener("dragstart", block); };
-  }, []);
+  // No long-press / right-click image menu (it exposes the raw media address), in Telegram and in browsers.
+  useEffect(() => protectMedia(), []);
 
   // One visit beacon per load, a moment after start so the session (if any) is already restored.
   useEffect(() => {
