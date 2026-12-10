@@ -431,7 +431,7 @@ export function MarketplacePage() {
                 </div>
               </div>
 
-              <div key={featured.id} className="min-w-0 animate-silk-rise">
+              <div key={featured.id} className="relative z-30 min-w-0 animate-silk-rise">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <h1 className="truncate text-2xl font-medium leading-tight tracking-tight">
@@ -916,7 +916,7 @@ function CreatorDesignsStack({ blankId, title, pill }: { blankId: string; title:
           role="dialog"
           aria-label={`Creator designs on ${title}`}
           style={{ transform: `translateX(${shift}px)` }}
-          className="absolute bottom-full left-0 z-50 mb-2 flex max-h-[min(30rem,58dvh)] w-[min(20rem,calc(100vw-2.5rem))] flex-col rounded-3xl border border-border bg-background p-4 text-foreground shadow-glass"
+          className="absolute bottom-full left-0 z-40 mb-2 flex max-h-[min(25rem,48dvh)] w-[min(20rem,calc(100vw-2.5rem))] flex-col rounded-3xl border border-border bg-background p-4 text-foreground shadow-glass"
         >
           <p className="shrink-0 text-sm font-medium tracking-tight">Already designed on this {title}</p>
           <p className="mt-1 shrink-0 text-xs leading-relaxed text-muted-foreground">Order one of these as it is, or start from the blank and design your own.</p>
