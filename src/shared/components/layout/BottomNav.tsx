@@ -38,7 +38,7 @@ export function BottomNav() {
       aria-label="Primary"
       className="pointer-events-none sticky bottom-0 z-30 flex justify-center px-5 pb-[max(0.75rem,var(--tg-safe-area-bottom,0px))] md:hidden"
     >
-      <div className="pointer-events-auto backdrop-blur-xl silk-bar flex items-center gap-1 rounded-full border p-1.5 shadow-[var(--shadow-silk-lg)]">
+      <div className="pointer-events-auto backdrop-blur-xl silk-bar flex items-center gap-1 rounded-full border p-0 shadow-[var(--shadow-silk-lg)]">
         <NavLink to="/marketplace" label="Market" icon={StoreIcon} pathname={pathname} />
 
         <button onClick={openCart} aria-label="Open cart" className={item}>
