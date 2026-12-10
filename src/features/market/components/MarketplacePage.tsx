@@ -4,6 +4,7 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -865,6 +866,22 @@ function CreatorDesignsStack({ blankId, title, pill }: { blankId: string; title:
   const { data } = useInfiniteQuery(productsInfiniteQuery({ blank: blankId, page_size: 6 }));
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  // Horizontal nudge so the card never leaves the screen: when it would overflow, it centres in the viewport.
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    if (!open || !box.current || !card.current) return;
+    const place = () => {
+      const r = box.current!.getBoundingClientRect();
+      const w = card.current!.offsetWidth;
+      const vw = document.documentElement.clientWidth;
+      const margin = 12;
+      setShift(r.left + w > vw - margin || r.left < margin ? Math.round((vw - w) / 2 - r.left) : 0);
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
@@ -895,9 +912,11 @@ function CreatorDesignsStack({ blankId, title, pill }: { blankId: string; title:
       </button>
       {open && (
         <div
+          ref={card}
           role="dialog"
           aria-label={`Creator designs on ${title}`}
-          className="animate-silk-rise absolute bottom-full left-0 z-40 mb-2 flex max-h-[min(25rem,48dvh)] w-[min(20rem,calc(100vw-2.5rem))] flex-col rounded-3xl border border-border bg-background p-4 text-foreground shadow-glass"
+          style={{ transform: `translateX(${shift}px)` }}
+          className="absolute bottom-full left-0 z-50 mb-2 flex max-h-[min(30rem,58dvh)] w-[min(20rem,calc(100vw-2.5rem))] flex-col rounded-3xl border border-border bg-background p-4 text-foreground shadow-glass"
         >
           <p className="shrink-0 text-sm font-medium tracking-tight">Already designed on this {title}</p>
           <p className="mt-1 shrink-0 text-xs leading-relaxed text-muted-foreground">Order one of these as it is, or start from the blank and design your own.</p>
