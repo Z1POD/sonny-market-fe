@@ -213,3 +213,15 @@ export const paymentApi = {
   attempts: async (orderId: string): Promise<PaymentAttempt[]> =>
     (await api.get<RawAttempt[]>(`/payments/orders/${orderId}/attempts/`)).map(mapAttempt),
 };
+
+/** Seconds to wait when the server answered 429 `rate_limited` (one verify per attempt per 30 s, 10/min per user). */
+export function retryAfterOf(e: unknown): number | null {
+  const err = e as { status?: number; code?: string; data?: unknown };
+  if (err?.status !== 429 && err?.code !== "rate_limited") return null;
+  const d = err.data as { error?: { details?: { retry_after?: number } } } | undefined;
+  const n = Number(d?.error?.details?.retry_after);
+  return Number.isFinite(n) && n > 0 ? Math.ceil(n) : 30;
+}
+
+/** The server allows one check per attempt every 30 seconds. */
+export const VERIFY_COOLDOWN_S = 30;

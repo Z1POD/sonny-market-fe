@@ -46,9 +46,9 @@ import { AdjustBody, AdjustSheet } from "./AdjustSheet";
 
 const SAVE_STEPS: { id: NonNullable<ReturnType<typeof useStudio.getState>["saveStep"]>; label: string }[] = [
   { id: "validate", label: "Checking your design" },
-  { id: "capture", label: "Capturing mockups" },
-  { id: "upload", label: "Uploading mockups" },
+  { id: "capture", label: "Capturing your design" },
   { id: "save", label: "Saving design" },
+  { id: "upload", label: "Attaching mockups" },
 ];
 
 type SheetPanel = Exclude<PanelId, null | "adjust">;
@@ -334,7 +334,7 @@ function MobileDock() {
           </div>
         ) : (
           <>
-            <PanelHeader panel={active} className="shrink-0 pb-2" />
+            <PanelHeader panel={active} className="pb-2" />
             <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-3">
               <PanelBody panel={active} />
             </div>
@@ -400,33 +400,87 @@ function SaveDialog({
   result: SaveDesignResult | null;
   onCheckout: () => void;
 }) {
+  const product = useStudio((s) => s.product);
+  const colorId = useStudio((s) => s.colorId);
+  const layers = useStudio((s) => s.layers);
+  const printMethod = useStudio((s) => s.printMethod);
+  const zoneMethods = useStudio((s) => s.zoneMethods);
+  if (!product) return null;
+  const color = product.colors.find((c) => c.id === colorId);
+  const visible = layers.filter((l) => l.visible);
+  const methods = resolveAllZoneMethods(product, zoneMethods, printMethod);
+  const zones = product.printZones
+    .filter((z) => visible.some((l) => l.zoneId === z.id))
+    .map((z) => ({
+      label: z.label,
+      method: product.printMethods.find((m) => m.id === methods[z.id])?.label ?? "",
+      count: visible.filter((l) => l.zoneId === z.id).length,
+    }));
+  const images = visible.filter((l) => l.kind !== "text").length;
+  const texts = visible.length - images;
+  const sym = result?.currencySymbol ?? "";
+  const money = (n: number) => `${sym}${Number.isInteger(n) ? n : n.toFixed(2)}`;
+  const extra = result ? Math.max(0, +(result.pricing.unitPrice - result.pricing.basePrice - result.pricing.printCost).toFixed(2)) : 0;
+
+  const row = (k: string, v: React.ReactNode) => (
+    <div className="flex items-baseline justify-between gap-4 py-1.5 text-[13px]">
+      <dt className="text-muted-foreground">{k}</dt>
+      <dd className="min-w-0 text-right font-medium">{v}</dd>
+    </div>
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[50dvh] max-w-2xl overflow-y-auto rounded-[28px] border-border bg-background p-0 sm:rounded-[28px] md:max-h-[calc(100dvh-40px)]">
+      <DialogContent className="max-h-[88dvh] max-w-lg overflow-y-auto rounded-[28px] border-border bg-background p-0 sm:rounded-[28px]">
         <div className="p-6 pb-3">
           <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-success text-primary-foreground">
             <Check className="h-5 w-5" />
           </div>
-          <DialogTitle className="text-[22px] font-semibold tracking-tight">Design saved</DialogTitle>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {captures.length} mockups captured
-            {result && (
-              <>
-                {" "}
-                · {result.currencySymbol}
-                {result.pricing.unitPrice.toFixed(2)} each
-              </>
-            )}
-          </p>
+          <DialogTitle className="text-[22px] font-semibold tracking-tight">Review your design</DialogTitle>
+          <p className="mt-1 text-sm text-muted-foreground">Saved. Check the summary, then continue to checkout.</p>
         </div>
-        <div className="no-scrollbar flex gap-3 overflow-x-auto px-6 pb-2">
-          {captures.map((c) => (
-            <figure key={c.angle} className="shrink-0">
-              <img src={c.dataUrl} alt={`${c.angle} mockup`} className="studio-stage h-40 w-32 rounded-[16px] border border-border object-cover" />
-              <figcaption className="mt-1.5 text-center text-[11px] font-medium capitalize text-muted-foreground">{c.angle}</figcaption>
-            </figure>
-          ))}
+
+        {captures.length > 0 && (
+          <div className="no-scrollbar flex gap-3 overflow-x-auto px-6 pb-3">
+            {captures.map((c, i) => (
+              <figure key={`${c.angle}-${i}`} className="shrink-0">
+                <img src={c.dataUrl} alt={`${c.angle} mockup`} className="studio-stage h-36 w-28 rounded-[16px] border border-border object-cover" />
+                <figcaption className="mt-1.5 text-center text-[11px] font-medium capitalize text-muted-foreground">
+                  {product.printZones.find((z) => z.id === c.zoneId)?.label ?? c.angle}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
+
+        <div className="space-y-4 px-6 pb-2">
+          <section>
+            <h3 className="silk-eyebrow mb-1">Summary</h3>
+            <dl className="divide-y divide-border/60">
+              {row("Product", product.name)}
+              {color && row("Colour", <span className="inline-flex items-center gap-2"><span className="h-3.5 w-3.5 rounded-full border border-border" style={{ background: color.hex }} />{color.name}</span>)}
+              {zones.map((z) => row(`Print · ${z.label}`, <>{z.method}<span className="ml-1.5 text-muted-foreground">· {z.count} {z.count === 1 ? "layer" : "layers"}</span></>))}
+              {row("Artwork", [images ? `${images} image${images > 1 ? "s" : ""}` : "", texts ? `${texts} text${texts > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ") || "—")}
+            </dl>
+          </section>
+
+          {result && (
+            <section>
+              <h3 className="silk-eyebrow mb-1">Price per item</h3>
+              <dl className="divide-y divide-border/60">
+                {row(`${product.name} (blank)`, money(result.pricing.basePrice))}
+                {row("Printing", money(result.pricing.printCost))}
+                {extra > 0 && row("Other", money(extra))}
+                <div className="flex items-baseline justify-between gap-4 py-2.5 text-[15px] font-semibold">
+                  <dt>Total each</dt>
+                  <dd className="tabular">{money(result.pricing.unitPrice)}</dd>
+                </div>
+              </dl>
+              <p className="text-[11px] text-muted-foreground">Delivery and quantity are added at checkout.</p>
+            </section>
+          )}
         </div>
+
         <div className="flex gap-2 p-6 pt-4">
           <button onClick={() => onOpenChange(false)} className="h-11 flex-1 rounded-full bg-muted text-[14px] font-medium text-foreground">
             Keep editing
@@ -565,26 +619,38 @@ export function StudioPage() {
       s.select(null);
       s.setSaveStep("capture");
       await new Promise((r) => setTimeout(r, 60));
-      const shots = await captureMockups(planMockupShots(s.product, s.layers));
+      // One shot per printed zone, kept within the product's mockup cap.
+      const planned = planMockupShots(s.product, s.layers);
+      const cap = s.product.capture.maxMockups;
+      const shots = await captureMockups(cap ? planned.slice(0, cap) : planned);
       if (shots.length === 0) throw new Error("Couldn't capture the preview");
-      s.setSaveStep("upload");
-      const uploaded = await uploadMockups(shots);
+
+      // 1. Save the design first (no mockups), so a design that fails validation never leaves orphaned uploads.
       s.setSaveStep("save");
       const printed = new Set(s.layers.filter((l) => l.visible).map((l) => l.zoneId)).size;
       const delta = s.product.printMethods.find((m) => m.id === s.printMethod)?.priceDelta ?? 0;
-      const body = buildSaveDesignBody({
+      const common = {
         product: s.product,
         colorId: s.colorId,
         printMethodId: s.printMethod,
         zoneMethods: resolveAllZoneMethods(s.product, s.zoneMethods, s.printMethod),
         layers: s.layers,
         bgColor: useStudio.getState().bgColor,
-        mockups: uploaded,
         derivedFrom: s.product.derivedFromPublishedProductId,
         estimate: estimatePrice(s.product, delta, printed),
-      });
-      const res = await studioApi.saveDesign(body, s.designId);
-      s.setDesignId(res.designId);
+      };
+      const saved = await studioApi.saveDesign(buildSaveDesignBody({ ...common, isUpdate: !!s.designId }), s.designId);
+      s.setDesignId(saved.designId);
+
+      // 2. Upload the captures, then attach them with a PUT carrying the complete mockup list.
+      let res = saved;
+      s.setSaveStep("upload");
+      try {
+        const uploaded = await uploadMockups(shots);
+        res = await studioApi.saveDesign(buildSaveDesignBody({ ...common, mockups: uploaded, isUpdate: true }), saved.designId);
+      } catch {
+        toast.warning("Your design is saved, but its preview images couldn't be attached. You can still continue.");
+      }
       setCaptures(shots);
       setResult(res);
       setSavedOpen(true);

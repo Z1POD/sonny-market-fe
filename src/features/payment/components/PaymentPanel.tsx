@@ -19,7 +19,7 @@ import { appToast as toast } from "@/lib/toaster";
 import { uploadAsset } from "@/shared/api/assets";
 import { cn } from "@/lib/utils";
 import { payerAccountOf, shapeOf, validateForm, type FormErrors, type FormShape } from "../validation";
-import { needsNewAttempt, needsVerify, openAttemptOf, paymentApi, type PaymentAttempt, type PaymentMethod } from "../api";
+import { needsNewAttempt, retryAfterOf, VERIFY_COOLDOWN_S, needsVerify, openAttemptOf, paymentApi, type PaymentAttempt, type PaymentMethod } from "../api";
 import { PaymentVerifyingOverlay, type OverlayAction, type OverlayResult, type VerifyStep } from "./PaymentVerifyingOverlay";
 import { formatPrice } from "@/lib/format";
 
@@ -81,6 +81,17 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
     staleTime: 0,
   });
   const [skipOpen, setSkipOpen] = useState(false);
+  // Verify is rate-limited (one check per attempt every 30 s): count down instead of letting people hit a 429.
+  const [coolUntil, setCoolUntil] = useState(0);
+  const [clock, setClock] = useState(() => Date.now());
+  const coolRef = useRef(0);
+  const startCooldown = (sec: number) => { coolRef.current = Date.now() + sec * 1000; setCoolUntil(coolRef.current); setClock(Date.now()); };
+  useEffect(() => {
+    if (coolUntil <= Date.now()) return;
+    const t = setInterval(() => setClock(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [coolUntil]);
+  const waitSec = Math.max(0, Math.ceil((coolUntil - clock) / 1000));
   const openAttempt = skipOpen ? undefined : openAttemptOf(attemptsQ.data);
   const [methodId, setMethodId] = useState("");
   const [manual, setManual] = useState(false); // "my bank isn't listed": receipt screenshot, checked by staff
@@ -181,6 +192,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
       if (a.status === "verified" || a.status === "pending_review") {
         const o: PaymentOutcome = a.status === "verified" ? "verified" : "pending_review";
         setFailure(null);
+        if (o === "pending_review") startCooldown(VERIFY_COOLDOWN_S);
         onDone(o);
         setResult({
           kind: o,
@@ -194,7 +206,7 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
               ? [{ label: "Track Order", onClick: () => { setResult(null); onFinish?.(o); } }]
               : [
                   // Same attempt, verified again (contract: pending_review can be re-verified later).
-                  { label: "Check again", onClick: () => { setResult(null); pay.mutate(a); } },
+                  { label: "Check again", onClick: () => { setResult(null); if (coolRef.current <= Date.now()) pay.mutate(a); } },
                   { label: "Close", variant: "secondary", onClick: () => { setResult(null); onFinish?.(o); } },
                 ],
         });
@@ -215,6 +227,15 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
     },
     onError: (e: Error) => {
       setPct(0);
+      // 429: not a failed payment, just too soon to check again. Wait out the cooldown on the attempt card.
+      const wait = retryAfterOf(e);
+      if (wait) {
+        setFailure(null);
+        setResult(null);
+        startCooldown(wait);
+        toast.message(`Checked just now. You can check again in ${wait}s.`);
+        return;
+      }
       setFailure(e.message || "Payment not submitted");
       showFailure("Payment failed", e.message || "Your payment wasn't submitted. Please try again.");
     },
@@ -318,8 +339,8 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
                   : "It hasn't been verified yet.")}
             </p>
           </div>
-          <Button size="lg" className="h-12 w-full bg-foreground text-[15px] text-background [background-image:none] hover:bg-foreground/90" onClick={() => pay.mutate(openAttempt)}>
-            {openAttempt.status === "pending_review" ? "Check again" : "Verify now"}
+          <Button size="lg" className="h-12 w-full bg-foreground text-[15px] text-background [background-image:none] hover:bg-foreground/90" disabled={waitSec > 0} onClick={() => pay.mutate(openAttempt)}>
+            {waitSec > 0 ? `Check again in ${waitSec}s` : openAttempt.status === "pending_review" ? "Check again" : "Verify now"}
           </Button>
           <button type="button" onClick={() => setSkipOpen(true)} className="block w-full min-h-9 text-center text-xs text-muted-foreground hover:text-foreground">
             Submit a different receipt

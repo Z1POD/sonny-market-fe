@@ -1,6 +1,6 @@
 import type { CaptureAngle, MockupCapture, Vec3 } from "../types";
 
-export interface CaptureRequest { angle: CaptureAngle; position: Vec3 }
+export interface CaptureRequest { angle: CaptureAngle; position: Vec3; /** Print zone this shot shows (sent as the mockup's zone_id). */ zoneId?: string }
 type CaptureFn = (shots: CaptureRequest[]) => Promise<MockupCapture[]>;
 
 let registered: CaptureFn | null = null;

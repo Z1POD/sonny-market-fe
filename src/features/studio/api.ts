@@ -69,12 +69,12 @@ export async function uploadArtworkFile(file: File) {
 export const deleteOwnUpload = deleteAsset;
 
 /** Uploads each captured angle as a `design_mockup` asset (in parallel). */
-export async function uploadMockups(shots: MockupCapture[]): Promise<{ assetId: string; angle: CaptureAngle }[]> {
+export async function uploadMockups(shots: MockupCapture[]): Promise<{ assetId: string; angle: CaptureAngle; zoneId?: string }[]> {
   return Promise.all(
     shots.map(async (s) => {
       const blob = await (await fetch(s.dataUrl)).blob();
       const asset = await uploadAsset(blob, "design_mockup");
-      return { assetId: asset.id, angle: s.angle };
+      return { assetId: asset.id, angle: s.angle, zoneId: s.zoneId };
     }),
   );
 }

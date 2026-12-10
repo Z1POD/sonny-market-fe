@@ -236,7 +236,8 @@ export interface ProductConfig {
   defaultPrintMethodId: PrintMethodId;
   pricing: PricingConfig;
   editor: EditorConfig;
-  capture: { shots: CaptureShot[] };
+  /** `maxMockups`: how many mockups one design may keep on this product (server cap). */
+  capture: { shots: CaptureShot[]; maxMockups?: number };
   userTier: UserTier;
   initialLayers: Layer[];
   /** Set when the session was opened from a published design ("Personalize this design"). */
@@ -256,6 +257,7 @@ export type CaptureAngle = "front" | "back" | "left" | "right" | "detail";
 
 export interface MockupCapture {
   angle: CaptureAngle;
+  zoneId?: string;
   dataUrl: string;
 }
 

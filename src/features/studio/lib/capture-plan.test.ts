@@ -15,15 +15,17 @@ const layer = (zoneId: string, visible = true) => ({ id: zoneId, zoneId, visible
 
 describe("planMockupShots", () => {
   it("captures only printed zones plus a detail shot", () => {
-    expect(planMockupShots(product, [layer("front")]).map((s) => s.angle)).toEqual(["front", "detail"]);
+    expect(planMockupShots(product, [layer("front")]).map((s) => s.angle)).toEqual(["front"]);
   });
   it("puts front first and skips hidden layers", () => {
-    expect(planMockupShots(product, [layer("back"), layer("front"), layer("sleeve", false)]).map((s) => s.angle)).toEqual(["front", "back", "detail"]);
+    expect(planMockupShots(product, [layer("back"), layer("front"), layer("sleeve", false)]).map((s) => s.angle)).toEqual(["front", "back"]);
   });
   it("back-only design starts with the back", () => {
-    const [first, detail] = planMockupShots(product, [layer("back")]);
-    expect(first!.angle).toBe("back");
+    const shots = planMockupShots(product, [layer("back")]);
+    const first = shots[0]!;
+    expect(shots).toHaveLength(1);
+    expect(first.angle).toBe("back");
+    expect(first.zoneId).toBe("back");
     expect(first!.position[2]).toBeLessThan(-1);
-    expect(detail!.position[2]).toBeLessThan(-0.5);
   });
 });

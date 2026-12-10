@@ -89,12 +89,12 @@ function Rig() {
       gl.setSize(CAPTURE_SIZE, CAPTURE_SIZE, false);
       persp.aspect = 1;
       persp.updateProjectionMatrix();
-      for (const { angle, position: pos } of requests) {
+      for (const { angle, position: pos, zoneId } of requests) {
         camera.position.set(...pos);
         camera.lookAt(target);
         camera.updateMatrixWorld();
         gl.render(scene, camera);
-        out.push({ angle, dataUrl: withBackground(gl.domElement, background) });
+        out.push({ angle, zoneId, dataUrl: withBackground(gl.domElement, background) });
         await new Promise((r) => setTimeout(r, 16));
       }
       gl.setPixelRatio(prevRatio);

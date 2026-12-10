@@ -225,7 +225,7 @@ export interface RawStudioConfig {
     tied_artwork?: RawArtworkItem[];
     upload?: { max_bytes?: number; accepted_mime_types?: string[]; allowed?: boolean };
   };
-  capture?: { shots: { angle: CaptureAngle; position: Vec3 }[] };
+  capture?: { shots: { angle: CaptureAngle; position: Vec3 }[]; max_mockups?: number };
   /** Plan of the signed-in buyer (drives which methods / premium artwork are unlocked). */
   user_tier: UserTier;
   /** Starting layers. Empty for a blank; the creator's layers when `?from=` is used. */
@@ -275,7 +275,8 @@ export interface RawSaveDesignBody {
   print_method_id: string;
   print_zones: RawSaveZone[];
   /** One registered `design_mockup` asset per captured angle. */
-  mockups: { asset_id: string; angle: CaptureAngle; is_primary: boolean; display_order: number }[];
+  /** Optional since backend v15: omitted = the stored set is kept; present = the complete set. */
+  mockups?: { asset_id: string; angle: CaptureAngle; zone_id?: string; is_primary: boolean; display_order: number }[];
   /** Client-side estimate for diagnostics only; the server recomputes the price. */
   client_price_estimate: { amount: string; currency_code: string };
   client: { app: "buyer-studio" | "creator-studio"; captured_at: string };
@@ -595,7 +596,7 @@ export function mapStudioConfig(raw: RawStudioConfig): ProductConfig {
         acceptedMimeTypes: raw.editor.upload?.accepted_mime_types ?? DEFAULT_UPLOAD.acceptedMimeTypes,
       },
     },
-    capture: { shots: shots.map((s) => ({ angle: s.angle, position: s.position })) },
+    capture: { shots: shots.map((s) => ({ angle: s.angle, position: s.position })), maxMockups: raw.capture?.max_mockups },
     userTier: raw.user_tier,
     initialLayers: raw.initial_layers.map((l) => mapLayer(l, fonts)),
     derivedFromPublishedProductId: raw.derived_from_published_product_id ?? null,
@@ -754,7 +755,8 @@ export function buildSaveDesignBody(opts: {
   zoneMethods?: Record<string, string>;
   layers: Layer[];
   bgColor: string | null;
-  mockups: { assetId: string; angle: CaptureAngle }[];
+  /** Leave out on the first save: the design is saved first, mockups are attached afterwards. */
+  mockups?: { assetId: string; angle: CaptureAngle; zoneId?: string }[];
   derivedFrom: string | null;
   estimate: number;
   now?: Date;
@@ -795,12 +797,17 @@ export function buildSaveDesignBody(opts: {
     // Top level = the method of the first printed zone (each zone also carries its own).
     print_method_id: print_zones[0]?.print_method_id ?? opts.printMethodId,
     print_zones,
-    mockups: opts.mockups.map((m, i) => ({
-      asset_id: m.assetId,
-      angle: m.angle,
-      is_primary: i === 0,
-      display_order: i,
-    })),
+    ...(opts.mockups
+      ? {
+          mockups: opts.mockups.map((m, i) => ({
+            asset_id: m.assetId,
+            angle: m.angle,
+            ...(m.zoneId ? { zone_id: m.zoneId } : {}),
+            is_primary: i === 0,
+            display_order: i,
+          })),
+        }
+      : {}),
     client_price_estimate: { amount: opts.estimate.toFixed(2), currency_code: product.currency },
     client: { app: opts.app ?? "buyer-studio", captured_at: (opts.now ?? new Date()).toISOString() },
   };

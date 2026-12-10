@@ -29,3 +29,12 @@ describe("payment attempt statuses (verification contract §4)", () => {
     expect(openAttemptOf([att("a", "pending_review"), att("b", "verified")])).toBeUndefined();
   });
 });
+
+import { retryAfterOf } from "./api";
+describe("retryAfterOf", () => {
+  it("reads retry_after from a 429 and defaults to 30", () => {
+    expect(retryAfterOf({ status: 429, code: "rate_limited", data: { error: { details: { retry_after: 27 } } } })).toBe(27);
+    expect(retryAfterOf({ status: 429, data: null })).toBe(30);
+    expect(retryAfterOf({ status: 400 })).toBeNull();
+  });
+});
