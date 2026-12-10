@@ -508,7 +508,7 @@ export function MarketplacePage() {
 
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <div className="flex gap-1 text-sm">
-                    <a href="#explor" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Creators’ collection <ArrowRight className="h-3 w-3" /></a>
+                    <a href="#explor" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Collections <ArrowRight className="h-3 w-3" /></a>
                     <a href="#make-your-own" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Make your own <ArrowRight className="h-3 w-3" /></a>
                   </div>
                   <button type="button" aria-label="Search" onClick={() => openSearch(true)} className={`grid h-11 w-11 place-items-center rounded-full ${wash} backdrop-blur-md transition-all active:scale-95`}>
@@ -891,18 +891,18 @@ function CreatorDesignsStack({ blankId, title, pill }: { blankId: string; title:
             <img key={d.id} src={sizedImage(d.thumbnail_url || d.mockup_url, 72)} alt="" loading="lazy" draggable={false} className="h-7 w-7 rounded-full bg-background object-cover ring-2 ring-background/80" />
           ))}
         </span>
-        <span>Designed by creators</span>
+        <span>Creators Design</span>
       </button>
       {open && (
         <div
           role="dialog"
           aria-label={`Creator designs on ${title}`}
-          className="animate-silk-rise absolute left-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-3xl border border-border bg-background p-4 text-foreground shadow-glass"
+          className="animate-silk-rise absolute bottom-full left-0 z-40 mb-2 flex max-h-[min(25rem,48dvh)] w-[min(20rem,calc(100vw-2.5rem))] flex-col rounded-3xl border border-border bg-background p-4 text-foreground shadow-glass"
         >
-          <p className="text-sm font-medium tracking-tight">Already designed on this {title}</p>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Order one of these as it is, or start from the blank and design your own.</p>
-          <div className="mt-3 grid grid-cols-2 gap-2.5">
-            {designs.slice(0, 4).map((d) => (
+          <p className="shrink-0 text-sm font-medium tracking-tight">Already designed on this {title}</p>
+          <p className="mt-1 shrink-0 text-xs leading-relaxed text-muted-foreground">Order one of these as it is, or start from the blank and design your own.</p>
+          <div className="no-scrollbar mt-3 grid min-h-0 flex-1 grid-cols-2 content-start gap-2.5 overflow-y-auto overscroll-contain">
+            {designs.map((d) => (
               <Link key={d.id} to="/product/$slug" params={{ slug: d.slug }} onClick={() => haptics.impactOccurred("light")} className="block min-w-0 active:scale-[0.98]">
                 <span className="block aspect-square overflow-hidden rounded-2xl bg-muted">
                   <img src={sizedImage(d.thumbnail_url || d.mockup_url, 240)} alt={d.title} loading="lazy" draggable={false} className="h-full w-full object-cover" />
@@ -917,7 +917,7 @@ function CreatorDesignsStack({ blankId, title, pill }: { blankId: string; title:
             search={{ blank: blankId }}
             hash="explor"
             onClick={() => { haptics.impactOccurred("light"); setOpen(false); }}
-            className="mt-3.5 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground text-sm font-medium text-background active:scale-[0.98]"
+            className="mt-3.5 flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-foreground text-sm font-medium text-background active:scale-[0.98]"
           >
             Explore all {total} <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
           </Link>
