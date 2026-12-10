@@ -908,7 +908,7 @@ function CreatorDesignsStack({ blankId, title, pill }: { blankId: string; title:
             <img key={d.id} src={sizedImage(d.thumbnail_url || d.mockup_url, 72)} alt="" loading="lazy" draggable={false} className="h-7 w-7 rounded-full bg-background object-cover ring-2 ring-background/80" style={d.background_color ? { background: d.background_color } : undefined} />
           ))}
         </span>
-        <span>Creators’ designs</span>
+        <span>Designs</span>
       </button>
       {open && (
         <div
