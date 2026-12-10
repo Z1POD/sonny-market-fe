@@ -571,7 +571,7 @@ export function MarketplacePage() {
         )}
         {!isFiltered && homepage && productRail(
             "New from creators",
-            "Creators’ collection",
+            "Collections",
             homepage.new_arrivals.products
         )}
         
@@ -604,8 +604,8 @@ export function MarketplacePage() {
         <section id="explor" className={`${gutter} scroll-mt-24`}>
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="silk-eyebrow">{isFiltered ? "Creators’ collection" : "Ready-made"}</p>
-              <h2 className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">{search.q ? `“${search.q}”` : search.blank ? "Made on this blank" : isFiltered ? "Results" : "Creators’ collection"}</h2>
+              <p className="silk-eyebrow">{isFiltered ? "Collections" : "Ready-made"}</p>
+              <h2 className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">{search.q ? `“${search.q}”` : search.blank ? "Made on this blank" : isFiltered ? "Results" : "Collections"}</h2>
               {total > 0 && <p className="tabular mt-1.5 text-xs text-muted-foreground">{total} products</p>}
             </div>
             {isFiltered && (
@@ -905,10 +905,10 @@ function CreatorDesignsStack({ blankId, title, pill }: { blankId: string; title:
       >
         <span className="flex -space-x-2.5">
           {designs.slice(0, 3).map((d) => (
-            <img key={d.id} src={sizedImage(d.thumbnail_url || d.mockup_url, 72)} alt="" loading="lazy" draggable={false} className="h-7 w-7 rounded-full bg-background object-cover ring-2 ring-background/80" />
+            <img key={d.id} src={sizedImage(d.thumbnail_url || d.mockup_url, 72)} alt="" loading="lazy" draggable={false} className="h-7 w-7 rounded-full bg-background object-cover ring-2 ring-background/80" style={d.background_color ? { background: d.background_color } : undefined} />
           ))}
         </span>
-        <span>Creators Design</span>
+        <span>Creators’ designs</span>
       </button>
       {open && (
         <div
@@ -916,15 +916,15 @@ function CreatorDesignsStack({ blankId, title, pill }: { blankId: string; title:
           role="dialog"
           aria-label={`Creator designs on ${title}`}
           style={{ transform: `translateX(${shift}px)` }}
-          className="absolute bottom-full left-0 z-40 mb-2 flex max-h-[min(25rem,48dvh)] w-[min(20rem,calc(100vw-2.5rem))] flex-col rounded-3xl border border-border bg-background p-4 text-foreground shadow-glass"
+          className="absolute bottom-full left-0 z-40 mb-2 flex w-[min(20rem,calc(100vw-2.5rem))] flex-col rounded-3xl border border-border bg-background p-4 text-foreground shadow-glass"
         >
           <p className="shrink-0 text-sm font-medium tracking-tight">Already designed on this {title}</p>
           <p className="mt-1 shrink-0 text-xs leading-relaxed text-muted-foreground">Order one of these as it is, or start from the blank and design your own.</p>
-          <div className="no-scrollbar mt-3 grid min-h-0 flex-1 grid-cols-2 content-start gap-2.5 overflow-y-auto overscroll-contain">
+          <div className="no-scrollbar -mx-1 mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain px-1">
             {designs.map((d) => (
-              <Link key={d.id} to="/product/$slug" params={{ slug: d.slug }} onClick={() => haptics.impactOccurred("light")} className="block min-w-0 active:scale-[0.98]">
-                <span className="block aspect-square overflow-hidden rounded-2xl bg-muted">
-                  <img src={sizedImage(d.thumbnail_url || d.mockup_url, 240)} alt={d.title} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+              <Link key={d.id} to="/product/$slug" params={{ slug: d.slug }} onClick={() => haptics.impactOccurred("light")} className="block w-[7.25rem] shrink-0 snap-start active:scale-[0.98]">
+                <span className="block aspect-square overflow-hidden rounded-2xl bg-muted" style={d.background_color ? { background: d.background_color } : undefined}>
+                  <img src={sizedImage(d.thumbnail_url || d.mockup_url, 240)} alt={d.title} loading="lazy" draggable={false} className="h-full w-full object-contain" />
                 </span>
                 <span className="mt-1.5 block truncate text-[12px] font-medium">{d.title}</span>
                 <span className="tabular block text-[11px] text-muted-foreground">{formatPrice(d.retail_price, d.currency)}</span>

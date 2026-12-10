@@ -90,3 +90,11 @@ describe("variant matrix with `options` maps", () => {
     expect(d.colors[0]!.sizes.every((s) => s.available)).toBe(true);
   });
 });
+
+import { blankSpecsOf } from "./contract";
+describe("blankSpecsOf material", () => {
+  it("formats a composition list, biggest share first", () => {
+    const specs = blankSpecsOf({ material: [{ material: "Polyester", percent: 10 }, { material: "Cotton", percent: 90 }], fit_style: "", product_type: "" } as never);
+    expect(specs[0]).toEqual({ label: "Material", value: "90% Cotton · 10% Polyester" });
+  });
+});

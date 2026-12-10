@@ -157,7 +157,9 @@ export interface RawBlankListItem {
   is_active?: boolean;
   created_at: string;
   /** ASSUMED extra detail fields (any may be absent): */
-  material?: string;
+  /** Composition list (e.g. 90% cotton / 10% polyester); a plain string is accepted too. */
+  material?: string | { material: string; percent?: number | null }[] | null;
+  materials?: { material: string; percent?: number | null }[] | null;
   weight_gsm?: number | string | null;
   description?: string;
   care_instructions?: string;
@@ -269,7 +271,16 @@ export function blankSpecsOf(r: RawBlankListItem): { label: string; value: strin
     const v = typeof value === "number" ? String(value) : typeof value === "string" ? value.trim() : "";
     if (v) out.push({ label, value: v });
   };
-  add("Material", r.material);
+  const mats = Array.isArray(r.materials) ? r.materials : Array.isArray(r.material) ? r.material : null;
+  if (mats && mats.length) {
+    // "90% Cotton · 10% Polyester", biggest share first.
+    const text = [...mats]
+      .filter((m) => m && m.material)
+      .sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0))
+      .map((m) => (m.percent ? `${m.percent}% ${m.material}` : m.material))
+      .join(" · ");
+    add("Material", text);
+  } else add("Material", typeof r.material === "string" ? r.material : "");
   if (r.weight_gsm) add("Weight", `${r.weight_gsm} gsm`);
   add("Care", r.care_instructions);
   if (r.fit_style) add("Fit", titleCase(r.fit_style));
