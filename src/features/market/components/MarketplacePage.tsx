@@ -13,7 +13,7 @@ import {
 import { Link, Navigate, useNavigate, useSearch } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, ChevronLeft, ChevronRight, Heart, Loader2, Palette, Search, Store } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Heart, Loader2, Palette, Search, Store } from "lucide-react";
 import { useSearchSheet } from "@/features/market/searchStore";
 import { Tip } from "@/components/ui/tip";
 import { ColorDot } from "@/shared/components/ColorDot";
@@ -458,7 +458,7 @@ export function MarketplacePage() {
 
                 <FeaturedVariants product={featured} wash={wash} />
 
-                {isBlankFeatured && (featured.blank_specs?.length ?? 0) > 0 ? (
+                {(featured.blank_specs?.length ?? 0) > 0 ? (
                   <BlankSpecs specs={featured.blank_specs!} wash={wash} />
                 ) : (
                 <CategoryMarquee
@@ -840,17 +840,49 @@ function CategoryMarquee({
 }
 
 
-/** Material / fit / print details of the featured blank, in place of the category pills. */
+/**
+ * Material / fit / print details of the featured product on ONE line (where the category pills were):
+ * the first detail as a pill, a "+N" counter, and the full list in a card that opens upward on tap.
+ */
 function BlankSpecs({ specs, wash }: { specs: { label: string; value: string }[]; wash: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const [first, ...rest] = specs;
+  if (!first) return null;
   return (
-    <dl className="mt-4 flex flex-wrap gap-2" aria-label="Blank details">
-      {specs.slice(0, 6).map((s) => (
-        <div key={s.label} className={`inline-flex max-w-full items-baseline gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] ${wash}`}>
-          <dt className="shrink-0 opacity-60">{s.label}</dt>
-          <dd className="truncate font-medium">{s.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div ref={box} className="relative mt-4">
+      <Tip label="Tap for all details">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => { haptics.impactOccurred("light"); setOpen((o) => !o); }}
+          className={`flex h-9 max-w-full items-center gap-2 overflow-hidden rounded-full px-3.5 text-[12px] transition-opacity hover:opacity-80 active:scale-[0.98] ${wash}`}
+        >
+          <span className="shrink-0 opacity-60">{first.label}</span>
+          <span className="min-w-0 truncate font-medium">{first.value}</span>
+          {rest.length > 0 && <span className="tabular shrink-0 rounded-full bg-background/70 px-1.5 text-[11px] text-foreground">+{rest.length}</span>}
+          <ChevronDown className={`h-3.5 w-3.5 shrink-0 opacity-60 transition-transform ${open ? "rotate-180" : ""}`} strokeWidth={1.5} />
+        </button>
+      </Tip>
+      {open && (
+        <dl role="dialog" aria-label="Product details" className="absolute bottom-full left-0 z-40 mb-2 w-[min(20rem,calc(100vw-2.5rem))] space-y-2.5 rounded-3xl border border-border bg-background p-4 text-foreground shadow-glass">
+          {specs.map((x) => (
+            <div key={x.label} className="flex gap-4 text-[13px]">
+              <dt className="w-24 shrink-0 text-muted-foreground">{x.label}</dt>
+              <dd className="min-w-0 break-words font-medium">{x.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }
 

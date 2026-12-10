@@ -72,6 +72,12 @@ export interface RawPublishedListItem {
   /** False when every variant is sold out. */
   in_stock?: boolean;
   allows_customization_on_top?: boolean;
+  /** ASSUMED (also on the detail): material composition & friends, shown in the hero when the list row carries them. */
+  material?: unknown;
+  materials?: unknown;
+  weight_grams?: number | null;
+  care_instructions?: string;
+  details?: { material?: unknown; materials?: unknown; weight_grams?: number; care_instructions?: string; fit?: string } | null;
   /** Scene background the transparent mockup was captured on; "transparent" when none is set (valid CSS). */
   background_color?: string | null;
   scene?: { background_color?: string | null } | null;
@@ -248,6 +254,7 @@ export function mapPublishedListItem(r: RawPublishedListItem): ProductListItem {
     rating: 0,
     review_count: 0,
     blank_id: r.blank_product_id,
+    blank_specs: blankSpecsOf({ material: r.material as never, materials: r.materials as never, details: r.details, weight_gsm: r.weight_grams ?? r.details?.weight_grams, care_instructions: r.care_instructions ?? r.details?.care_instructions, fit_style: r.details?.fit ?? "" }),
     wishlist_count: r.wishlist_count ?? 0,
     sold_quantity: r.sold_quantity ?? 0,
     is_limited_edition: !!r.is_limited_edition,
@@ -267,7 +274,7 @@ export function mapPublishedListItem(r: RawPublishedListItem): ProductListItem {
 const titleCase = (v: string) => v.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 /** Spec chips for a blank: material, weight, fit, print areas and methods, plus any free-form specs. */
-export function blankSpecsOf(r: RawBlankListItem): { label: string; value: string }[] {
+export function blankSpecsOf(r: Partial<RawBlankListItem>): { label: string; value: string }[] {
   const out: { label: string; value: string }[] = [];
   const add = (label: string, value: unknown) => {
     const v = typeof value === "number" ? String(value) : typeof value === "string" ? value.trim() : "";

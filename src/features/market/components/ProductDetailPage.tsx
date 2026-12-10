@@ -542,7 +542,7 @@ function ProductDetailContent({
         >
           <div>
             <div className="flex items-start gap-3">
-              <h1 className="min-w-0 flex-1 text-[28px] font-medium leading-tight tracking-tight lg:text-[34px]">{product.title}</h1>
+              <h1 className="min-w-0 flex-1 text-[22px] font-medium leading-tight tracking-tight lg:text-[28px]">{product.title}</h1>
               <WishlistButton productId={product.id} label={product.title} size={18} className="mt-1 h-10 w-10 shrink-0 bg-muted text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20" />
               <button type="button" aria-label="Share" onClick={onShare} className="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-foreground transition-all duration-300 ease-[var(--ease-silk)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20">
                 <Share2 className="h-[18px] w-[18px]" strokeWidth={1.5} />
