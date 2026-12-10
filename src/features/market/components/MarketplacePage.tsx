@@ -500,7 +500,7 @@ export function MarketplacePage() {
                     </Link>
                   ) : (
                     <Link to="/product/$slug" params={{ slug: featured.slug }} onClick={() => haptics.impactOccurred("light")} className={ctaClass}>
-                      Shop this piece
+                      Order this design
                       {arrow}
                     </Link>
                   );
@@ -508,7 +508,7 @@ export function MarketplacePage() {
 
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <div className="flex gap-1 text-sm">
-                    <a href="#explor" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Collections <ArrowRight className="h-3 w-3" /></a>
+                    <a href="#explor" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Creators’ collection <ArrowRight className="h-3 w-3" /></a>
                     <a href="#make-your-own" className="inline-flex h-11 items-center rounded-full px-3 opacity-70 transition-opacity hover:opacity-100">Make your own <ArrowRight className="h-3 w-3" /></a>
                   </div>
                   <button type="button" aria-label="Search" onClick={() => openSearch(true)} className={`grid h-11 w-11 place-items-center rounded-full ${wash} backdrop-blur-md transition-all active:scale-95`}>
@@ -857,38 +857,72 @@ function BlankSpecs({ specs, wash }: { specs: { label: string; value: string }[]
 }
 
 /**
- * "Ready-made on this blank": a stack of small thumbnails of creators' designs printed on it, with a plain
- * explanation, linking to the Creators' collection filtered to this blank. Hidden until there is at least one.
+ * Shows buyers that creators have already designed on this blank: a stack of thumbnails that opens a small
+ * rounded card right here (2-column grid with prices) and a button to explore them all in the collection.
+ * Hidden until there is at least one design.
  */
 function CreatorDesignsStack({ blankId, title, pill }: { blankId: string; title: string; pill: string }) {
   const { data } = useInfiniteQuery(productsInfiniteQuery({ blank: blankId, page_size: 6 }));
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
   const page = data?.pages[0];
   const designs = (page?.products ?? []).filter((p) => p.kind !== "blank");
   if (designs.length === 0) return null;
   const total = Math.max(page?.total_results ?? designs.length, designs.length);
   return (
-    <Tip label={`Ready-made designs by creators on this ${title}`}>
-      <Link
-        to="/marketplace"
-        search={{ blank: blankId }}
-        hash="explor"
-        aria-label={`See ${total} ready-made creator designs on ${title}`}
-        className={`${pill} gap-2.5 pl-1.5 transition-opacity hover:opacity-70 active:scale-[0.98]`}
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => { haptics.impactOccurred("light"); setOpen((o) => !o); }}
+        className={`${pill} gap-2.5 pl-1.5 transition-opacity hover:opacity-80 active:scale-[0.98]`}
       >
         <span className="flex -space-x-2.5">
           {designs.slice(0, 3).map((d) => (
-            <img
-              key={d.id}
-              src={sizedImage(d.thumbnail_url || d.mockup_url, 72)}
-              alt=""
-              loading="lazy"
-              draggable={false}
-              className="h-7 w-7 rounded-full bg-background object-cover ring-2 ring-background/80"
-            />
+            <img key={d.id} src={sizedImage(d.thumbnail_url || d.mockup_url, 72)} alt="" loading="lazy" draggable={false} className="h-7 w-7 rounded-full bg-background object-cover ring-2 ring-background/80" />
           ))}
         </span>
-        <span className="tabular">{total} ready-made</span>
-      </Link>
-    </Tip>
+        <span>Designed by creators</span>
+      </button>
+      {open && (
+        <div
+          role="dialog"
+          aria-label={`Creator designs on ${title}`}
+          className="animate-silk-rise absolute left-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-3xl border border-border bg-background p-4 text-foreground shadow-glass"
+        >
+          <p className="text-sm font-medium tracking-tight">Already designed on this {title}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Order one of these as it is, or start from the blank and design your own.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2.5">
+            {designs.slice(0, 4).map((d) => (
+              <Link key={d.id} to="/product/$slug" params={{ slug: d.slug }} onClick={() => haptics.impactOccurred("light")} className="block min-w-0 active:scale-[0.98]">
+                <span className="block aspect-square overflow-hidden rounded-2xl bg-muted">
+                  <img src={sizedImage(d.thumbnail_url || d.mockup_url, 240)} alt={d.title} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+                </span>
+                <span className="mt-1.5 block truncate text-[12px] font-medium">{d.title}</span>
+                <span className="tabular block text-[11px] text-muted-foreground">{formatPrice(d.retail_price, d.currency)}</span>
+              </Link>
+            ))}
+          </div>
+          <Link
+            to="/marketplace"
+            search={{ blank: blankId }}
+            hash="explor"
+            onClick={() => { haptics.impactOccurred("light"); setOpen(false); }}
+            className="mt-3.5 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground text-sm font-medium text-background active:scale-[0.98]"
+          >
+            Explore all {total} <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+          </Link>
+        </div>
+      )}
+    </div>
   );
 }

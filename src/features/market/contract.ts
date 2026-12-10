@@ -160,6 +160,7 @@ export interface RawBlankListItem {
   material?: string;
   weight_gsm?: number | string | null;
   description?: string;
+  care_instructions?: string;
   print_zones?: { name?: string; label?: string }[];
   print_methods?: ({ name?: string; label?: string } | string)[];
   /** Free-form extra specs, e.g. { "Care": "Machine wash cold" }. */
@@ -270,6 +271,7 @@ export function blankSpecsOf(r: RawBlankListItem): { label: string; value: strin
   };
   add("Material", r.material);
   if (r.weight_gsm) add("Weight", `${r.weight_gsm} gsm`);
+  add("Care", r.care_instructions);
   if (r.fit_style) add("Fit", titleCase(r.fit_style));
   if (r.product_type) add("Type", titleCase(r.product_type));
   const zones = (r.print_zones ?? []).map((z) => z.label || z.name).filter(Boolean) as string[];

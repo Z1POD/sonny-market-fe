@@ -314,7 +314,7 @@ function ProductDetailContent({
             colorId === c.id ? "ring-2 ring-foreground" : ""
           }`}
         >
-          <span className="relative block">
+          <span className="relative flex justify-center">
             <ColorDot hex={c.hex} size={floating ? 24 : 32} />
             {!c.available && <span className="absolute left-1/2 top-1/2 h-px w-[140%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-foreground/70" />}
           </span>
