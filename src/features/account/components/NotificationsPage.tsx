@@ -3,7 +3,6 @@
 // Notification log (`GET /notifications/`) with channel filters and the preference toggles.
 
 "use client";
-import { Tip } from "@/components/ui/tip";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -45,12 +44,13 @@ function Row({ n, onRead }: { n: AppNotification; onRead: (id: string) => void }
   const body = rest.join("\n").trim();
   const inner = (
     <>
-      <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-foreground">
+      <span className="relative mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-foreground">
         <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />
+        {unread && <span role="img" aria-label="Unread" className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-gold ring-2 ring-card" />}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
-          <p className="flex items-center gap-1.5 text-sm font-medium tracking-tight">{unread && <Tip label="Unread"><span className="h-2 w-2 shrink-0 rounded-full bg-gold" aria-label="Unread" /></Tip>}{first || n.event_type}</p>
+          <p className="flex items-center gap-1.5 text-sm font-medium tracking-tight">{first || n.event_type}</p>
           <time className="tabular shrink-0 text-[11px] font-normal text-muted-foreground" dateTime={n.created_at}>
             {formatDateTime(n.created_at)}
           </time>

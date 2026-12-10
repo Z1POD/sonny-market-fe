@@ -16,7 +16,7 @@ import {
   Check,
   Move,
   RotateCcw,
-  Shirt, ArrowRight } from "lucide-react";
+  Shirt, ArrowRight, ChevronDown } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { appToast as toast } from "@/lib/toaster";
 import { ApiError } from "@/shared/api/client";
@@ -400,6 +400,9 @@ function SaveDialog({
   result: SaveDesignResult | null;
   onCheckout: () => void;
 }) {
+  // Both detail blocks start collapsed; only the total is visible.
+  const [showSummary, setShowSummary] = useState(false);
+  const [showBreakdown, setShowBreakdown] = useState(false);
   const product = useStudio((s) => s.product);
   const colorId = useStudio((s) => s.colorId);
   const layers = useStudio((s) => s.layers);
@@ -431,7 +434,8 @@ function SaveDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88dvh] max-w-lg overflow-y-auto rounded-[28px] border-border bg-background p-0 sm:rounded-[28px]">
+      <DialogContent className="flex max-h-[88dvh] max-w-lg flex-col gap-0 overflow-hidden rounded-[28px] border-border bg-background p-0 sm:rounded-[28px]">
+        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
         <div className="p-6 pb-3">
           <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-success text-primary-foreground">
             <Check className="h-5 w-5" />
@@ -453,35 +457,45 @@ function SaveDialog({
           </div>
         )}
 
-        <div className="space-y-4 px-6 pb-2">
+        <div className="space-y-3 px-6 pb-4">
           <section>
-            <h3 className="silk-eyebrow mb-1">Summary</h3>
-            <dl className="divide-y divide-border/60">
-              {row("Product", product.name)}
-              {color && row("Colour", <span className="inline-flex items-center gap-2"><span className="h-3.5 w-3.5 rounded-full border border-border" style={{ background: color.hex }} />{color.name}</span>)}
-              {zones.map((z) => row(`Print · ${z.label}`, <>{z.method}<span className="ml-1.5 text-muted-foreground">· {z.count} {z.count === 1 ? "layer" : "layers"}</span></>))}
-              {row("Artwork", [images ? `${images} image${images > 1 ? "s" : ""}` : "", texts ? `${texts} text${texts > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ") || "—")}
-            </dl>
+            <button type="button" aria-expanded={showSummary} onClick={() => setShowSummary((v) => !v)} className="flex w-full items-center justify-between py-1.5">
+              <span className="silk-eyebrow">Summary</span>
+              <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", showSummary && "rotate-180")} />
+            </button>
+            {showSummary && (
+              <dl className="divide-y divide-border/60">
+                {row("Product", product.name)}
+                {color && row("Colour", <span className="inline-flex items-center gap-2"><span className="h-3.5 w-3.5 rounded-full border border-border" style={{ background: color.hex }} />{color.name}</span>)}
+                {zones.map((z) => row(`Print · ${z.label}`, <>{z.method}<span className="ml-1.5 text-muted-foreground">· {z.count} {z.count === 1 ? "layer" : "layers"}</span></>))}
+                {row("Artwork", [images ? `${images} image${images > 1 ? "s" : ""}` : "", texts ? `${texts} text${texts > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ") || "—")}
+              </dl>
+            )}
           </section>
 
           {result && (
             <section>
-              <h3 className="silk-eyebrow mb-1">Price per item</h3>
-              <dl className="divide-y divide-border/60">
-                {row(`${product.name} (blank)`, money(result.pricing.basePrice))}
-                {row("Printing", money(result.pricing.printCost))}
-                {extra > 0 && row("Other", money(extra))}
-                <div className="flex items-baseline justify-between gap-4 py-2.5 text-[15px] font-semibold">
-                  <dt>Total each</dt>
-                  <dd className="tabular">{money(result.pricing.unitPrice)}</dd>
-                </div>
-              </dl>
-              <p className="text-[11px] text-muted-foreground">Delivery and quantity are added at checkout.</p>
+              <div className="flex items-baseline justify-between gap-4 py-1.5 text-[16px] font-semibold">
+                <span>Total each</span>
+                <span className="tabular">{money(result.pricing.unitPrice)}</span>
+              </div>
+              <button type="button" aria-expanded={showBreakdown} onClick={() => setShowBreakdown((v) => !v)} className="flex items-center gap-1 py-1 text-[12px] text-muted-foreground">
+                Price breakdown <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", showBreakdown && "rotate-180")} />
+              </button>
+              {showBreakdown && (
+                <dl className="divide-y divide-border/60">
+                  {row(`${product.name} (blank)`, money(result.pricing.basePrice))}
+                  {row("Production", money(result.pricing.printCost))}
+                  {extra > 0 && row("Other", money(extra))}
+                </dl>
+              )}
+              <p className="mt-1 text-[11px] text-muted-foreground">Delivery and quantity are added at checkout.</p>
             </section>
           )}
         </div>
+        </div>
 
-        <div className="flex gap-2 p-6 pt-4">
+        <div className="flex shrink-0 gap-2 border-t border-border bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button onClick={() => onOpenChange(false)} className="h-11 flex-1 rounded-full bg-muted text-[14px] font-medium text-foreground">
             Keep editing
           </button>

@@ -154,7 +154,10 @@ export interface RawBlankListItem {
   /** Lighter image for lists/grids; preferred for the blank product image. */
   thumbnail_url?: string | null;
   background_color?: string | null;
-  scene?: { background_color?: string | null } | null;
+  scene?: { background_color?: string | null; background?: string | null } | null;
+  /** ASSUMED alternatives for the blank's default scene background (any one is enough). */
+  default_scene?: { background_color?: string | null; background?: string | null } | null;
+  viewer_3d?: { scene?: { background?: string | null } | null } | null;
   currency_code: string;
   /** "From" price: cheapest purchasable variant + minimum production cost (a floor, never a lie). */
   price_from?: RawMoney | null;
