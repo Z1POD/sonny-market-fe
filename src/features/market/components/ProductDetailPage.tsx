@@ -599,11 +599,11 @@ function ProductDetailContent({
                     aria-pressed={sizeId === z.id}
                     title={z.available ? undefined : "Sold out"}
                     onClick={() => onPickSize(z.id)}
-                    className={`h-8 min-w-11 shrink-0 rounded-full px-3.5 text-sm transition-all duration-300 ease-[var(--ease-silk)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 active:scale-[0.98] disabled:cursor-not-allowed disabled:text-muted-foreground/50 disabled:line-through ${
+                    className={`h-6 min-w-12 shrink-0 rounded-full px-3.5 text-sm transition-all duration-300 ease-[var(--ease-silk)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 active:scale-[0.98] disabled:cursor-not-allowed disabled:text-muted-foreground/50 disabled:line-through ${
                       sizeId === z.id ? "bg-foreground font-medium text-background" : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    {z.label}
+                    {z.id}
                   </button>
                 ))}
               </div>
