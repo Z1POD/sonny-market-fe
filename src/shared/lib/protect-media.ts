@@ -12,6 +12,58 @@ function isMedia(el: Element): boolean {
   }
 }
 
+/**
+ * Touch screens only. Mobile WebViews build the "open / copy link" menu from an anchor's href, so the href is moved to
+ * data-href and the click is carried out by hand (router links navigate through their own click handler and don't
+ * need it). Desktop keeps real hrefs; right-click is already blocked there.
+ */
+function lockLinks(): () => void {
+  if (typeof window === "undefined" || !window.matchMedia?.("(pointer: coarse)").matches) return () => {};
+  const strip = (a: HTMLAnchorElement) => {
+    const h = a.getAttribute("href");
+    if (h === null) return;
+    a.setAttribute("data-href", h);
+    a.removeAttribute("href");
+  };
+  const sweep = (root: ParentNode) => root.querySelectorAll<HTMLAnchorElement>("a[href]").forEach(strip);
+  sweep(document);
+  const mo = new MutationObserver((records) => {
+    for (const r of records) {
+      if (r.type === "attributes" && r.target instanceof HTMLAnchorElement) strip(r.target);
+      r.addedNodes.forEach((n) => {
+        if (n instanceof HTMLAnchorElement) strip(n);
+        if (n instanceof Element) sweep(n);
+      });
+    }
+  });
+  mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["href"] });
+
+  // Runs after React's handlers: anything a router link already handled is left alone.
+  const onClick = (e: MouseEvent) => {
+    if (e.defaultPrevented) return;
+    const a = (e.target as Element | null)?.closest?.("a[data-href]") as HTMLAnchorElement | null;
+    if (!a) return;
+    const href = a.getAttribute("data-href") ?? "";
+    e.preventDefault();
+    if (href.startsWith("#")) {
+      document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    const url = new URL(href, window.location.href);
+    if (url.origin === window.location.origin) window.location.assign(url.href);
+    else {
+      const tg = (window as unknown as { Telegram?: { WebApp?: { openLink?: (u: string) => void } } }).Telegram?.WebApp;
+      if (tg?.openLink) tg.openLink(url.href);
+      else window.open(url.href, "_blank", "noopener,noreferrer");
+    }
+  };
+  document.addEventListener("click", onClick);
+  return () => {
+    mo.disconnect();
+    document.removeEventListener("click", onClick);
+  };
+}
+
 const EDITABLE = "input,textarea,[contenteditable='true']";
 
 /**
@@ -32,40 +84,13 @@ export function protectMedia(): () => void {
     const t = e.target as Element | null;
     if (t && (isMedia(t) || t.closest?.("a"))) e.preventDefault();
   };
-  // Mobile WebViews build the "open / copy link" menu from the anchor's href while a finger is held down. Take the href
-  // off for the duration of the touch and put it back before the click fires, so taps still navigate normally.
-  const stripped = new Set<HTMLAnchorElement>();
-  const restore = () => {
-    stripped.forEach((a) => {
-      const h = a.getAttribute("data-href");
-      if (h !== null) a.setAttribute("href", h);
-      a.removeAttribute("data-href");
-    });
-    stripped.clear();
-  };
-  const onTouchStart = (e: TouchEvent) => {
-    restore();
-    for (let el = e.target as Element | null; el; el = el.parentElement) {
-      if (el instanceof HTMLAnchorElement && el.hasAttribute("href")) {
-        el.setAttribute("data-href", el.getAttribute("href") ?? "");
-        el.removeAttribute("href");
-        stripped.add(el);
-      }
-    }
-  };
+  const unlinkAnchors = lockLinks();
   const opts = { capture: true } as const;
-  const passive = { capture: true, passive: true } as const;
-  document.addEventListener("touchstart", onTouchStart, passive);
-  document.addEventListener("touchend", restore, passive);
-  document.addEventListener("touchcancel", restore, passive);
   document.addEventListener("contextmenu", onContext, opts);
   document.addEventListener("selectstart", onSelect, opts);
   document.addEventListener("dragstart", onDrag, opts);
   return () => {
-    restore();
-    document.removeEventListener("touchstart", onTouchStart, passive);
-    document.removeEventListener("touchend", restore, passive);
-    document.removeEventListener("touchcancel", restore, passive);
+    unlinkAnchors();
     document.removeEventListener("contextmenu", onContext, opts);
     document.removeEventListener("selectstart", onSelect, opts);
     document.removeEventListener("dragstart", onDrag, opts);
