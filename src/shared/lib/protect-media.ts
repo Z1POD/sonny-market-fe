@@ -32,11 +32,40 @@ export function protectMedia(): () => void {
     const t = e.target as Element | null;
     if (t && (isMedia(t) || t.closest?.("a"))) e.preventDefault();
   };
+  // Mobile WebViews build the "open / copy link" menu from the anchor's href while a finger is held down. Take the href
+  // off for the duration of the touch and put it back before the click fires, so taps still navigate normally.
+  const stripped = new Set<HTMLAnchorElement>();
+  const restore = () => {
+    stripped.forEach((a) => {
+      const h = a.getAttribute("data-href");
+      if (h !== null) a.setAttribute("href", h);
+      a.removeAttribute("data-href");
+    });
+    stripped.clear();
+  };
+  const onTouchStart = (e: TouchEvent) => {
+    restore();
+    for (let el = e.target as Element | null; el; el = el.parentElement) {
+      if (el instanceof HTMLAnchorElement && el.hasAttribute("href")) {
+        el.setAttribute("data-href", el.getAttribute("href") ?? "");
+        el.removeAttribute("href");
+        stripped.add(el);
+      }
+    }
+  };
   const opts = { capture: true } as const;
+  const passive = { capture: true, passive: true } as const;
+  document.addEventListener("touchstart", onTouchStart, passive);
+  document.addEventListener("touchend", restore, passive);
+  document.addEventListener("touchcancel", restore, passive);
   document.addEventListener("contextmenu", onContext, opts);
   document.addEventListener("selectstart", onSelect, opts);
   document.addEventListener("dragstart", onDrag, opts);
   return () => {
+    restore();
+    document.removeEventListener("touchstart", onTouchStart, passive);
+    document.removeEventListener("touchend", restore, passive);
+    document.removeEventListener("touchcancel", restore, passive);
     document.removeEventListener("contextmenu", onContext, opts);
     document.removeEventListener("selectstart", onSelect, opts);
     document.removeEventListener("dragstart", onDrag, opts);
