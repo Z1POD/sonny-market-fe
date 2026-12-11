@@ -27,6 +27,7 @@ import { PaymentSheet } from "@/features/payment/components/PaymentSheet";
 import { EscrowPanel } from "@/features/escrow/EscrowPanel";
 import { ORDER_STATUS_LABEL } from "../api";
 import { OrderPaymentDetails } from "./OrderPaymentDetails";
+import { PayByNote, invoiceLapsed } from "./PayByNote";
 
 //     Status helpers                                                             
 
@@ -177,7 +178,11 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         ) : !order ? (
           <div className="space-y-4 py-24 text-center">
             <p className="silk-display text-[26px]">Order not found</p>
-            <p className="text-sm font-normal text-muted-foreground">{error instanceof Error ? error.message : "We couldn't find this order."}</p>
+            <p className="text-sm font-normal text-muted-foreground">
+              {(error as { status?: number } | null)?.status === 404
+                ? "This order is no longer available. Unpaid orders are cancelled and removed once their invoice expires."
+                : error instanceof Error ? error.message : "We couldn't find this order."}
+            </p>
             <Button variant="outline" className="rounded-full" onClick={() => navigate({ to: "/orders" })}>Back to my orders</Button>
           </div>
         ) : (
@@ -275,6 +280,7 @@ function OrderDetailContent({
             <AlertCircle strokeWidth={1.5} className="mt-0.5 h-[18px] w-[18px] shrink-0 text-primary-ink" />
             <p className="text-sm font-medium text-primary-ink">
               {paymentFailed ? "Payment failed — try again" : "Payment required"}
+              {paymentFailed && order.payment_rejection && <span className="mt-0.5 block text-xs font-normal">{order.payment_rejection}</span>}
             </p>
           </div>
         </div>
@@ -364,8 +370,8 @@ function OrderDetailContent({
                 label: "Shipping",
                 value: order.pricing.delivery_fee_mode === "cod" ? "Pay courier" : `${sym}${order.pricing.shipping_cost}`,
               },
-              ...(parseFloat(order.pricing.discount) > 0
-                ? [{ label: "Discount", value: `-${sym}${order.pricing.discount}` }]
+              ...(Math.abs(parseFloat(order.pricing.discount)) > 0
+                ? [{ label: "Discount", value: `-${sym}${order.pricing.discount.replace(/^-/, "")}` }]
                 : []),
             ].map(({ label, value }) => (
               <div key={label} className="flex justify-between text-sm font-normal">
@@ -455,7 +461,10 @@ function OrderDetailContent({
       {footerEl && createPortal(
         <div className="mx-auto flex w-full max-w-[640px] flex-col gap-1">
           {needsPayment && (
-            <InkCta onClick={() => setPayOpen(true)}>Pay {sym}{order.pricing.total}</InkCta>
+            <>
+              <PayByNote expiresAt={order.invoice?.expires_at} status={order.invoice?.status} />
+              {!invoiceLapsed(order.invoice) && <InkCta onClick={() => setPayOpen(true)}>Pay {sym}{order.pricing.total}</InkCta>}
+            </>
           )}
           {reorderable && (
             <InkCta onClick={onReorder} icon={<RotateCw className="h-[18px] w-[18px]" strokeWidth={1.5} />}>Re-order</InkCta>

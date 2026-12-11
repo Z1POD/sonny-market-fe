@@ -16,6 +16,7 @@ import { PaymentSheet } from "@/features/payment/components/PaymentSheet";
 import { ordersApi } from "@/features/orders/api";
 import { orderKeys } from "@/features/orders/queries";
 import { useCheckoutStore } from "../store";
+import { PayByNote, invoiceLapsed } from "@/features/orders/components/PayByNote";
 
 export function StepPayment() {
   const order = useCheckoutStore((s) => s.order);
@@ -90,7 +91,8 @@ export function StepPayment() {
             </>
           ) : (
             <>
-              <InkCta onClick={() => setSheetOpen(true)}>Pay now</InkCta>
+              <PayByNote expiresAt={order.invoice?.expiresAt} status={order.invoice?.status} />
+              {!invoiceLapsed(order.invoice ? { expires_at: order.invoice.expiresAt, status: order.invoice.status } : null) && <InkCta onClick={() => setSheetOpen(true)}>Pay now</InkCta>}
               <div className="flex items-center justify-center gap-6">
                 <button onClick={goOrders} className="min-h-11 text-xs text-muted-foreground transition-colors hover:text-foreground">
                   Pay later from My Orders

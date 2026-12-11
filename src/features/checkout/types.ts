@@ -143,6 +143,8 @@ export interface OrderResponse {
   status: string;
   total: string;
   currency: { code: string; symbol: string; decimal_places?: number };
+  /** From the checkout response: when the unpaid invoice lapses (default 48 h after issue). */
+  invoice?: { number: string; status: string; expiresAt: string | null } | null;
 }
 
 /** Server-computed totals from `POST /orders/checkout/validate/` (never computed client-side). */

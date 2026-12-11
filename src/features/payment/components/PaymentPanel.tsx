@@ -236,8 +236,11 @@ export function PaymentPanel({ orderId, orderNumber, amountLabel, onDone, onBusy
         toast.message(`Checked just now. You can check again in ${wait}s.`);
         return;
       }
-      setFailure(e.message || "Payment not submitted");
-      showFailure("Payment failed", e.message || "Your payment wasn't submitted. Please try again.");
+      // 409 payment_error: the order is no longer payable (its invoice expired and the sweep cancelled it).
+      const unpayable = (e as { status?: number }).status === 409;
+      const msg = unpayable ? "This invoice has expired, so the order can no longer be paid. Please place a new order." : e.message;
+      setFailure(msg || "Payment not submitted");
+      showFailure(unpayable ? "Invoice expired" : "Payment failed", msg || "Your payment wasn't submitted. Please try again.");
     },
     onSettled: () => setStep(""),
   });

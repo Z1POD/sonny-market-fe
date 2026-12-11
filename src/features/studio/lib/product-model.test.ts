@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { prepareProductModel, zoneTargetsMesh } from "./product-model";
-import { mapStudioConfig } from "../contract";
+import { defaultPrintMesh, prepareProductModel, zoneTargetsMesh } from "./product-model";
+import { mapStudioConfig, mapZone } from "../contract";
 import { RAW_DERIVED_LAYERS, RAW_STUDIO_CONFIG } from "../__fixtures__/studio-api.fixtures";
 import { useStudio } from "../store";
 import { wrapLayerPoint } from "./picking";
@@ -78,5 +78,31 @@ describe("fabric sheen + multi-mesh", () => {
     const r = prepareProductModel(root, { url: "k.glb", format: "glb", scale: 1, position: [0, 0, 0], printableMeshNodes: ["Kit_1001", "Kit_1002"], material: { sheen: 0.8 } });
     expect(r.printable.map((m) => m.name)).toEqual(["Kit_1001", "Kit_1002"]);
     expect(r.printable.every((m) => m.material instanceof THREE.MeshPhysicalMaterial)).toBe(true);
+  });
+});
+
+describe("zone mesh resolution", () => {
+  const zone = (meshNode?: string) => ({ ...(MOCK_PRODUCT.printZones[0] as (typeof MOCK_PRODUCT.printZones)[number]), ...(meshNode ? { meshNode } : {}) });
+  const kit = () => {
+    const root = new THREE.Group();
+    for (const name of ["Body", "Collar", "Buttons"]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+      m.name = name;
+      root.add(m);
+    }
+    return root;
+  };
+  it("defaults zones to the model's mesh_node, not just the first printable mesh", () => {
+    const cfg = { url: "k.glb", format: "glb" as const, scale: 1, position: [0, 0, 0] as [number, number, number], printableMeshNodes: ["Body", "Collar"], meshNode: "Collar" };
+    const r = prepareProductModel(kit(), cfg);
+    expect(defaultPrintMesh(cfg, r.printable)).toBe("Collar");
+  });
+  it("makes a zone's own mesh_node printable even when the model list omits it", () => {
+    const cfg = { url: "k.glb", format: "glb" as const, scale: 1, position: [0, 0, 0] as [number, number, number], printableMeshNodes: ["Body"] };
+    const r = prepareProductModel(kit(), cfg, [zone("Buttons")]);
+    expect(r.printable.map((m) => m.name)).toEqual(["Body", "Buttons"]);
+  });
+  it('treats a backend "uv" zone as a wrap zone', () => {
+    expect(mapZone({ ...RAW_STUDIO_CONFIG.print_zones[0], kind: "uv" } as never).kind).toBe("wrap");
   });
 });

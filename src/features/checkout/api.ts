@@ -149,6 +149,7 @@ interface RawOrderCreated {
   currency_symbol_snapshot: string;
   currency_decimal_places_snapshot: number;
   total_amount: string;
+  invoice?: { invoice_number?: string; status?: string; expires_at?: string | null } | null;
 }
 
 export const checkoutApi = {
@@ -193,6 +194,7 @@ export const checkoutApi = {
       status: o.status,
       total: o.total_amount,
       currency: { code: o.currency_code_snapshot, symbol: o.currency_symbol_snapshot, decimal_places: o.currency_decimal_places_snapshot },
+      invoice: o.invoice ? { number: o.invoice.invoice_number ?? "", status: o.invoice.status ?? "open", expiresAt: o.invoice.expires_at ?? null } : null,
     };
   },
 };

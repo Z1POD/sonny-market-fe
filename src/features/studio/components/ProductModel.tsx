@@ -5,7 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { drawWrap, imageTexture, textTexture, zoneGuideTexture, type LayerTexture } from "../lib/textures";
 import { textureHasInk, sourceHasInk, wrapLayerPoint } from "../lib/picking";
-import { prepareProductModel, zoneTargetsMesh } from "../lib/product-model";
+import { defaultPrintMesh, prepareProductModel, zoneTargetsMesh } from "../lib/product-model";
 import { useStudio, selectColor } from "../store";
 import { useTheme } from "@/shared/stores/theme-store";
 import type { Layer, ModelAsset, PrintZone } from "../types";
@@ -192,7 +192,7 @@ export function ProductModelView({ model, printZones, layers, colorHex, mode = "
   const product = { model, printZones };
   const color = colorHex ? { hex: colorHex } : undefined;
   const { scene: source } = useGLTF(cachedModelUrl(product.model.url));
-  const instance = useMemo(() => prepareProductModel(source, product.model), [source, product.model]);
+  const instance = useMemo(() => prepareProductModel(source, product.model, product.printZones), [source, product.model, product.printZones]);
   const surfaces = useMemo(() => instance.printable.map((mesh) => {
     const standard = (Array.isArray(mesh.material) ? mesh.material : [mesh.material])
       .filter((m): m is THREE.MeshStandardMaterial => m instanceof THREE.MeshStandardMaterial);
@@ -258,8 +258,9 @@ export function ProductModelView({ model, printZones, layers, colorHex, mode = "
   useEffect(() => {
     let alive = true;
     for (const surface of surfaces) {
-      const wrapLayers = layers.filter((l) => l.visible && product.printZones.some((z) => z.id === l.zoneId && z.kind === "wrap" && zoneTargetsMesh(z, surface.mesh.name, instance.printable[0]?.name ?? "")));
-      if (!wrapLayers.length) {
+      const wrapLayers = layers.filter((l) => l.visible && product.printZones.some((z) => z.id === l.zoneId && z.kind === "wrap" && zoneTargetsMesh(z, surface.mesh.name, defaultPrintMesh(product.model, instance.printable))));
+      // An all-over pattern needs UVs to map onto; a mesh without them is left with its own material.
+      if (!wrapLayers.length || !surface.mesh.geometry.attributes["uv"]) {
         surface.wrapped = false;
         surface.layers = [];
         surface.materials.forEach(({ material, map }) => { material.map = map; material.needsUpdate = true; });
@@ -423,7 +424,7 @@ export function ProductModelView({ model, printZones, layers, colorHex, mode = "
   }
 
   const guideZone = mode === "edit" ? product.printZones.find((z) => z.id === activeZone && z.kind === "decal") : undefined;
-  const defaultMesh = instance.printable[0]?.name ?? "";
+  const defaultMesh = defaultPrintMesh(product.model, instance.printable);
   return (
     <group position={product.model.position} scale={product.model.scale} rotation={product.model.rotation ?? [0, 0, 0]} onDoubleClick={doubleClick}
       onPointerDown={pointerDown} onPointerMove={pointerMove}>

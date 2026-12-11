@@ -132,6 +132,10 @@ export interface OrderDetail {
   created_at: string;
   updated_at?: string;
   paid_at: string | null;
+  /** Unpaid-invoice deadline (assumed fields; null when the backend sends none). */
+  invoice: { number: string; status: string; expires_at: string | null } | null;
+  /** Latest rejection reason while payment_status is "failed". */
+  payment_rejection: string | null;
 }
 
 //     Raw contract shapes (only what we read)                                   
@@ -153,6 +157,11 @@ interface RawOrderSummary {
 }
 
 interface RawOrder extends RawOrderSummary {
+  /** Assumed: { number | invoice_number, expires_at } — or a flat invoice_expires_at. */
+  invoice?: { number?: string; invoice_number?: string; status?: string; expires_at?: string | null } | null;
+  /** Assumed: a string, or an object carrying message / reason / detail. */
+  payment_rejection?: string | { message?: string; reason?: string; detail?: string } | null;
+  invoice_expires_at?: string | null;
   currency_symbol_snapshot: string;
   currency_decimal_places_snapshot: number;
   subtotal_amount: string;
@@ -283,6 +292,11 @@ export function mapOrderDetail(r: RawOrder): OrderDetail {
     created_at: r.created_at,
     updated_at: r.updated_at,
     paid_at: r.paid_at,
+    payment_rejection:
+      typeof r.payment_rejection === "string" ? r.payment_rejection || null : r.payment_rejection?.message ?? r.payment_rejection?.reason ?? r.payment_rejection?.detail ?? null,
+    invoice: r.invoice || r.invoice_expires_at
+      ? { number: r.invoice?.invoice_number ?? r.invoice?.number ?? "", status: r.invoice?.status ?? "open", expires_at: r.invoice?.expires_at ?? r.invoice_expires_at ?? null }
+      : null,
   };
 }
 

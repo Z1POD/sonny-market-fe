@@ -125,7 +125,8 @@ export interface RawPrintZone {
   /** Short zone code ("front"), informational. Zones are referenced by `id`. */
   code?: string;
   label: string;
-  kind: "decal" | "wrap";
+  /** "uv" is the backend's name for a full-garment / all-over pattern; it is handled exactly like "wrap". */
+  kind: "decal" | "wrap" | "uv";
   mesh_node?: string | null;
   projection_depth?: number | null;
   position: Vec3;
@@ -361,7 +362,7 @@ export const UNITS_PER_CM = 0.008;
 /** Decal boundaries follow the real print area (cm) the backend sends; `size` is only the fallback. */
 function zoneSize(z: RawPrintZone): [number, number] {
   const cm = z.print_area_cm;
-  if (z.kind === "wrap" || !Array.isArray(cm)) return z.size;
+  if (z.kind === "wrap" || z.kind === "uv" || !Array.isArray(cm)) return z.size;
   const [w, h] = cm.map(Number);
   return w > 0 && h > 0 ? [w * UNITS_PER_CM, h * UNITS_PER_CM] : z.size;
 }
@@ -372,7 +373,7 @@ export function mapZone(z: RawPrintZone): PrintZone {
     id: z.id,
     ...(z.code ? { code: z.code } : {}),
     label: z.label,
-    kind: z.kind,
+    kind: z.kind === "uv" ? "wrap" : z.kind,
     ...(z.mesh_node ? { meshNode: z.mesh_node } : {}),
     ...(z.projection_depth != null ? { projectionDepth: z.projection_depth } : {}),
     position: z.position,

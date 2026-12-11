@@ -317,10 +317,10 @@ export function StepReview({ mockupUrl, mockupUrls = [], onContinue }: Props) {
                 <span className="tabular">{money(quote.deliveryFeeDue)}</span>
               </div>
             )}
-            {quote && parseFloat(quote.discount) > 0 && (
+            {quote && Math.abs(parseFloat(quote.discount)) > 0 && (
               <div className={row}>
                 <span className="text-muted-foreground">Discount{couponOk && couponInfo ? ` (${couponInfo.code})` : ""}</span>
-                <span className="tabular text-emerald">-{money(quote.discount)}</span>
+                <span className="tabular text-emerald">-{money(quote.discount.replace(/^-/, ""))}</span>
               </div>
             )}
             <div className="mt-2 flex items-baseline justify-between gap-4 pt-3">
@@ -338,9 +338,9 @@ export function StepReview({ mockupUrl, mockupUrls = [], onContinue }: Props) {
               {couponCode ? (
                 <div className="silk-flat flex min-h-11 items-center justify-between gap-3 rounded-3xl bg-card px-4 py-2.5 text-sm">
                   <span className="flex min-w-0 items-center gap-2">
-                    {quoteQ.isFetching ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" strokeWidth={1.5} /> : couponOk ? <Check className="h-4 w-4 shrink-0 text-emerald" strokeWidth={1.5} /> : <AlertCircle className="h-4 w-4 shrink-0 text-destructive" strokeWidth={1.5} />}
+                    {quoteQ.isFetching ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" strokeWidth={1.5} /> : couponOk ? <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-green-500 text-white"><Check className="h-3 w-3" strokeWidth={2.5} /></span> : <AlertCircle className="h-4 w-4 shrink-0 text-destructive" strokeWidth={1.5} />}
                     <span className="truncate font-medium tracking-wide">{couponCode}</span>
-                    {couponOk && couponInfo && parseFloat(couponInfo.discount) > 0 && <span className="tabular text-emerald">-{money(couponInfo.discount)}</span>}
+                    {couponOk && couponInfo && Math.abs(parseFloat(couponInfo.discount)) > 0 && <span className="tabular text-emerald">-{money(couponInfo.discount.replace(/^-/, ""))}</span>}
                   </span>
                   <button type="button" onClick={removeCoupon} className="min-h-11 shrink-0 px-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
                     Remove
