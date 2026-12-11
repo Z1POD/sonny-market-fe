@@ -16,6 +16,8 @@ import { OUT_OF_STOCK_MESSAGE } from "../stock";
 import type { ProductListItem } from "../types";
 import { formatPrice } from "@/lib/format";
 import { ambientOf, stageBackground } from "../lib/ambient";
+import { fitImage } from "../lib/cloudinary";
+import { setProductPreview } from "../lib/product-preview";
 import { ColorDot } from "@/shared/components/ColorDot";
 import { Tip } from "@/components/ui/tip";
 import { getStockBadge } from "../stock";
@@ -64,7 +66,8 @@ function BlankAttributes({ product }: { product: ProductListItem }) {
 }
 
 export function ProductCard({ product, size = "default", page: _page }: Props) {
-  const image = product.mockup_url || product.thumbnail_url;
+  const rawImage = product.mockup_url || product.thumbnail_url;
+  const image = fitImage(rawImage, size === "compact" ? 360 : 640) || rawImage;
   const stockBadge = getStockBadge(product);
   const qc = useQueryClient();
   const addToCart = useCart((s) => s.add);
@@ -201,6 +204,7 @@ export function ProductCard({ product, size = "default", page: _page }: Props) {
     <Link
       to="/product/$slug"
       params={{ slug: product.slug }}
+      onClick={() => setProductPreview({ slug: product.slug, title: product.title, image: fitImage(rawImage, 640) || rawImage || null, background: stageBackground(ambientOf(product)) })}
       className={
         compact
           ? "group flex flex-col rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"

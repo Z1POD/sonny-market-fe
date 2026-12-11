@@ -185,6 +185,9 @@ function ZoneGuide({ zone }: { zone: PrintZone }) {
   );
 }
 
+// The read-only product-page preview doesn't need print-resolution textures: smaller canvases draw, upload and sample faster.
+const PREVIEW_TEX = 1024;
+
 export function ProductModelView({ model, printZones, layers, colorHex, mode = "preview", activeZone, selectedId = null, onPickLayer }: ModelViewProps) {
   const product = { model, printZones };
   const color = colorHex ? { hex: colorHex } : undefined;
@@ -199,14 +202,14 @@ export function ProductModelView({ model, printZones, layers, colorHex, mode = "
     const named = product.model.materialName ? standard.filter((m) => m.name === product.model.materialName) : standard;
     const materials = named.length ? named : standard;
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 2048;
+    canvas.width = canvas.height = mode === "preview" ? PREVIEW_TEX : 2048;
     const texture = new THREE.CanvasTexture(canvas);
     texture.flipY = false;
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 8;
+    texture.anisotropy = 4;
     return { mesh, materials: materials.map((m) => ({ material: m, map: m.map, color: m.color.clone() })), canvas, texture,
       sources: [] as (HTMLCanvasElement | HTMLImageElement | null)[], layers: [] as Layer[], wrapped: false };
-  }), [instance, product.model.materialName]);
+  }), [instance, product.model.materialName, mode]);
   // Backend-provided surface tuning (roughness, metalness, env reflections, texture maps). Missing fields keep the
   // model's own material; a texture that fails to load is skipped rather than breaking the studio.
   const tuning = product.model.material;

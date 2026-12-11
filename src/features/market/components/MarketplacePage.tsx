@@ -23,7 +23,8 @@ import { blanksInfiniteQuery, categoriesQuery, homepageQuery, productsInfiniteQu
 import { LimitedBadge } from "./LimitedBadge";
 import { SearchSuggestions } from "./SearchSuggestions";
 import { ProductCard } from "./ProductCard";
-import { sizedImage } from "../lib/cloudinary";
+import { fitImage, sizedImage } from "../lib/cloudinary";
+import { warmViewerWhenIdle } from "../lib/warm3d";
 import { getStockBadge } from "../stock";
 import { shortSize } from "../lib/size";
 import { ambientOf, stageBackground, onColor, setHeroTone } from "../lib/ambient";
@@ -99,6 +100,8 @@ export function MarketplacePage() {
 
   const pool = carouselProducts;
   const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => { warmViewerWhenIdle(); }, []);
 
   useEffect(() => {
     if (pool.length === 0) return;
@@ -214,7 +217,7 @@ export function MarketplacePage() {
                     {/* The blank photo sits on the blank's own scene colour (`background_color`). */}
                     <div key={selectedBlank.id} className="animate-silk-rise relative aspect-[4/3] w-full">
                       <img
-                        src={selectedBlank.mockup_url || selectedBlank.thumbnail_url}
+                        src={fitImage(selectedBlank.mockup_url || selectedBlank.thumbnail_url, 900)}
                         alt={selectedBlank.title}
                         className="absolute inset-0 h-full w-full object-contain"
                         draggable={false}
@@ -351,7 +354,7 @@ export function MarketplacePage() {
                           >
                             <div className="absolute inset-x-[18%] bottom-[6%] h-6 rounded-[50%] bg-foreground/20 blur-xl" aria-hidden />
                             {(p.mockup_url || p.thumbnail_url) ? <img
-                              src={p.mockup_url || p.thumbnail_url || ""}
+                              src={fitImage(p.mockup_url || p.thumbnail_url, 900)}
                               alt={p.title}
                               className={`relative h-full w-full object-contain transition-transform duration-500 ease-[var(--ease-silk)] drop-shadow-[0_24px_28px_rgba(0,0,0,0.16)] origin-[50%_62%] ${on ? "scale-[1.4]" : "scale-100"}`}
                               draggable={false}

@@ -24,12 +24,17 @@ function overMedia(e: MouseEvent): boolean {
   return false;
 }
 
-/** Installs the guards once; returns a cleanup. Text inputs keep their normal menu. */
-export function protectMedia(): () => void {
+/**
+ * Installs the guards once; returns a cleanup. Text inputs keep their normal menu.
+ * Inside the Telegram mini app the whole page is locked (right-click / long-press menu and text selection, except in
+ * inputs); in a normal browser only images are protected.
+ */
+export function protectMedia(miniApp = false): () => void {
+  if (miniApp) document.documentElement.classList.add("miniapp");
   const onContext = (e: MouseEvent) => {
     const t = e.target as Element | null;
     if (t?.closest?.("input,textarea,[contenteditable='true']")) return;
-    if (overMedia(e)) e.preventDefault();
+    if (miniApp || overMedia(e)) e.preventDefault();
   };
   const onDrag = (e: DragEvent) => {
     const t = e.target as Element | null;
@@ -40,5 +45,6 @@ export function protectMedia(): () => void {
   return () => {
     document.removeEventListener("contextmenu", onContext, { capture: true });
     document.removeEventListener("dragstart", onDrag, { capture: true });
+    document.documentElement.classList.remove("miniapp");
   };
 }

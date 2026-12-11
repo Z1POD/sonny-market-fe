@@ -214,6 +214,17 @@
     user-select: none;
   }
 
+  /* Mini app only: nothing on the page can be long-press selected or saved (inputs keep normal behaviour). */
+  html.miniapp, html.miniapp * {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  html.miniapp input, html.miniapp textarea, html.miniapp [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
   * {
     border-color: var(--color-border);
   }

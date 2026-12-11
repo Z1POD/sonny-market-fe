@@ -37,8 +37,7 @@ export function ProductViewer3D({ viewer, colorHex, background, onLoadingChange,
   return (
     <CanvasErrorBoundary onError={onError}>
       <Canvas
-        shadows
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
         camera={{ position: camera.position, fov: camera.fov, near: 0.05, far: 20 }}
         gl={{ antialias: true, alpha: true }}
         onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", () => onError?.())}
@@ -47,7 +46,7 @@ export function ProductViewer3D({ viewer, colorHex, background, onLoadingChange,
         style={{ background: background ?? "transparent" }}
       >
         <ambientLight intensity={light.ambientIntensity} />
-        <directionalLight position={light.key.position} intensity={light.key.intensity} castShadow />
+        <directionalLight position={light.key.position} intensity={light.key.intensity} />
         <directionalLight position={light.rim.position} intensity={light.rim.intensity} />
         <Suspense fallback={null}>
           <ProductModelView
@@ -70,6 +69,7 @@ export function ProductViewer3D({ viewer, colorHex, background, onLoadingChange,
           blur={environment.contactShadow.blur}
           scale={1.6}
           far={0.8}
+          resolution={256}
         />
         <LoadingBridge onLoadingChange={onLoadingChange} />
         <OrbitControls

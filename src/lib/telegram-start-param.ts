@@ -9,15 +9,18 @@
 export type StartParamTarget =
   | { type: "product"; id: string }
   | { type: "store"; id: string }
+  | { type: "order"; id: string }
   | { type: "route"; path: string };
 
 const PRODUCT_PREFIX = "p_";
 /** "s_<owner id>" opens that creator's storefront. */
 const STORE_PREFIX = "s_";
+/** "o_<order uuid>" opens that order's detail page (the buyer signs in first; the order must be theirs). */
+const ORDER_PREFIX = "o_";
 
 /**
- * Plain-word start_params that map to guarded, param-less pages (no detail
- * view — order detail is a modal sheet, not a route). Add new entries here
+ * Plain-word start_params that map to guarded, param-less pages (detail pages have their own prefix, e.g. "o_<id>"
+ * above). Add new entries here
  * as new top-level deep-linkable sections are introduced.
  */
 const ROUTE_PARAMS: Record<string, string> = {
@@ -28,6 +31,11 @@ const ROUTE_PARAMS: Record<string, string> = {
 /** start_param that opens a product ("p_<slug>"); null when the slug has characters Telegram does not allow. */
 export function productStartParam(slug: string): string | null {
   return /^[A-Za-z0-9_-]+$/.test(slug) ? PRODUCT_PREFIX + slug : null;
+}
+
+/** start_param that opens an order ("o_<uuid>"); null when the id has characters Telegram does not allow. */
+export function orderStartParam(id: string): string | null {
+  return /^[A-Za-z0-9_-]+$/.test(id) ? ORDER_PREFIX + id : null;
 }
 
 export function parseStartParam(raw: string | null | undefined): StartParamTarget | null {
@@ -42,6 +50,11 @@ export function parseStartParam(raw: string | null | undefined): StartParamTarge
   if (value.startsWith(STORE_PREFIX)) {
     const id = value.slice(STORE_PREFIX.length);
     return id ? { type: "store", id } : null;
+  }
+
+  if (value.startsWith(ORDER_PREFIX)) {
+    const id = value.slice(ORDER_PREFIX.length);
+    return id ? { type: "order", id } : null;
   }
 
   const routePath = ROUTE_PARAMS[value.toLowerCase()];

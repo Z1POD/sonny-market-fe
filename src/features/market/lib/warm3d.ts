@@ -17,3 +17,13 @@ export function warmProductModel(product: { viewer3d?: { model: { url: string } 
   if (typeof window === "undefined" || !product?.viewer3d || !deviceCan3D()) return;
   prefetchModel(product.viewer3d.model.url);
 }
+
+/** Browse-time warm-up: fetch the 3D code once the catalogue has settled, so a product tap finds it already cached. */
+export function warmViewerWhenIdle() {
+  if (typeof window === "undefined" || !deviceCan3D()) return;
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? "")) return;
+  const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+  if (w.requestIdleCallback) w.requestIdleCallback(() => void importViewer3D(), { timeout: 4000 });
+  else window.setTimeout(() => void importViewer3D(), 2500);
+}

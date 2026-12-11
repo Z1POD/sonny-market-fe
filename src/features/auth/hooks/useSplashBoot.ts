@@ -35,10 +35,11 @@ export function useSplashBoot(redirect?: string) {
   const startedAt = useRef<number>(0);
 
   /** Where to go once boot is done: deep link > guarded-route redirect > marketplace. */
-  const target = useCallback((): string | { slug: string } | { storeId: string } => {
+  const target = useCallback((): string | { slug: string } | { storeId: string } | { orderId: string } => {
     const sp = parseStartParam(tg?.initDataUnsafe?.start_param);
     if (sp?.type === "product") return { slug: sp.id };
     if (sp?.type === "store") return { storeId: sp.id };
+    if (sp?.type === "order") return { orderId: sp.id };
     if (sp?.type === "route") return sp.path;
     return redirect || "/marketplace";
   }, [tg, redirect]);
@@ -47,6 +48,7 @@ export function useSplashBoot(redirect?: string) {
     const t = target();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     if (typeof t === "string") navigate({ ...(parseHref(t) as any), replace: true });
+    else if ("orderId" in t) navigate({ to: "/order/$orderId", params: { orderId: t.orderId }, replace: true });
     else if ("storeId" in t) navigate({ to: "/store/$storeId", params: { storeId: t.storeId }, replace: true });
     else navigate({ to: "/p/$slug", params: { slug: t.slug }, replace: true });
   }, [navigate, target]);

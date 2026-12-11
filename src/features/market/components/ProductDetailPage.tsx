@@ -24,6 +24,7 @@ import { ProductCard, ADDED_TOAST_CLASSES, SOLD_OUT_TOAST_CLASSES } from "./Prod
 import { LimitedBadge } from "./LimitedBadge";
 import { forgetModel } from "@/shared/lib/model-cache";
 import { importViewer3D } from "../lib/warm3d";
+import { fitImage, sizedImage } from "../lib/cloudinary";
 import { deviceCan3D } from "@/shared/lib/device-capability";
 
 // The 3D viewer (three.js) is a large chunk: load it only when the page actually shows 3D.
@@ -160,8 +161,8 @@ function ProductDetailContent({
 
   // Photos follow the colour: that colour's mockups (+ colour-agnostic ones).
   const gallery = useMemo(() => {
-    const list = mockupsForColor(product.mockups, color?.id).map((m) => ({ url: m.url, thumb: m.thumbnail_url, label: m.label }));
-    return list.length ? list : [{ url: product.thumbnail_url, thumb: product.thumbnail_url, label: "" }];
+    const list = mockupsForColor(product.mockups, color?.id).map((m) => ({ url: fitImage(m.url, 1100), thumb: sizedImage(m.thumbnail_url || m.url, 160), label: m.label }));
+    return list.length ? list : [{ url: fitImage(product.thumbnail_url, 1100), thumb: sizedImage(product.thumbnail_url, 160), label: "" }];
   }, [product.mockups, product.thumbnail_url, color?.id]);
 
   // Re-arm the loading overlay each time the 3D view (re)opens — its Canvas unmounts with it.
@@ -414,6 +415,8 @@ function ProductDetailContent({
                   <motion.img
                     key={activeImage}
                     src={gallery[activeImage]?.url}
+                    fetchPriority="high"
+                    decoding="async"
                     alt={product.title}
                     custom={imageDirection}
                     variants={{
@@ -528,7 +531,7 @@ function ProductDetailContent({
                     i === activeImage && !is3D ? "border border-primary" : "opacity-70 hover:opacity-100"
                   }`}
                 >
-                  <img src={g.thumb} alt={g.label} loading="lazy" className="h-full w-full object-contain" />
+                  <img src={g.thumb} alt={g.label} loading="lazy" decoding="async" className="h-full w-full object-contain" />
                 </button>
               ))}
             </div>
