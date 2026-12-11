@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { protectMedia } from "@/shared/lib/protect-media";
-import { isTelegramMiniApp } from "@/shared/hooks/use-telegram";
 import { startWishlistSync } from "@/features/wishlist/store";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -166,7 +165,7 @@ function RootComponent() {
   useEffect(() => { startWishlistSync(); }, []);
 
   // No long-press / right-click image menu (it exposes the raw media address), in Telegram and in browsers.
-  useEffect(() => protectMedia(isTelegramMiniApp()), []);
+  useEffect(() => protectMedia(), []);
 
   // One visit beacon per load, a moment after start so the session (if any) is already restored.
   useEffect(() => {

@@ -214,16 +214,23 @@
     user-select: none;
   }
 
-  /* Mini app only: nothing on the page can be long-press selected or saved (inputs keep normal behaviour). */
-  html.miniapp, html.miniapp * {
+  /* Whole page locked: no long-press / right-click menu, no text selection, no dragging (inputs keep normal behaviour). */
+  html, body, * {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
-  html.miniapp input, html.miniapp textarea, html.miniapp [contenteditable="true"] {
+  input, textarea, [contenteditable="true"] {
     -webkit-user-select: text;
     user-select: text;
+    -webkit-touch-callout: default;
   }
+  a, img { -webkit-user-drag: none; }
+  /* Pictures are never the touch target: a long-press lands on the button/link around them, so the native
+     "save / open image" menu has nothing to attach to. Opt back in with data-allow-pointer (the swipeable gallery). */
+  img:not([data-allow-pointer]), picture, video { pointer-events: none; }
+  img[data-allow-pointer] { pointer-events: auto; }
 
   * {
     border-color: var(--color-border);

@@ -416,6 +416,7 @@ function ProductDetailContent({
                     key={activeImage}
                     src={gallery[activeImage]?.url}
                     fetchPriority="high"
+                    data-allow-pointer
                     decoding="async"
                     alt={product.title}
                     custom={imageDirection}
