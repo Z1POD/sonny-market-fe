@@ -384,7 +384,7 @@ function ProductDetailContent({
         {/* Stage — extends to the very top, under the floating buttons */}
         <div className="lg:sticky lg:top-6">
           <div
-            className="animate-silk-rise relative h-[62dvh] max-h-[760px] min-h-[400px] w-full overflow-hidden lg:h-[82dvh] lg:max-h-none lg:rounded-3xl"
+            className="animate-silk-rise relative h-[60dvh] max-h-[760px] min-h-[400px] w-full overflow-hidden lg:h-[82dvh] lg:max-h-none lg:rounded-3xl"
             style={{ background: stageBg }}
           >
             {is3D && product.viewer3d ? (
