@@ -541,7 +541,7 @@ function ProductDetailContent({
 
         {/* Sheet — overlaps the stage on mobile, sticky purchase panel on desktop */}
         <div
-          className="animate-silk-rise relative z-10 -mt-8 space-y-7 rounded-t-[36px] bg-background px-5 pt-7 lg:sticky lg:top-6 lg:mt-0 lg:rounded-none lg:px-0 lg:pt-2"
+          className="animate-silk-rise relative z-10 -mt-8 space-y-4 rounded-t-[36px] bg-background px-5 pt-7 lg:sticky lg:top-6 lg:mt-0 lg:rounded-none lg:px-0 lg:pt-2"
           style={{ animationDelay: "60ms" }}
         >
           <div>
@@ -599,7 +599,7 @@ function ProductDetailContent({
                     aria-pressed={sizeId === z.id}
                     title={z.available ? undefined : "Sold out"}
                     onClick={() => onPickSize(z.id)}
-                    className={`h-11 min-w-11 shrink-0 rounded-full px-3.5 text-sm transition-all duration-300 ease-[var(--ease-silk)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 active:scale-[0.98] disabled:cursor-not-allowed disabled:text-muted-foreground/50 disabled:line-through ${
+                    className={`h-8 min-w-11 shrink-0 rounded-full px-3.5 text-sm transition-all duration-300 ease-[var(--ease-silk)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 active:scale-[0.98] disabled:cursor-not-allowed disabled:text-muted-foreground/50 disabled:line-through ${
                       sizeId === z.id ? "bg-foreground font-medium text-background" : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
