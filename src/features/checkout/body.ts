@@ -26,6 +26,8 @@ export interface BodyInput {
   shippingOptions: ShippingOptions | null;
   cities: City[];
   currencyId?: string;
+  /** Promo code the buyer applied (already trimmed/upper-cased); omitted when empty. */
+  couponCode?: string;
 }
 
 /** Returns null until the delivery choice is complete. */
@@ -45,6 +47,7 @@ export function buildCheckoutBody(i: BodyInput): CheckoutBody | null {
     contact: { full_name: fullName, phone: a.phone, ...(user?.email ? { email: user.email } : {}) },
     delivery_option_id: deliveryOptionId,
     notes: a.deliveryInstructions ?? "",
+    ...(i.couponCode ? { coupon_code: i.couponCode } : {}),
   };
   if (i.fulfillmentType === "pickup") {
     body.pickup_location_id = pickup!.locationId; // shipping_address must be omitted for pickup

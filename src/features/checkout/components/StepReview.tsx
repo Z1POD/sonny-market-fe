@@ -10,6 +10,8 @@ import {
   Shield,
   Palette,
   AlertCircle,
+  Check,
+  Ticket,
 } from "lucide-react";
 import { useCheckoutStore } from "../store";
 import { useCart } from "@/features/market/store";
@@ -43,6 +45,8 @@ export function StepReview({ mockupUrl, mockupUrls = [], onContinue }: Props) {
     shippingOptions,
     cities,
     currencySymbol,
+    couponCode,
+    setCouponCode,
     setOrder,
     setCreatingOrder,
     creatingOrder,
@@ -115,9 +119,10 @@ export function StepReview({ mockupUrl, mockupUrls = [], onContinue }: Props) {
         shippingOptions,
         cities,
         currencyId: undefined,
+        couponCode,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [orderItems.length, JSON.stringify(orderItems.map((i) => [i.designId, i.variantId, i.quantity])), shippingAddress, fulfillmentType, selectedVendorCode, selectedPickupId, shippingOptions, cities],
+    [orderItems.length, JSON.stringify(orderItems.map((i) => [i.designId, i.variantId, i.quantity])), shippingAddress, fulfillmentType, selectedVendorCode, selectedPickupId, shippingOptions, cities, couponCode],
   );
   const [payCourier, setPayCourier] = useState(false);
   const codAllowed = fulfillmentType === "delivery" && !!shippingOptions?.delivery.find((d) => d.vendorCode === selectedVendorCode)?.codAvailable;
@@ -136,6 +141,31 @@ export function StepReview({ mockupUrl, mockupUrls = [], onContinue }: Props) {
   const lineTotalOf = (designId: string, variantId: string) =>
     quote?.lines.find((l) => l.designId === designId && l.variantId === variantId)?.lineTotal;
   const quoteError = quoteQ.error instanceof Error ? quoteQ.error.message : null;
+
+  // Coupon: the server decides. Assumed contract — validate echoes `coupon: { code, discount, status }`, where status
+  // "applied" (or "valid") means it worked; any other status is shown to the buyer as the reason it did not.
+  const [couponOpen, setCouponOpen] = useState(!!couponCode);
+  const [couponDraft, setCouponDraft] = useState(couponCode);
+  const couponInfo = quote?.coupon ?? null;
+  const couponOk = !!couponInfo && /^(applied|valid|ok|active)$/i.test(couponInfo.status);
+  const couponProblem = couponCode
+    ? quoteError
+      ? quoteError
+      : couponInfo && !couponOk
+        ? couponInfo.status.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())
+        : null
+    : null;
+  const applyCoupon = () => {
+    const code = couponDraft.trim().toUpperCase().replace(/\s+/g, "");
+    if (!code) return;
+    haptics.impactOccurred("light");
+    setCouponCode(code);
+  };
+  const removeCoupon = () => {
+    setCouponCode("");
+    setCouponDraft("");
+    setCouponOpen(false);
+  };
 
   const selectedDelivery = shippingOptions?.delivery.find((d) => d.vendorCode === selectedVendorCode);
   const selectedPickup = shippingOptions?.pickup.find((p) => p.locationId === selectedPickupId);
@@ -289,7 +319,7 @@ export function StepReview({ mockupUrl, mockupUrls = [], onContinue }: Props) {
             )}
             {quote && parseFloat(quote.discount) > 0 && (
               <div className={row}>
-                <span className="text-muted-foreground">Discount</span>
+                <span className="text-muted-foreground">Discount{couponOk && couponInfo ? ` (${couponInfo.code})` : ""}</span>
                 <span className="tabular text-emerald">-{money(quote.discount)}</span>
               </div>
             )}
@@ -298,6 +328,56 @@ export function StepReview({ mockupUrl, mockupUrls = [], onContinue }: Props) {
               <span className="text-2xl font-semibold tracking-tight tabular">{quoteQ.isLoading ? "…" : money(quote?.total)}</span>
             </div>
           </div>
+          {!couponOpen ? (
+            <button type="button" onClick={() => setCouponOpen(true)} className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline">
+              <Ticket className="h-4 w-4" strokeWidth={1.5} />
+              Have a coupon code?
+            </button>
+          ) : (
+            <div className="space-y-2">
+              {couponCode ? (
+                <div className="silk-flat flex min-h-11 items-center justify-between gap-3 rounded-3xl bg-card px-4 py-2.5 text-sm">
+                  <span className="flex min-w-0 items-center gap-2">
+                    {quoteQ.isFetching ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" strokeWidth={1.5} /> : couponOk ? <Check className="h-4 w-4 shrink-0 text-emerald" strokeWidth={1.5} /> : <AlertCircle className="h-4 w-4 shrink-0 text-destructive" strokeWidth={1.5} />}
+                    <span className="truncate font-medium tracking-wide">{couponCode}</span>
+                    {couponOk && couponInfo && parseFloat(couponInfo.discount) > 0 && <span className="tabular text-emerald">-{money(couponInfo.discount)}</span>}
+                  </span>
+                  <button type="button" onClick={removeCoupon} className="min-h-11 shrink-0 px-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+                    Remove
+                  </button>
+                </div>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    applyCoupon();
+                  }}
+                  className="flex gap-2"
+                >
+                  <input
+                    value={couponDraft}
+                    onChange={(e) => setCouponDraft(e.target.value)}
+                    placeholder="Coupon code"
+                    aria-label="Coupon code"
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    maxLength={40}
+                    className="h-11 min-w-0 flex-1 rounded-2xl bg-muted px-4 text-sm uppercase tracking-wide outline-none placeholder:normal-case placeholder:tracking-normal focus-visible:ring-1 focus-visible:ring-foreground/30"
+                  />
+                  <button type="submit" disabled={!couponDraft.trim()} className="h-11 shrink-0 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity disabled:opacity-40">
+                    Apply
+                  </button>
+                </form>
+              )}
+              {couponProblem && (
+                <p className="flex items-center gap-1.5 text-xs text-destructive">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                  {couponProblem}
+                </p>
+              )}
+            </div>
+          )}
           {codAllowed && (
             <label className="silk-flat flex min-h-11 cursor-pointer items-start gap-3 rounded-3xl bg-card p-4 text-xs">
               <input type="checkbox" checked={payCourier} onChange={(e) => setPayCourier(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--emerald)]" />
@@ -307,7 +387,7 @@ export function StepReview({ mockupUrl, mockupUrls = [], onContinue }: Props) {
               </span>
             </label>
           )}
-          {quoteError && (
+          {quoteError && !couponCode && (
             <p className="flex items-center gap-1.5 text-xs text-destructive">
               <AlertCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
               {quoteError}
@@ -329,7 +409,7 @@ export function StepReview({ mockupUrl, mockupUrls = [], onContinue }: Props) {
           <span className="text-muted-foreground tabular">{totalQty} item{totalQty !== 1 ? "s" : ""}</span>
           <span className="font-medium tabular">{quoteQ.isLoading ? "…" : money(quote?.total)}</span>
         </div>
-        <InkCta onClick={handlePlaceOrder} disabled={creatingOrder || !quote} icon={creatingOrder ? <Loader2 className="h-[18px] w-[18px] animate-spin" strokeWidth={1.5} /> : undefined}>
+        <InkCta onClick={handlePlaceOrder} disabled={creatingOrder || !quote || !!couponProblem} icon={creatingOrder ? <Loader2 className="h-[18px] w-[18px] animate-spin" strokeWidth={1.5} /> : undefined}>
           {creatingOrder ? "Creating order…" : `Place order${quote ? ` · ${money(quote.total)}` : ""}`}
         </InkCta>
       </div>
