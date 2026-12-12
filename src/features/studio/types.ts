@@ -17,6 +17,10 @@ export interface ModelAsset {
   meshNode?: string;
   /** Printable nodes for multipart products; takes precedence over meshNode. */
   printableMeshNodes?: string[];
+  /** Meshes to hide entirely (helper/outline/duplicate geometry baked into the GLB). Never printable, never pickable. */
+  hiddenMeshNodes?: string[];
+  /** "uv" (default) paints the model's UV layout; "planar" projects the pattern in model space (shattered/missing UVs). */
+  wrapMapping?: "uv" | "planar";
   /** Optional material slot to recolor/UV-print; other slots stay unchanged. */
   materialName?: string;
   scale: number;
@@ -153,6 +157,8 @@ export interface PrintZone {
   size: [number, number];
   /** real-world bounds for production */
   printAreaCm: [number, number];
+  /** Keep-out margin inside the print area, mm (backend `safe_margin_mm`; default 3). */
+  safeMarginMm?: number;
   /** camera position for focusing this zone */
   cameraPosition: Vec3;
   allowedMethods: PrintMethodId[];

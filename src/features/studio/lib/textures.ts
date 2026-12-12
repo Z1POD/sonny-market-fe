@@ -91,7 +91,7 @@ export function loadImage(src: string) {
 
 /**
  * Paints all full-wrap layers onto a square UV canvas.
- * Layer x/y map to UV space (-1..1, y up), scale is a fraction of canvas height.
+ * Layer x/y offset the pattern in UV space (-1..1, y up), scale is the tile height as a fraction of the canvas, tiles repeat.
  */
 export async function drawWrap(
   canvas: HTMLCanvasElement,
@@ -124,7 +124,11 @@ export async function drawWrap(
     ctx.globalAlpha = l.transform.opacity;
     ctx.translate(S / 2 + (l.transform.x * S) / 2, S / 2 - (l.transform.y * S) / 2);
     ctx.rotate((l.transform.rotation * Math.PI) / 180);
-    ctx.drawImage(src, -w / 2, -h / 2, w, h);
+    // Full wrap is an all-over pattern: the artwork repeats edge to edge across the UV canvas (scale = tile height,
+    // x/y = pattern offset), so a small image fills the garment instead of landing as one cut-out piece.
+    const reach = Math.ceil((S * Math.SQRT2) / 2 / Math.min(w, h)) + 1;
+    const n = Math.min(reach, 40);
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) ctx.drawImage(src, i * w - w / 2, j * h - h / 2, w, h);
     ctx.restore();
   });
   return sources;

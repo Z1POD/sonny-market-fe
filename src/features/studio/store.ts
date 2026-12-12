@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { DEFAULT_STUDIO_BACKGROUND } from "./contract";
 import { resolveZoneMethod } from "./lib/zone-method";
+import { clampToZone, getLayerAspect } from "./lib/zone-bounds";
 import type {
   ImageLayer,
   Layer,
@@ -199,10 +200,17 @@ export const useStudio = create<StudioState>((set, get) => ({
   },
   updateLayer: (id, patch) =>
     set({ layers: get().layers.map((l) => (l.id === id ? ({ ...l, ...patch } as Layer) : l)) }),
-  updateTransform: (id, patch) =>
+  updateTransform: (id, patch) => {
+    const zones = get().product?.printZones ?? [];
     set({
-      layers: get().layers.map((l) => (l.id === id ? { ...l, transform: { ...l.transform, ...patch } } : l)),
-    }),
+      layers: get().layers.map((l) => {
+        if (l.id !== id) return l;
+        const next = { ...l.transform, ...patch };
+        // Artwork stays inside its zone's safe area (3 mm by default).
+        return { ...l, transform: clampToZone(zones.find((z) => z.id === l.zoneId), next, getLayerAspect(l.id)) };
+      }),
+    });
+  },
   removeLayer: (id) =>
     set({
       layers: get().layers.filter((l) => l.id !== id),

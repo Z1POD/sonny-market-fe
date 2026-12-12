@@ -106,3 +106,31 @@ describe("zone mesh resolution", () => {
     expect(mapZone({ ...RAW_STUDIO_CONFIG.print_zones[0], kind: "uv" } as never).kind).toBe("wrap");
   });
 });
+
+describe("hidden meshes", () => {
+  const build = () => {
+    const root = new THREE.Group();
+    const main = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    main.name = "mesh_0";
+    const twin = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    twin.name = "mesh_1";
+    twin.geometry.deleteAttribute("uv");
+    main.add(twin);
+    const trim = new THREE.Mesh(new THREE.SphereGeometry(0.1), new THREE.MeshStandardMaterial());
+    trim.name = "Trim";
+    root.add(main, trim);
+    return root;
+  };
+  const cfg = { url: "k.glb", format: "glb" as const, scale: 1, position: [0, 0, 0] as [number, number, number], meshNode: "mesh_0" };
+  it("hides a coincident UV-less duplicate even without hidden_mesh_nodes, but keeps unrelated parts", () => {
+    const r = prepareProductModel(build(), cfg);
+    expect(r.scene.getObjectByName("mesh_1")?.visible).toBe(false);
+    expect(r.scene.getObjectByName("Trim")?.visible).toBe(true);
+    expect(r.meshes.map((m) => m.name)).toEqual(["mesh_0", "Trim"]);
+  });
+  it("honours hidden_mesh_nodes but never hides a printable mesh", () => {
+    const r = prepareProductModel(build(), { ...cfg, hiddenMeshNodes: ["Trim", "mesh_0"] });
+    expect(r.scene.getObjectByName("Trim")?.visible).toBe(false);
+    expect(r.scene.getObjectByName("mesh_0")?.visible).toBe(true);
+  });
+});
