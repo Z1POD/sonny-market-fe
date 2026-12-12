@@ -5,7 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { FacingDecal } from "./FacingDecal";
 import { setLayerAspect } from "../lib/zone-bounds";
-import { ensurePatternUv } from "../lib/pattern-uv";
+import { attachTriplanar, meshPatternFrame, triplanarUv, type Triplanar } from "../lib/triplanar";
 import { drawWrap, imageTexture, textTexture, zoneGuideTexture, type LayerTexture } from "../lib/textures";
 import { textureHasInk, sourceHasInk, wrapLayerPoint } from "../lib/picking";
 import { defaultPrintMesh, prepareProductModel, zoneTargetsMesh } from "../lib/product-model";
@@ -213,8 +213,9 @@ export function ProductModelView({ model, printZones, layers, colorHex, mode = "
     texture.flipY = false;
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;
-    if (product.model.wrapMapping === "planar") texture.channel = 1;
-    return { mesh, materials: materials.map((m) => ({ material: m, map: m.map, color: m.color.clone() })), canvas, texture,
+    // Planar wrap: smooth tri-planar sampling in the shader (installed before the first compile).
+    const tri: Triplanar[] = product.model.wrapMapping === "planar" ? materials.map((m) => attachTriplanar(m, mesh)) : [];
+    return { mesh, tri, frame: meshPatternFrame(mesh), materials: materials.map((m) => ({ material: m, map: m.map, color: m.color.clone() })), canvas, texture,
       sources: [] as (HTMLCanvasElement | HTMLImageElement | null)[], layers: [] as Layer[], wrapped: false };
   }), [instance, product.model.materialName, mode]);
   // Backend-provided surface tuning (roughness, metalness, env reflections, texture maps). Missing fields keep the
@@ -266,10 +267,10 @@ export function ProductModelView({ model, printZones, layers, colorHex, mode = "
     let alive = true;
     for (const surface of surfaces) {
       const wrapLayers = layers.filter((l) => l.visible && product.printZones.some((z) => z.id === l.zoneId && z.kind === "wrap" && zoneTargetsMesh(z, surface.mesh.name, defaultPrintMesh(product.model, instance.printable))));
-      // An all-over pattern needs UVs to map onto; a mesh without them is left with its own material.
+      // UV wrap needs UVs to map onto; planar (tri-planar) wrap does not. A mesh that can't be wrapped keeps its material.
       const planar = product.model.wrapMapping === "planar";
-      if (planar && wrapLayers.length) ensurePatternUv(surface.mesh);
-      if (!wrapLayers.length || !surface.mesh.geometry.attributes[planar ? "uv1" : "uv"]) {
+      surface.tri.forEach((t) => { t.uniforms.uTri.value = planar && wrapLayers.length ? 1 : 0; });
+      if (!wrapLayers.length || (!planar && !surface.mesh.geometry.attributes["uv"])) {
         surface.wrapped = false;
         surface.layers = [];
         surface.materials.forEach(({ material, map }) => { material.map = map; material.needsUpdate = true; });
@@ -330,8 +331,12 @@ export function ProductModelView({ model, printZones, layers, colorHex, mode = "
       }
     }
     const surface = surfaces.find((s) => s.mesh === surfaceMesh);
-    const hitUv = product.model.wrapMapping === "planar" ? nearestSurface.uv1 : nearestSurface.uv;
-    if (!surface?.wrapped || !hitUv) return null;
+    if (!surface?.wrapped) return null;
+    // Planar wrap: the same projection the shader uses, from the hit point and face normal (in mesh space).
+    const hitUv = product.model.wrapMapping === "planar" && nearestSurface.face
+      ? triplanarUv(surfaceMesh.worldToLocal(nearestSurface.point.clone()), nearestSurface.face.normal, surface.frame.center, surface.frame.size)
+      : nearestSurface.uv;
+    if (!hitUv) return null;
     const uv = hitUv.clone();
     surface.texture.transformUv(uv);
     for (let i = surface.layers.length - 1; i >= 0; i--) {
