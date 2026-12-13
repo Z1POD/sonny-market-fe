@@ -8,7 +8,7 @@ import * as THREE from "three";
  * The canvas spans the mesh's largest dimension, so a layer's scale reads as a fraction of it.
  */
 export interface Triplanar {
-  uniforms: { uTri: { value: number }; uPatCenter: { value: THREE.Vector3 }; uPatSize: { value: number } };
+  uniforms: { uTri: { value: number }; uWrap: { value: number }; uInner: { value: THREE.Color }; uPatCenter: { value: THREE.Vector3 }; uPatSize: { value: number } };
 }
 
 /** Pattern-canvas coordinate (0..1, canvas y down) of a model-space point on a face with the given normal; mirrors the shader. */
@@ -27,12 +27,12 @@ export function meshPatternFrame(mesh: THREE.Mesh) {
   return { center: box.getCenter(new THREE.Vector3()), size: Math.max(size.x, size.y, size.z, 1e-6) };
 }
 
-/** Installs the tri-planar sampler on a material (off until `uTri` is set to 1). Call before the first render. */
+/** Installs the wrap shader hooks on a material: tri-planar sampling (`uTri` = 1) and plain-colour cloth interior (`uWrap` = 1). Call before the first render. */
 export function attachTriplanar(material: THREE.Material, mesh: THREE.Mesh): Triplanar {
   const existing = material.userData["triplanar"] as Triplanar | undefined;
   if (existing) return existing;
   const frame = meshPatternFrame(mesh);
-  const tri: Triplanar = { uniforms: { uTri: { value: 0 }, uPatCenter: { value: frame.center }, uPatSize: { value: frame.size } } };
+  const tri: Triplanar = { uniforms: { uTri: { value: 0 }, uWrap: { value: 0 }, uInner: { value: new THREE.Color() }, uPatCenter: { value: frame.center }, uPatSize: { value: frame.size } } };
   material.userData["triplanar"] = tri;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, tri.uniforms);
@@ -40,7 +40,7 @@ export function attachTriplanar(material: THREE.Material, mesh: THREE.Mesh): Tri
       .replace("#include <common>", "#include <common>\nvarying vec3 vPatPos;\nvarying vec3 vPatNrm;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPatPos = position;\nvPatNrm = normal;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vPatPos;\nvarying vec3 vPatNrm;\nuniform float uTri;\nuniform vec3 uPatCenter;\nuniform float uPatSize;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vPatPos;\nvarying vec3 vPatNrm;\nuniform float uTri;\nuniform float uWrap;\nuniform vec3 uInner;\nuniform vec3 uPatCenter;\nuniform float uPatSize;")
       .replace("#include <map_fragment>", `
 #ifdef USE_MAP
 if (uTri > 0.5) {
@@ -58,6 +58,8 @@ if (uTri > 0.5) {
 } else {
   #include <map_fragment>
 }
+// The inside of the cloth (seen through the neck opening) is plain garment colour, never the artwork.
+if (uWrap > 0.5 && !gl_FrontFacing) diffuseColor.rgb = uInner;
 #else
 #include <map_fragment>
 #endif`);

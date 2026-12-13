@@ -213,8 +213,8 @@ export function ProductModelView({ model, printZones, layers, colorHex, mode = "
     texture.flipY = false;
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;
-    // Planar wrap: smooth tri-planar sampling in the shader (installed before the first compile).
-    const tri: Triplanar[] = product.model.wrapMapping === "planar" ? materials.map((m) => attachTriplanar(m, mesh)) : [];
+    // Wrap shader hooks (tri-planar sampling, plain cloth interior), installed before the first compile.
+    const tri: Triplanar[] = materials.map((m) => attachTriplanar(m, mesh));
     return { mesh, tri, frame: meshPatternFrame(mesh), materials: materials.map((m) => ({ material: m, map: m.map, color: m.color.clone() })), canvas, texture,
       sources: [] as (HTMLCanvasElement | HTMLImageElement | null)[], layers: [] as Layer[], wrapped: false };
   }), [instance, product.model.materialName, mode]);
@@ -269,7 +269,11 @@ export function ProductModelView({ model, printZones, layers, colorHex, mode = "
       const wrapLayers = layers.filter((l) => l.visible && product.printZones.some((z) => z.id === l.zoneId && z.kind === "wrap" && zoneTargetsMesh(z, surface.mesh.name, defaultPrintMesh(product.model, instance.printable))));
       // UV wrap needs UVs to map onto; planar (tri-planar) wrap does not. A mesh that can't be wrapped keeps its material.
       const planar = product.model.wrapMapping === "planar";
-      surface.tri.forEach((t) => { t.uniforms.uTri.value = planar && wrapLayers.length ? 1 : 0; });
+      surface.tri.forEach((t) => {
+        t.uniforms.uTri.value = planar && wrapLayers.length ? 1 : 0;
+        t.uniforms.uWrap.value = wrapLayers.length ? 1 : 0;
+        t.uniforms.uInner.value.set(color?.hex ?? surface.materials[0]?.color ?? "#ffffff");
+      });
       if (!wrapLayers.length || (!planar && !surface.mesh.geometry.attributes["uv"])) {
         surface.wrapped = false;
         surface.layers = [];
@@ -317,7 +321,9 @@ export function ProductModelView({ model, printZones, layers, colorHex, mode = "
   type Pick = { id: string; mesh: THREE.Mesh; point: THREE.Vector3; uv: THREE.Vector2 | null; wrap: boolean };
   function pickLayer(event: ThreeEvent<PointerEvent | MouseEvent>): Pick | null {
     const hits = event.intersections;
-    const nearestSurface = hits.find((h) => instance.meshes.includes(h.object as THREE.Mesh));
+    // Only the outer face of the cloth can be picked: a hit whose surface faces away from the ray is the inside of the garment.
+    const facesCamera = (h: (typeof hits)[number]) => !h.face || h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(event.ray.direction) < 0;
+    const nearestSurface = hits.find((h) => instance.meshes.includes(h.object as THREE.Mesh) && facesCamera(h));
     if (!nearestSurface) return null;
     const surfaceMesh = nearestSurface.object as THREE.Mesh;
     // Offset decals share the underlying surface; reject prints through other parts.
